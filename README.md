@@ -1,59 +1,53 @@
-# Crest
+# CREST
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+CREST is an Angular 22 workspace for cannabis regulatory operations. The current application foundation provides a dashboard and searchable, editable master-data workspaces for:
 
-## Development server
+- Employees and employee roles
+- Addresses
+- Drivers and vehicles maintained separately, with transports referencing each independently
+- Categories, items, strains, and plants
+- Locations
+- UUID tags
+- Packages
 
-To start a local development server, run:
+The application currently runs on local in-memory demo data, including multi-year package and transport history across populated workspaces. Changes reset on reload. It is not connected to the New Jersey Cannabis Regulatory Commission, does not submit regulatory events, and is not production-ready or a substitute for verifying current state requirements.
 
-```bash
-ng serve
-```
+## Architecture
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+- `src/app/domain/` contains domain definitions and pure mapping, filtering, and dashboard metric functions.
+- `src/app/data/` contains the mock repository and fixtures. UI features depend on the `MASTER_DATA_REPOSITORY` interface token, allowing an API-backed implementation to replace the demo store.
+- `src/app/features/` contains lazy-loaded dashboard and master-data pages.
+- `src/app/layout/` contains the app layout, topbar, and independently composed sidebar, links, separators, dropdown, brand, and footer.
+- `src/app/shared/` contains presentational page-header, metric, toolbar, editor, confirmation, and table components. Components use signal-based `input()` and `output()` APIs for their contracts.
+- Templates use Tailwind utility classes; component-specific stylesheets are not used.
+- Master-data tables support global search, field-aware column filters (text match operators, searchable multi-selects for enumerated and linked values, and numeric ranges), sortable columns, and 5, 10, 20, 50, 100, 500, or all rows per page. Filtering and sorting apply to the complete entity dataset before pagination.
+- Referenced table values link directly to the corresponding record in its master-data workspace.
+- Referenced table values provide a styled, anchor-positioned hover/focus popover, with a screen-reader description and a link to the referenced record.
+- Plant records reference strains and cultivation locations. Tag assignments select a Package or Plant first, then choose and link the corresponding record; referenced records cannot be deleted while assigned.
+- Items reference category records, and category deletion is blocked while items still use that category.
+- Record deletion is blocked while other records reference it; the confirmation lists and links to those records.
+- Below 760px, navigation collapses into an accessible, left-sliding sidebar drawer.
 
-## Code scaffolding
+The master-data forms provide required-field, email, and non-negative quantity validation. Hybrid strains require Sativa and Indica percentages in the 0–100 range that total 100%. These are general UI checks, not regulatory validation.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Development
 
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+Run the local server:
 
 ```bash
-ng test
+npm start
 ```
 
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
+Build:
 
 ```bash
-ng e2e
+npm run build
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+Run unit tests:
 
-## Additional Resources
+```bash
+npm test -- --watch=false
+```
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Before operational use, define and validate the New Jersey data contracts, permissions, audit/event history, seed-to-sale lifecycle actions, integrations, and reporting requirements with authoritative regulatory guidance.
