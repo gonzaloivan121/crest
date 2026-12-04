@@ -1,0 +1,30 @@
+<header class="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+  <div>
+    <p class="mb-3 flex items-center gap-2 text-xs font-bold tracking-[0.09em] text-[#64736a]">
+      {{ eyebrow() }}
+    </p>
+    <h1 class="m-0 text-3xl font-bold tracking-tight text-[#1c3025] sm:text-[2.15rem]" [id]="titleId()">
+      {{ title() }}
+    </h1>
+    <p class="mt-2 text-sm text-[#68776e]">{{ description() }}</p>
+  </div>
+
+  @if (actionLabel()) {
+    @if (actionLink(); as link) {
+      <a
+        class="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#d5dfd8] bg-white px-4 py-2 text-sm font-semibold text-[#285d3b] no-underline hover:bg-[#f3f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#669a78]"
+        [routerLink]="link"
+      >
+        {{ actionLabel() }}
+      </a>
+    } @else {
+      <button
+        class="cursor-pointer inline-flex min-h-10 items-center justify-center rounded-lg bg-[#245c3b] px-4 py-2 text-sm font-semibold text-white hover:bg-[#19482d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+        type="button"
+        (click)="action.emit()"
+      >
+        {{ actionLabel() }}
+      </button>
+    }
+  }
+</header>

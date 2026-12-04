@@ -1,0 +1,226 @@
+import { Component, effect, input, output } from '@angular/core';
+import { FormControl, FormRecord, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import {
+  EntityDefinition,
+  EntityField,
+  EntityReferenceData,
+  EntityReferenceOption,
+  EntityValue,
+  MasterDataRecord,
+  entityDefinitions,
+  entityLabels,
+  normalizeFormValues,
+} from '../../domain/master-data';
+
+@Component({
+  imports: [ReactiveFormsModule],
+  selector: 'app-record-editor',
+  templateUrl: './record-editor.html',
+})
+export class RecordEditor {
+  readonly definition = input.required<EntityDefinition>();
+  readonly record = input<MasterDataRecord | null>(null);
+  readonly referenceOptions = input<Readonly<Record<string, readonly EntityReferenceOption[]>>>({});
+  readonly referenceTargets = input<EntityReferenceData['targets']>({});
+  readonly save = output<Readonly<Record<string, EntityValue>>>();
+  readonly cancel = output<void>();
+
+  protected readonly form = new FormRecord<FormControl<string>>({});
+
+  constructor() {
+    effect(() => this.resetForm(this.definition(), this.record()));
+  }
+
+  protected submit(): void {
+    this.form.markAllAsTouched();
+    if (this.form.invalid) {
+      return;
+    }
+
+    this.save.emit(normalizeFormValues(this.definition(), this.form.getRawValue()));
+  }
+
+  protected isInvalid(field: EntityField): boolean {
+    const control = this.form.controls[field.key];
+    return control.invalid && control.touched;
+  }
+
+  protected isRequired(field: EntityField): boolean {
+    return field.required ??
+      Boolean(
+        this.getReferenceKind(field) ||
+        (field.visibleWhen && this.isFieldVisible(field)),
+      );
+  }
+
+  protected isFieldVisible(field: EntityField): boolean {
+    if (!field.visibleWhen) {
+      return true;
+    }
+    return this.form.controls[field.visibleWhen.fieldKey]?.value === field.visibleWhen.value;
+  }
+
+  protected fieldLabel(field: EntityField): string {
+    const referenceKind = this.getReferenceKind(field);
+    if (!field.referenceKindField || !referenceKind) {
+      return field.label;
+    }
+    return `${entityDefinitions[referenceKind].singularLabel} ID`;
+  }
+
+  protected validationMessage(field: EntityField): string {
+    const control = this.form.controls[field.key];
+    if (control.hasError('required')) {
+      return `${this.fieldLabel(field)} is required.`;
+    }
+    if (control.hasError('email')) {
+      return 'Enter a valid email address.';
+    }
+    if (control.hasError('min')) {
+      return 'Enter a value of zero or greater.';
+    }
+    if (control.hasError('max')) {
+      return `Enter a value no greater than ${field.max}.`;
+    }
+    return 'Enter a valid value.';
+  }
+
+  protected formValidationError(): string | null {
+    const error = this.form.getError('entityValidation');
+    return typeof error === 'string' ? error : null;
+  }
+
+  protected hasReferenceOptions(field: EntityField): boolean {
+    return this.availableReferenceOptions(field).length > 0;
+  }
+
+  protected availableReferenceOptions(field: EntityField): readonly EntityReferenceOption[] {
+    const options = this.referenceOptions()[field.key] ?? [];
+    if (!field.referenceKindField) {
+      return options;
+    }
+    const referenceKind = this.getReferenceKind(field);
+    if (!referenceKind) {
+      return [];
+    }
+    const targets = this.referenceTargets()[field.key] ?? {};
+    return options.filter((option) => targets[option.value] === referenceKind);
+  }
+
+  protected isReferenceField(field: EntityField): boolean {
+    return Boolean(field.referenceKind || field.referenceKindField);
+  }
+
+  protected referenceEntityName(field: EntityField): string {
+    const referenceKind = this.getReferenceKind(field);
+    return referenceKind ? entityDefinitions[referenceKind].singularLabel.toLowerCase() : '';
+  }
+
+  protected referenceEmptyMessage(field: EntityField): string {
+    if (field.uniqueReference && field.referenceKind) {
+      return `No unassigned ${entityLabels[field.referenceKind].toLowerCase()} are available. Add an ${this.referenceEntityName(field)} or change an existing ${this.definition().singularLabel.toLowerCase()} assignment.`;
+    }
+
+    const referenceEntityName = this.referenceEntityName(field);
+    return referenceEntityName
+      ? `Add a ${referenceEntityName} before creating this record.`
+      : 'Select an assignment type first.';
+  }
+
+  protected onFieldChange(changedField: EntityField): void {
+    for (const field of this.definition().fields) {
+      if (field.referenceKindField === changedField.key) {
+        const control = this.form.controls[field.key];
+        control.setValue('');
+        this.updateDynamicReferenceValidators(field);
+      }
+
+      if (field.visibleWhen?.fieldKey === changedField.key) {
+        if (!this.isFieldVisible(field)) {
+          this.form.controls[field.key].setValue('');
+        }
+        this.updateConditionalFieldValidators(field);
+      }
+    }
+  }
+
+  private resetForm(definition: EntityDefinition, record: MasterDataRecord | null): void {
+    Object.keys(this.form.controls).forEach((key) => this.form.removeControl(key));
+    for (const field of definition.fields) {
+      const currentValue = record?.fields[field.key];
+      const initialValue = currentValue === undefined
+        ? field.defaultValue ?? field.options?.[0] ?? ''
+        : String(currentValue);
+      this.form.addControl(
+        field.key,
+        new FormControl(initialValue, {
+          nonNullable: true,
+          validators: this.fieldValidators(field),
+        }),
+      );
+    }
+    for (const field of definition.fields) {
+      this.updateDynamicReferenceValidators(field);
+      if (field.visibleWhen) {
+        this.updateConditionalFieldValidators(field);
+      }
+    }
+    this.form.setValidators(
+      definition.validate
+        ? () => {
+            const message = definition.validate?.(this.form.getRawValue());
+            return message ? { entityValidation: message } : null;
+          }
+        : null,
+    );
+    this.form.updateValueAndValidity({ emitEvent: false });
+    this.form.markAsPristine();
+    this.form.markAsUntouched();
+  }
+
+  private fieldValidators(field: EntityField, conditionalRequired = false): ValidatorFn[] {
+    const validators: ValidatorFn[] = [];
+    if (field.required || (conditionalRequired && field.visibleWhen && this.isFieldVisible(field))) {
+      validators.push(Validators.required);
+    }
+    if (field.type === 'email') {
+      validators.push(Validators.email);
+    }
+    if (field.type === 'number') {
+      validators.push(Validators.min(0));
+      if (field.max !== undefined) {
+        validators.push(Validators.max(field.max));
+      }
+    }
+    return validators;
+  }
+
+  private updateConditionalFieldValidators(field: EntityField): void {
+    const control = this.form.controls[field.key];
+    control.setValidators(this.fieldValidators(field, true));
+    control.updateValueAndValidity({ emitEvent: false });
+  }
+
+  private updateDynamicReferenceValidators(field: EntityField): void {
+    if (!field.referenceKindField) {
+      return;
+    }
+
+    const control = this.form.controls[field.key];
+    if (!control) {
+      return;
+    }
+    control.setValidators(this.getReferenceKind(field) ? Validators.required : null);
+    control.updateValueAndValidity({ emitEvent: false });
+  }
+
+  private getReferenceKind(field: EntityField): EntityField['referenceKind'] {
+    if (field.referenceKind) {
+      return field.referenceKind;
+    }
+    const selectedKind = field.referenceKindField
+      ? this.form.controls[field.referenceKindField]?.value
+      : undefined;
+    return selectedKind ? field.referenceKindByValue?.[selectedKind] : undefined;
+  }
+}

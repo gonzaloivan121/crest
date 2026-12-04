@@ -1,0 +1,119 @@
+<div class="grid content-start gap-2 rounded-lg border border-[#e5eae6] bg-white p-3">
+  <div class="flex items-start justify-between gap-2">
+    <span class="text-xs font-semibold text-[#405147]">{{ definition().label }}</span>
+    @if (activeSummary(); as summary) {
+      <button
+        class="cursor-pointer rounded-sm text-xs font-medium text-[#22563b] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
+        type="button"
+        [attr.aria-label]="'Clear ' + definition().label + ' filter (' + summary + ')'"
+        (click)="clearFilter()"
+      >
+        Clear
+      </button>
+    }
+  </div>
+
+  @switch (definition().type) {
+    @case ('text') {
+      <label class="sr-only" [for]="'filter-operator-' + definition().key">
+        {{ definition().label }} match type
+      </label>
+      <select
+        class="min-h-9 rounded-md border border-[#d6dfd8] bg-white px-2 text-xs text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#78ad8a]"
+        [id]="'filter-operator-' + definition().key"
+        [value]="textOperator()"
+        (change)="onTextOperatorChange($event)"
+      >
+        <option value="contains">Contains</option>
+        <option value="equals">Is exactly</option>
+        <option value="startsWith">Starts with</option>
+        <option value="endsWith">Ends with</option>
+      </select>
+      <label class="sr-only" [for]="'filter-value-' + definition().key">
+        Filter {{ definition().label }}
+      </label>
+      <input
+        class="min-h-9 rounded-md border border-[#d6dfd8] bg-white px-2 text-xs text-[#25372b] placeholder:text-[#78867d] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#78ad8a]"
+        [id]="'filter-value-' + definition().key"
+        type="search"
+        [value]="textValue()"
+        [placeholder]="'Filter ' + definition().label.toLowerCase()"
+        (input)="onTextInput($event)"
+      />
+    }
+    @case ('numberRange') {
+      <label class="grid gap-1 text-[0.7rem] text-[#64736a]">
+        Minimum
+        <input
+          class="min-h-9 rounded-md border border-[#d6dfd8] bg-white px-2 text-xs text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#78ad8a]"
+          type="number"
+          step="any"
+          [attr.aria-label]="definition().label + ' minimum'"
+          [attr.aria-invalid]="rangeInvalid() ? 'true' : null"
+          [attr.aria-describedby]="rangeInvalid() ? 'range-error-' + definition().key : null"
+          [value]="numberBound('min')"
+          (input)="onNumberInput('min', $event)"
+        />
+      </label>
+      <label class="grid gap-1 text-[0.7rem] text-[#64736a]">
+        Maximum
+        <input
+          class="min-h-9 rounded-md border border-[#d6dfd8] bg-white px-2 text-xs text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#78ad8a]"
+          type="number"
+          step="any"
+          [attr.aria-label]="definition().label + ' maximum'"
+          [attr.aria-invalid]="rangeInvalid() ? 'true' : null"
+          [attr.aria-describedby]="rangeInvalid() ? 'range-error-' + definition().key : null"
+          [value]="numberBound('max')"
+          (input)="onNumberInput('max', $event)"
+        />
+      </label>
+      @if (rangeInvalid()) {
+        <span
+          class="text-xs text-[#a23832]"
+          role="alert"
+          [id]="'range-error-' + definition().key"
+        >
+          Minimum must not exceed maximum.
+        </span>
+      }
+    }
+    @case ('multiSelect') {
+      <label class="sr-only" [for]="'filter-options-search-' + definition().key">
+        Search {{ definition().label }} options
+      </label>
+      <input
+        class="min-h-9 rounded-md border border-[#d6dfd8] bg-white px-2 text-xs text-[#25372b] placeholder:text-[#78867d] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#78ad8a]"
+        [id]="'filter-options-search-' + definition().key"
+        type="search"
+        [value]="optionQuery()"
+        [placeholder]="'Search ' + definition().label.toLowerCase()"
+        (input)="onOptionSearch($event)"
+      />
+      <div
+        class="grid max-h-36 gap-1 overflow-y-auto"
+        role="group"
+        [attr.aria-label]="definition().label + ' filter options'"
+      >
+        @for (option of filteredOptions(); track option.value) {
+          <label class="flex min-h-7 cursor-pointer items-center gap-2 rounded px-1 text-xs text-[#34443a] hover:bg-[#f4f7f4]">
+            <input
+              class="size-4 accent-[#245c3b]"
+              type="checkbox"
+              [checked]="isSelected(option.value)"
+              (change)="onOptionToggle(option.value, $event)"
+            />
+            <span class="truncate">{{ option.label }}</span>
+          </label>
+        } @empty {
+          <span class="py-2 text-xs text-[#68776e]">No matching options.</span>
+        }
+      </div>
+      @if (activeSummary(); as summary) {
+        <span class="text-[0.7rem] text-[#64736a]" aria-live="polite">{{ summary }}</span>
+      } @else {
+        <span class="text-[0.7rem] text-[#64736a]">Select one or more values</span>
+      }
+    }
+  }
+</div>

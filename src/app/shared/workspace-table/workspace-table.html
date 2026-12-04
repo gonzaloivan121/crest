@@ -1,0 +1,159 @@
+@if (filterDefinitions().length > 0) {
+  <details class="border-b border-[#edf0ed]">
+    <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-[#34443a] marker:hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#538367]">
+      <span class="flex items-center gap-2">
+        Filters
+        <span class="rounded-full bg-[#edf5ef] px-2 py-0.5 text-xs text-[#285d3b]" aria-live="polite">
+          {{ activeFilterCount() }} active
+        </span>
+      </span>
+      <span class="text-xs font-medium text-[#68776e]">Show filter controls</span>
+    </summary>
+    <div class="grid gap-3 border-t border-[#edf0ed] bg-[#fbfcfb] p-4 sm:grid-cols-2 xl:grid-cols-4">
+      @for (filterDefinition of filterDefinitions(); track filterDefinition.key) {
+        <app-column-filter
+          [definition]="filterDefinition"
+          [filter]="columnFilters()[filterDefinition.key] ?? null"
+          (filterChange)="filterChange.emit({ key: filterDefinition.key, filter: $event })"
+        />
+      }
+      @if (activeFilterCount() > 0) {
+        <div class="flex items-end">
+          <button
+            class="cursor-pointer min-h-9 rounded-md px-3 text-xs font-semibold text-[#22563b] underline underline-offset-2 hover:bg-[#edf5ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
+            type="button"
+            (click)="clearAllFilters()"
+          >
+            Clear all filters
+          </button>
+        </div>
+      }
+    </div>
+  </details>
+}
+<div class="w-full overflow-x-auto">
+  <table class="w-full min-w-[720px] border-collapse text-left">
+    <caption class="sr-only">{{ caption() }}</caption>
+    <thead class="bg-[#f7f9f7]">
+      <tr>
+        @for (column of columns(); track column.key) {
+          <th
+            class="px-3 py-3 text-left text-[0.67rem] font-bold uppercase tracking-wider text-[#64736a]"
+            [attr.aria-sort]="sortDirection(column.key)"
+            scope="col"
+          >
+            <div class="grid min-w-24 gap-2">
+              <button
+                class="cursor-pointer flex items-center justify-between gap-2 rounded-sm text-left font-bold uppercase tracking-wider hover:text-[#22563b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
+                type="button"
+                [attr.aria-label]="sortButtonLabel(column)"
+                (click)="sortChange.emit(column.key)"
+              >
+                <span>{{ column.label }}</span>
+                <span aria-hidden="true">{{ sortIndicator(column.key) }}</span>
+              </button>
+            </div>
+          </th>
+        }
+        <th class="px-4 py-3 text-right text-[0.67rem] font-bold uppercase tracking-wider text-[#64736a]" scope="col">
+          Actions
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (record of records(); track record.id) {
+        <tr
+          [class]="record.id === targetRecordId() ? 'border-t border-[#edf0ed] bg-[#f0f8f2]' : 'border-t border-[#edf0ed]'"
+          [id]="'record-' + record.id"
+          [attr.aria-current]="record.id === targetRecordId() ? 'true' : null"
+        >
+          @for (column of columns(); track column.key) {
+            <td class="whitespace-nowrap px-4 py-4 text-sm text-[#34443a]">
+              @if (column.key === 'status') {
+                <span class="inline-flex rounded-full bg-[#edf5ef] px-2.5 py-1 text-xs font-semibold text-[#285d3b]">
+                  {{ displayValue(record, column.key) }}
+                </span>
+              } @else {
+                @if (referenceTarget(record, column.key); as target) {
+                  <app-reference-link
+                    [kind]="target.kind"
+                    [recordId]="target.id"
+                    [label]="displayValue(record, column.key)"
+                    [preview]="target.preview"
+                    [descriptionId]="'reference-preview-' + record.id + '-' + column.key"
+                  />
+                } @else {
+                  {{ displayValue(record, column.key) }}
+                }
+              }
+            </td>
+          }
+          <td class="whitespace-nowrap px-4 py-4 text-right">
+            <button
+              class="cursor-pointer ml-2 rounded-md px-2 py-1 text-xs font-semibold text-[#22563b] hover:bg-[#edf5ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
+              type="button"
+              (click)="edit.emit(record)"
+            >
+              Edit
+            </button>
+            <button
+              class="cursor-pointer ml-2 rounded-md px-2 py-1 text-xs font-semibold text-[#a23c39] hover:bg-[#fff1ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a23c39]"
+              type="button"
+              [attr.aria-label]="'Delete ' + recordActionLabel(record)"
+              (click)="remove.emit(record)"
+            >
+              Delete
+            </button>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td class="px-4 py-12 text-center text-sm text-[#6a786f]" [attr.colspan]="columns().length + 1">
+            No records match your search.
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+<div class="flex flex-col gap-3 border-t border-[#edf0ed] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+  <p class="m-0 text-sm text-[#68776e]" aria-live="polite">
+    Showing {{ startRecord() }} to {{ endRecord() }} of {{ totalRecords() }} records
+  </p>
+  <div class="flex flex-wrap items-center gap-3">
+    <label class="flex items-center gap-2 text-sm text-[#425348]">
+      <span>Rows per page</span>
+      <select
+        class="min-h-9 rounded-lg border border-[#d6dfd8] bg-white px-2 py-1 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+        [value]="pageSize()"
+        aria-label="Rows per page"
+        (change)="onPageSizeChange($event)"
+      >
+        @for (option of pageSizeOptions; track option) {
+          <option [value]="option">{{ option === 'all' ? 'All' : option }}</option>
+        }
+      </select>
+    </label>
+    <span class="text-sm text-[#68776e]" aria-live="polite">
+      Page {{ pageIndex() + 1 }} of {{ pageCount() }}
+    </span>
+    <div class="flex gap-2">
+      <button
+        class="cursor-pointer min-h-9 rounded-lg border border-[#d6dfd8] bg-white px-3 text-sm font-medium text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a] disabled:cursor-not-allowed disabled:opacity-50"
+        type="button"
+        [disabled]="pageIndex() === 0"
+        (click)="pageChange.emit(pageIndex() - 1)"
+      >
+        Previous
+      </button>
+      <button
+        class="cursor-pointer min-h-9 rounded-lg border border-[#d6dfd8] bg-white px-3 text-sm font-medium text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a] disabled:cursor-not-allowed disabled:opacity-50"
+        type="button"
+        [disabled]="pageIndex() >= pageCount() - 1"
+        (click)="pageChange.emit(pageIndex() + 1)"
+      >
+        Next
+      </button>
+    </div>
+  </div>
+</div>

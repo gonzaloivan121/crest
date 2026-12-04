@@ -1,0 +1,64 @@
+<div
+  class="inline-flex"
+  (mouseenter)="showDetails()"
+  (mouseleave)="scheduleClose()"
+  (focusin)="showDetails()"
+  (focusout)="scheduleClose()"
+  (keydown.escape)="closeDetails($event)"
+>
+  <a
+    #referenceAnchor
+    class="inline-flex font-medium text-[#22563b] underline decoration-[#9ab6a2] underline-offset-2 hover:text-[#19482d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
+    [style.anchor-name]="anchorName()"
+    [routerLink]="['/workspace', kind(), recordId()]"
+    [attr.aria-describedby]="descriptionId()"
+    [attr.aria-controls]="popoverId()"
+    aria-haspopup="dialog"
+  >
+    {{ label() }}
+  </a>
+  <span class="sr-only" [id]="descriptionId()">{{ tooltipText() }}</span>
+
+  <div
+    #recordPopover
+    popover="manual"
+    class="fixed z-[100] m-0 max-h-[calc(100vh-1.5rem)] w-80 max-w-[calc(100dvw-1.5rem)] inset-auto overflow-hidden rounded-xl border border-[#dce5de] bg-white p-0 text-left shadow-xl opacity-0 translate-y-1 transition-[opacity,transform,display,overlay] transition-discrete duration-150 ease-out open:opacity-100 open:translate-y-0 starting:open:opacity-0 starting:open:translate-y-1 supports-[anchor-name]:[position-area:block-end_span-inline-start] supports-[anchor-name]:[position-try-fallbacks:flip-block,flip-inline] not-supports-[anchor-name]:[inset:0] not-supports-[anchor-name]:[margin:auto]"
+    [id]="popoverId()"
+    [style.position-anchor]="anchorName()"
+    [class.hidden]="!isOpen() && !supportsPopover()"
+    role="dialog"
+    [attr.aria-labelledby]="popoverTitleId()"
+    (mouseenter)="onPopoverEnter()"
+    (mouseleave)="onPopoverLeave()"
+    (focusin)="showDetails()"
+    (focusout)="scheduleClose()"
+  >
+    <div class="border-b border-[#e9edea] bg-[#f7f9f7] px-4 py-3">
+      <p class="m-0 text-[0.65rem] font-bold uppercase tracking-[0.08em] text-[#64736a]">
+        Referenced record
+      </p>
+      <h3 [id]="popoverTitleId()" class="mb-0 mt-1 text-sm font-semibold text-[#24372b]">
+        {{ preview().label }}
+      </h3>
+    </div>
+    <dl class="m-0 grid max-h-72 gap-2 overflow-y-auto p-4">
+      @for (field of preview().fields; track field.label) {
+        <div class="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-3 text-xs">
+          <dt class="font-medium text-[#68776e]">{{ field.label }}</dt>
+          <dd class="m-0 break-words text-[#34443a]">{{ field.value }}</dd>
+        </div>
+      } @empty {
+        <p class="m-0 text-xs text-[#68776e]">No additional record details are available.</p>
+      }
+    </dl>
+    <div class="flex justify-end border-t border-[#e9edea] bg-[#f7f9f7] px-4 py-3">
+      <a
+        class="inline-flex items-center rounded-md bg-[#22563b] px-3 py-2 text-xs font-semibold text-white hover:bg-[#19482d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
+        [routerLink]="['/workspace', kind(), recordId()]"
+        (click)="navigateToRecord()"
+      >
+        View record
+      </a>
+    </div>
+  </div>
+</div>
