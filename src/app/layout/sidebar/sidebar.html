@@ -1,0 +1,28 @@
+<aside
+  id="main-navigation"
+  [class]="sidebarClasses()"
+  aria-label="Main navigation"
+>
+  <app-sidebar-brand />
+  <div class="mb-2 px-3 text-[0.65rem] font-bold tracking-[0.11em] text-[#94a69b]">
+    WORKSPACE
+  </div>
+  <nav class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain">
+    <app-sidebar-link [item]="overviewItem" />
+    <app-sidebar-separator label="MASTER DATA" />
+    @for (item of masterDataItems; track item.url) {
+      <app-sidebar-link [item]="item" />
+    }
+    <app-sidebar-dropdown
+      [submenuId]="'transporters-submenu'"
+      label="Transporters"
+      icon="TR"
+      [items]="transportItems"
+      [expanded]="transportersExpanded()"
+      (toggle)="toggleTransporters()"
+    />
+    <app-sidebar-separator label="OPERATIONS" />
+    <app-sidebar-link [item]="transportsItem" />
+  </nav>
+  <app-sidebar-footer />
+</aside>

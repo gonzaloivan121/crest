@@ -1,0 +1,38 @@
+<div class="relative shrink-0">
+  <button
+    class="cursor-pointer flex min-h-10 w-full items-center gap-3 rounded-lg border-0 bg-transparent px-2.5 py-2 text-left text-sm text-[#c3d0c8] hover:bg-[#22372c] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+    type="button"
+    [attr.aria-controls]="submenuId()"
+    [attr.aria-expanded]="expanded()"
+    (click)="toggle.emit()"
+  >
+    <span
+      class="flex h-6 w-7 items-center justify-center rounded-md border border-[#53675b] text-[0.6rem] font-bold text-[#b7d3c2]"
+      aria-hidden="true"
+    >
+      {{ icon() }}
+    </span>
+    <span>{{ label() }}</span>
+    <span
+      class="ml-auto inline-block text-xs transition-transform duration-300 ease-in-out motion-reduce:transition-none"
+      [class.rotate-180]="expanded()"
+      aria-hidden="true"
+    >v</span>
+  </button>
+
+  <div
+    class="grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none"
+    [id]="submenuId()"
+    [class]="expanded() ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'"
+    [attr.aria-hidden]="!expanded()"
+    [attr.inert]="expanded() ? null : ''"
+  >
+    <div class="min-h-0 overflow-hidden">
+      <div class="ml-3 grid gap-1 border-l border-[#324339] py-1 pl-2">
+        @for (item of items(); track item.url) {
+          <app-sidebar-link [item]="item" />
+        }
+      </div>
+    </div>
+  </div>
+</div>

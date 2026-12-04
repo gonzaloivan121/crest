@@ -1,0 +1,17 @@
+<a
+  class="flex min-h-10 shrink-0 items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-[#c3d0c8] no-underline transition hover:bg-[#22372c] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+  [routerLink]="item().url"
+  routerLinkActive="bg-[#294435] font-semibold text-[#d3f0de]"
+  [routerLinkActiveOptions]="{ exact: item().exact ?? false }"
+  [attr.aria-label]="item().ariaLabel ?? null"
+>
+  @if (item().icon; as icon) {
+    <span
+      class="flex h-6 w-7 items-center justify-center rounded-md border border-[#53675b] text-[0.6rem] font-bold text-[#b7d3c2]"
+      aria-hidden="true"
+    >
+      {{ icon }}
+    </span>
+  }
+  <span>{{ item().label }}</span>
+</a>
