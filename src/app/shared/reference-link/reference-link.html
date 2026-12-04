@@ -45,7 +45,19 @@
       @for (field of preview().fields; track field.label) {
         <div class="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-3 text-xs">
           <dt class="font-medium text-[#68776e]">{{ field.label }}</dt>
-          <dd class="m-0 break-words text-[#34443a]">{{ field.value }}</dd>
+          <dd class="m-0 break-words text-[#34443a]">
+            @if (field.reference; as reference) {
+              <app-reference-link
+                [kind]="reference.kind"
+                [recordId]="reference.recordId"
+                [label]="field.value"
+                [preview]="reference.preview"
+                [descriptionId]="nestedDescriptionId($index)"
+              />
+            } @else {
+              {{ field.value }}
+            }
+          </dd>
         </div>
       } @empty {
         <p class="m-0 text-xs text-[#68776e]">No additional record details are available.</p>

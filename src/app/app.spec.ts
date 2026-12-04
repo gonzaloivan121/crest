@@ -325,10 +325,19 @@ describe('App', () => {
     expect(compiled.querySelector('label[for="field-assignedId"]')?.textContent).toContain('Package ID');
     expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-001')).toBe(true);
 
-    const tagUuid = compiled.querySelector<HTMLInputElement>('#field-tagUuid');
-    if (tagUuid) {
-      tagUuid.value = 'demo-tag-uuid';
-      tagUuid.dispatchEvent(new Event('input', { bubbles: true }));
+    const tagId = compiled.querySelector<HTMLInputElement>('#field-tagId');
+    if (tagId) {
+      tagId.value = 'invalid-tag-id';
+      tagId.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    fixture.detectChanges();
+
+    expect(compiled.textContent).toContain('Use the format tag-001.');
+
+    if (tagId) {
+      tagId.value = 'tag-040';
+      tagId.dispatchEvent(new Event('input', { bubbles: true }));
     }
     compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
     fixture.detectChanges();
@@ -375,9 +384,41 @@ describe('App', () => {
     expect(
       confirmation?.querySelector<HTMLButtonElement>('button[disabled]')?.textContent,
     ).toContain('Resolve references first');
-    expect(
-      confirmation?.querySelector('a[href="/workspace/transports/transport-001"]'),
-    ).not.toBeNull();
+    const referencedTransport = confirmation?.querySelector<HTMLAnchorElement>(
+      'a[aria-haspopup="dialog"][href="/workspace/transports/transport-001"]',
+    );
+    expect(referencedTransport).not.toBeNull();
+    referencedTransport?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    fixture.detectChanges();
+    const transportPreview = confirmation?.querySelector<HTMLElement>('[role="dialog"]');
+    expect(transportPreview?.textContent).toContain('Referenced record');
+    expect(transportPreview?.textContent).toContain('TR-2026-001');
+    const driverReference = transportPreview?.querySelector<HTMLAnchorElement>(
+      'a[aria-haspopup="dialog"][href="/workspace/drivers/driver-001"]',
+    );
+    const vehicleReference = transportPreview?.querySelector<HTMLAnchorElement>(
+      'a[aria-haspopup="dialog"][href="/workspace/vehicles/vehicle-001"]',
+    );
+    expect(driverReference?.textContent?.trim()).toBe('Jordan Lee');
+    expect(vehicleReference?.textContent?.trim()).toBe('Ford Transit 250 (NJ T82-KLM)');
+
+    driverReference?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    fixture.detectChanges();
+    const driverPreviewId = driverReference?.getAttribute('aria-controls');
+    const driverPreview = driverPreviewId
+      ? compiled.querySelector<HTMLElement>(`#${driverPreviewId}`)
+      : null;
+    expect(driverPreview?.textContent).toContain('Driver license number');
+    expect(driverPreview?.textContent).toContain('NJ-D-204815');
+
+    vehicleReference?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    fixture.detectChanges();
+    const vehiclePreviewId = vehicleReference?.getAttribute('aria-controls');
+    const vehiclePreview = vehiclePreviewId
+      ? compiled.querySelector<HTMLElement>(`#${vehiclePreviewId}`)
+      : null;
+    expect(vehiclePreview?.classList.contains('hidden')).toBe(false);
+    expect(vehiclePreview?.textContent).toContain('NJ T82-KLM');
     expect(compiled.querySelectorAll('tbody tr')).toHaveLength(10);
   });
 
@@ -433,9 +474,8 @@ describe('App', () => {
     expect(categoryPopover?.className).toContain('transition-discrete');
     expect(categoryPopover?.className).toContain('rounded-xl');
     expect(categoryPopover?.textContent).toContain('Referenced record');
-    expect(categoryPopover?.textContent).toContain(
-      'DescriptionFinished and packaged cannabis products.',
-    );
+    expect(categoryPopover?.textContent).toContain('Description');
+    expect(categoryPopover?.textContent).toContain('Finished and packaged cannabis products.');
     const viewRecordLink = categoryPopover?.querySelector<HTMLAnchorElement>(
       'a[href="/workspace/categories/category-001"]',
     );

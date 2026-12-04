@@ -1,15 +1,15 @@
 import { Component, input, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { RecordReference } from '../../domain/master-data';
+import { RecordReferenceDetails } from '../../domain/master-data';
+import { ReferenceLink } from '../reference-link/reference-link';
 
 @Component({
-  imports: [RouterLink],
+  imports: [ReferenceLink],
   selector: 'app-delete-confirmation',
   templateUrl: './delete-confirmation.html',
 })
 export class DeleteConfirmation {
   readonly recordName = input.required<string>();
-  readonly references = input<readonly RecordReference[]>([]);
+  readonly references = input<readonly RecordReferenceDetails[]>([]);
   readonly confirm = output<void>();
   readonly cancel = output<void>();
 }

@@ -10,10 +10,11 @@ import {
   EntitySortState,
   EntityValue,
   MasterDataRecord,
-  RecordReference,
+  RecordReferenceDetails,
   TablePageSize,
   entityDefinitions,
   findRecordReferences,
+  getEntityRecordPreview,
   getEntityRecordLabel,
   getEntityReferenceData,
   getEntityColumnFilterDefinitions,
@@ -117,12 +118,29 @@ export class MasterDataPage {
   protected readonly editorOpen = signal(false);
   protected readonly editingRecord = signal<MasterDataRecord | null>(null);
   protected readonly deleteTarget = signal<MasterDataRecord | null>(null);
-  protected readonly deleteReferences = computed<readonly RecordReference[]>(() => {
+  protected readonly deleteReferences = computed<readonly RecordReferenceDetails[]>(() => {
     const kind = this.kind();
     const target = this.deleteTarget();
-    return kind && target
-      ? findRecordReferences(kind, target.id, this.repository.snapshot())
-      : [];
+    if (!kind || !target) {
+      return [];
+    }
+
+    const data = this.repository.snapshot();
+    return findRecordReferences(kind, target.id, data).map((reference) => {
+      const record = data[reference.entityKind].find(
+        (candidate) => candidate.id === reference.recordId,
+      );
+      if (!record) {
+        throw new Error(
+          `Referenced ${reference.entityKind} record is missing: ${reference.recordId}`,
+        );
+      }
+
+      return {
+        ...reference,
+        preview: getEntityRecordPreview(reference.entityKind, record, data),
+      };
+    });
   });
   protected readonly announcement = signal('');
   protected readonly fieldDisplayValue = fieldDisplayValue;

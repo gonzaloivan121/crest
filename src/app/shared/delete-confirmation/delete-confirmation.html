@@ -13,13 +13,16 @@
           {{ references().length === 1 ? 'record' : 'records' }}. Remove or change these references before deleting it.
         </p>
         <ul class="list-disc mt-2 max-h-48 space-y-1 overflow-y-auto pl-5 text-sm text-[#573d2c]">
-          @for (reference of references(); track reference.entityKind + reference.recordId + reference.fieldLabel) {
+          @for (reference of references(); track reference.entityKind + reference.recordId + reference.fieldLabel; let index = $index) {
             <li>
-              <span>{{ reference.fieldLabel }} in {{ reference.entityLabel }}:</span>
-              <a
-                class="ml-1 font-semibold text-[#22563b] underline decoration-[#9ab6a2] underline-offset-2 hover:text-[#19482d] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
-                [routerLink]="['/workspace', reference.entityKind, reference.recordId]"
-              >{{ reference.recordLabel }}</a>
+              <span>{{ reference.fieldLabel }} in {{ reference.entityLabel }}: </span>
+              <app-reference-link
+                [kind]="reference.entityKind"
+                [recordId]="reference.recordId"
+                [label]="reference.recordLabel"
+                [preview]="reference.preview"
+                [descriptionId]="'delete-reference-' + reference.recordId + '-' + index"
+              />
             </li>
           }
         </ul>

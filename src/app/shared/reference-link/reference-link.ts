@@ -2,6 +2,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  forwardRef,
   inject,
   input,
   signal,
@@ -11,7 +12,7 @@ import { RouterLink } from '@angular/router';
 import { EntityKind, EntityReferencePreview } from '../../domain/master-data';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, forwardRef(() => ReferenceLink)],
   selector: 'app-reference-link',
   templateUrl: './reference-link.html',
 })
@@ -48,6 +49,10 @@ export class ReferenceLink {
 
   protected popoverTitleId(): string {
     return `${this.popoverId()}-title`;
+  }
+
+  protected nestedDescriptionId(index: number): string {
+    return `${this.descriptionId()}-${index}`;
   }
 
   protected supportsPopover(): boolean {
@@ -87,6 +92,7 @@ export class ReferenceLink {
 
   protected closeDetails(event: Event): void {
     event.preventDefault();
+    event.stopPropagation();
     this.dismissPopover();
     this.anchor().nativeElement.focus();
   }
