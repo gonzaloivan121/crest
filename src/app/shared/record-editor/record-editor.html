@@ -58,6 +58,7 @@
               [type]="field.type"
               [formControlName]="field.key"
               [required]="isRequired(field)"
+              [attr.pattern]="field.pattern ?? null"
               [min]="field.type === 'number' ? 0 : null"
               [max]="field.type === 'number' ? field.max ?? null : null"
               [step]="field.type === 'number' ? field.step ?? null : null"

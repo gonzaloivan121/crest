@@ -82,6 +82,9 @@ export class RecordEditor {
     if (control.hasError('max')) {
       return `Enter a value no greater than ${field.max}.`;
     }
+    if (control.hasError('pattern')) {
+      return field.patternError ?? 'Enter a value in the required format.';
+    }
     return 'Enter a valid value.';
   }
 
@@ -185,6 +188,9 @@ export class RecordEditor {
     }
     if (field.type === 'email') {
       validators.push(Validators.email);
+    }
+    if (field.pattern) {
+      validators.push(Validators.pattern(field.pattern));
     }
     if (field.type === 'number') {
       validators.push(Validators.min(0));

@@ -181,9 +181,9 @@ export const mockMasterData: Readonly<Record<EntityKind, readonly MasterDataReco
     { id: 'location-015', fields: { locationName: 'Retired Storage Bay', locationType: 'Storage', parentLocationId: 'location-004', status: 'Inactive' } },
   ],
   tags: [
-    { id: 'tag-001', fields: { tagUuid: '9d42a70a-2b9c-4c87-8c3d-100000000001', assignedEntity: 'Package', assignedId: 'package-001', status: 'Assigned' } },
-    { id: 'tag-002', fields: { tagUuid: '9d42a70a-2b9c-4c87-8c3d-100000000002', assignedEntity: 'Plant', assignedId: 'plant-001', status: 'Assigned' } },
-    { id: 'tag-003', fields: { tagUuid: '9d42a70a-2b9c-4c87-8c3d-100000000003', assignedEntity: '', assignedId: '', status: 'Available' } },
+    { id: 'tag-001', fields: { tagId: 'tag-001', assignedEntity: 'Package', assignedId: 'package-001', status: 'Assigned' } },
+    { id: 'tag-002', fields: { tagId: 'tag-002', assignedEntity: 'Plant', assignedId: 'plant-001', status: 'Assigned' } },
+    { id: 'tag-003', fields: { tagId: 'tag-003', assignedEntity: '', assignedId: '', status: 'Available' } },
     ...Array.from({ length: 36 }, (_, index) => {
       const sequence = index + 4;
       const isAssigned = sequence % 4 !== 0;
@@ -193,7 +193,7 @@ export const mockMasterData: Readonly<Record<EntityKind, readonly MasterDataReco
       return {
         id: `tag-${String(sequence).padStart(3, '0')}`,
         fields: {
-          tagUuid: `9d42a70a-2b9c-4c87-8c3d-${String(100000000000 + sequence).padStart(12, '0')}`,
+          tagId: `tag-${String(sequence).padStart(3, '0')}`,
           assignedEntity: isAssigned ? (isPackage ? 'Package' : 'Plant') : '',
           assignedId: isAssigned
             ? isPackage

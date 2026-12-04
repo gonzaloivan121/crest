@@ -44,6 +44,8 @@ export interface EntityField {
   readonly label: string;
   readonly type: 'text' | 'email' | 'tel' | 'number' | 'select';
   readonly required?: boolean;
+  readonly pattern?: string;
+  readonly patternError?: string;
   readonly options?: readonly string[];
   readonly max?: number;
   readonly step?: number | 'any';
@@ -75,7 +77,17 @@ export interface EntityReferenceData {
 
 export interface EntityReferencePreview {
   readonly label: string;
-  readonly fields: readonly { readonly label: string; readonly value: string }[];
+  readonly fields: readonly EntityReferencePreviewField[];
+}
+
+export interface EntityReferencePreviewField {
+  readonly label: string;
+  readonly value: string;
+  readonly reference?: {
+    readonly kind: EntityKind;
+    readonly recordId: string;
+    readonly preview: EntityReferencePreview;
+  };
 }
 
 export interface RecordReference {
@@ -84,6 +96,10 @@ export interface RecordReference {
   readonly recordId: string;
   readonly recordLabel: string;
   readonly fieldLabel: string;
+}
+
+export interface RecordReferenceDetails extends RecordReference {
+  readonly preview: EntityReferencePreview;
 }
 
 export interface EntityColumn {
@@ -389,15 +405,23 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
   tags: {
     label: 'Tags',
     singularLabel: 'Tag',
-    description: 'Track UUID identifiers and their current assignment.',
+    description: 'Track tag identifiers and their current assignment.',
     columns: [
-      { key: 'tagUuid', label: 'Tag UUID' },
+      { key: 'tagId', label: 'Tag ID' },
       { key: 'assignedEntity', label: 'Assigned to' },
       { key: 'assignedId', label: 'Record ID' },
       { key: 'status', label: 'Status' },
     ],
     fields: [
-      { key: 'tagUuid', label: 'Tag UUID', type: 'text', required: true },
+      {
+        key: 'tagId',
+        label: 'Tag ID',
+        type: 'text',
+        required: true,
+        pattern: '^tag-[0-9]{3,}$',
+        patternError: 'Use the format tag-001.',
+        placeholder: 'tag-040',
+      },
       {
         key: 'assignedEntity',
         label: 'Assigned to',
@@ -541,11 +565,19 @@ export function getEntityReferenceData(
   return { options, labels, kinds, targets, previews };
 }
 
-function getEntityRecordPreview(
+export function getEntityRecordPreview(
   kind: EntityKind,
   record: MasterDataRecord,
   data: MasterDataSeed,
+  visited: ReadonlySet<string> = new Set(),
 ): EntityReferencePreview {
+  const recordKey = `${kind}:${record.id}`;
+  const label = getEntityRecordLabel(kind, record, data);
+  if (visited.has(recordKey)) {
+    return { label, fields: [] };
+  }
+
+  const ancestors = new Set(visited).add(recordKey);
   const definition = entityDefinitions[kind];
   const fields = definition.fields.flatMap((field) => {
     const rawValue = record.fields[field.key];
@@ -562,17 +594,35 @@ function getEntityRecordPreview(
       const referencedRecord = data[referenceKind].find(
         (candidate) => candidate.id === rawValue,
       );
+      if (!referencedRecord) {
+        return [{ label: field.label, value: rawValue }];
+      }
+
+      const referenceLabel = getReferenceOptionLabel(
+        field,
+        referenceKind,
+        referencedRecord,
+        getEntityRecordLabel(referenceKind, referencedRecord, data),
+      );
       return [{
         label: field.label,
-        value: referencedRecord
-          ? getEntityRecordLabel(referenceKind, referencedRecord, data)
-          : rawValue,
+        value: referenceLabel,
+        reference: {
+          kind: referenceKind,
+          recordId: referencedRecord.id,
+          preview: getEntityRecordPreview(
+            referenceKind,
+            referencedRecord,
+            data,
+            ancestors,
+          ),
+        },
       }];
     }
 
     return [{ label: field.label, value: String(rawValue) }];
   });
-  return { label: getEntityRecordLabel(kind, record, data), fields };
+  return { label, fields };
 }
 
 function getReferenceOptionLabel(

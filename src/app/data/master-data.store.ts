@@ -1,4 +1,4 @@
-import { InjectionToken, inject, Service, signal } from '@angular/core';
+import { InjectionToken, inject, Service, signal, WritableSignal } from '@angular/core';
 import { EntityKind, EntityValue, MasterDataRecord, MasterDataSeed } from '../domain/master-data';
 import { mockMasterData } from './mock-master-data';
 
@@ -21,8 +21,8 @@ export const MASTER_DATA_REPOSITORY = new InjectionToken<MasterDataRepository>(
 
 @Service()
 export class MasterDataStore implements MasterDataRepository {
-  private readonly data = signal<MasterDataSeed>(mockMasterData);
-  private nextId = 1;
+  protected readonly data: WritableSignal<MasterDataSeed> = signal(this.loadInitialData());
+  private nextId = getNextRecordSequence(this.data());
 
   list(kind: EntityKind): readonly MasterDataRecord[] {
     return this.data()[kind];
@@ -34,7 +34,7 @@ export class MasterDataStore implements MasterDataRepository {
 
   create(kind: EntityKind, fields: Readonly<Record<string, EntityValue>>): MasterDataRecord {
     const record = { id: `${kind}-${this.nextId++}`, fields: { ...fields } };
-    this.data.update((current) => ({ ...current, [kind]: [...current[kind], record] }));
+    this.commit({ ...this.data(), [kind]: [...this.list(kind), record] });
     return record;
   }
 
@@ -50,10 +50,10 @@ export class MasterDataStore implements MasterDataRepository {
     }
 
     const updated = { id, fields: { ...fields } };
-    this.data.update((current) => ({
-      ...current,
-      [kind]: current[kind].map((record) => (record.id === id ? updated : record)),
-    }));
+    this.commit({
+      ...this.data(),
+      [kind]: this.list(kind).map((record) => (record.id === id ? updated : record)),
+    });
     return updated;
   }
 
@@ -63,9 +63,31 @@ export class MasterDataStore implements MasterDataRepository {
       throw new Error(`Cannot remove missing ${kind} record: ${id}`);
     }
 
-    this.data.update((current) => ({
-      ...current,
-      [kind]: current[kind].filter((record) => record.id !== id),
-    }));
+    this.commit({
+      ...this.data(),
+      [kind]: records.filter((record) => record.id !== id),
+    });
   }
+
+  protected loadInitialData(): MasterDataSeed {
+    return mockMasterData;
+  }
+
+  protected persist(_data: MasterDataSeed): void {}
+
+  private commit(data: MasterDataSeed): void {
+    this.persist(data);
+    this.data.set(data);
+  }
+}
+
+function getNextRecordSequence(data: MasterDataSeed): number {
+  const greatestSequence = Object.values(data)
+    .flat()
+    .reduce((greatest, record) => {
+      const suffix = /-(\d+)$/.exec(record.id)?.[1];
+      return suffix ? Math.max(greatest, Number(suffix)) : greatest;
+    }, 0);
+
+  return greatestSequence + 1;
 }
