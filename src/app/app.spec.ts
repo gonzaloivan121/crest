@@ -1,10 +1,13 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
+import { routes } from './app.routes';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [provideRouter(routes)],
     })
       .compileComponents();
   });
@@ -15,10 +18,515 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render title', async () => {
+  it('should render the operations dashboard', async () => {
     const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/');
+    fixture.detectChanges();
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, crest');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Operations overview');
+  });
+
+  it('navigates from a transport driver link to that driver record', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/workspace/transports');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const driverLink = compiled.querySelector(
+      '#record-transport-002 a',
+    ) as HTMLAnchorElement | null;
+    expect(driverLink?.getAttribute('href')).toBe('/workspace/drivers/driver-002');
+
+    driverLink?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const driverRow = compiled.querySelector('#record-driver-002');
+    expect(router.url).toBe('/workspace/drivers/driver-002');
+    expect(driverRow?.getAttribute('aria-current')).toBe('true');
+  });
+
+  it('filters and sorts records through the table controls', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/workspace/packages');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    compiled.querySelector<HTMLDetailsElement>('details summary')?.click();
+    fixture.detectChanges();
+    const packageFilter = compiled.querySelector(
+      '#filter-value-packageLabel',
+    ) as HTMLInputElement;
+    packageFilter.value = '0060';
+    packageFilter.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(compiled.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(compiled.querySelector('tbody tr')?.id).toBe('record-package-019');
+
+    packageFilter.value = '';
+    packageFilter.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    const itemFilter = compiled.querySelector(
+      '#filter-options-search-itemId',
+    ) as HTMLInputElement;
+    itemFilter.value = 'Pre-roll - 1 g';
+    itemFilter.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    const itemOption = Array.from(compiled.querySelectorAll<HTMLLabelElement>(
+      '[aria-label="Item filter options"] label',
+    )).find((label) => label.textContent?.includes('Pre-roll - 1 g'))
+      ?.querySelector<HTMLInputElement>('input[type="checkbox"]');
+    itemOption?.click();
+    fixture.detectChanges();
+    const itemRows = compiled.querySelectorAll('tbody tr[id^="record-"]');
+    expect(itemRows.length).toBeGreaterThan(0);
+    expect(
+      Array.from(itemRows).every((row) =>
+        row.querySelector('td:nth-child(2)')?.textContent?.includes('Pre-roll - 1 g'),
+      ),
+    ).toBe(true);
+
+    compiled.querySelector<HTMLButtonElement>(
+      'button[aria-label^="Clear Item filter"]',
+    )?.click();
+    fixture.detectChanges();
+
+    const quantityMin = compiled.querySelector<HTMLInputElement>(
+      'input[aria-label="Quantity minimum"]',
+    );
+    const quantityMax = compiled.querySelector<HTMLInputElement>(
+      'input[aria-label="Quantity maximum"]',
+    );
+    if (quantityMin && quantityMax) {
+      quantityMin.value = '200';
+      quantityMin.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+      quantityMax.value = '250';
+      quantityMax.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+
+      const quantityRows = compiled.querySelectorAll('tbody tr[id^="record-"]');
+      expect(quantityRows.length).toBeGreaterThan(0);
+      expect(
+        Array.from(quantityRows).every((row) => {
+          const quantity = Number(row.querySelector('td:nth-child(4)')?.textContent?.trim());
+          return quantity >= 200 && quantity <= 250;
+        }),
+      ).toBe(true);
+
+      quantityMin.value = '300';
+      quantityMin.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+      expect(compiled.textContent).toContain('Minimum must not exceed maximum.');
+
+      quantityMin.value = '';
+      quantityMin.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+      quantityMax.value = '';
+      quantityMax.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+    }
+
+    compiled.querySelector('button[aria-label="Sort by Quantity, ascending"]')?.dispatchEvent(
+      new Event('click', { bubbles: true }),
+    );
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('tbody tr')?.id).toBe('record-package-003');
+
+    compiled.querySelector<HTMLButtonElement>(
+      'button[aria-label="Sort by Quantity, descending"]',
+    )?.click();
+    fixture.detectChanges();
+    expect(
+      Number(compiled.querySelector('tbody tr td:nth-child(4)')?.textContent?.trim()),
+    ).toBeGreaterThanOrEqual(320);
+    expect(
+      compiled.querySelector('th[aria-sort="descending"] button')?.getAttribute('aria-label'),
+    ).toBe('Remove sorting by Quantity');
+
+    compiled.querySelector<HTMLButtonElement>(
+      'button[aria-label="Remove sorting by Quantity"]',
+    )?.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('tbody tr')?.id).toBe('record-package-001');
+    expect(compiled.querySelector('th[aria-sort="none"] button')?.getAttribute('aria-label'))
+      .toBe('Sort by Package label, ascending');
+  });
+
+  it('shows and validates hybrid strain percentages', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/workspace/strains');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const addButton = Array.from(compiled.querySelectorAll('button')).find(
+      (button) => button.textContent?.includes('Add Strain'),
+    );
+    addButton?.click();
+    fixture.detectChanges();
+
+    const species = compiled.querySelector<HTMLSelectElement>('#field-species');
+    expect(species?.tagName).toBe('SELECT');
+    expect(Array.from(species?.options ?? []).map((option) => option.value)).toEqual([
+      '',
+      'Sativa',
+      'Indica',
+      'Hybrid',
+    ]);
+    if (!species) {
+      return;
+    }
+
+    species.value = 'Hybrid';
+    species.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+
+    const sativa = compiled.querySelector<HTMLInputElement>('#field-sativaPercentage');
+    const indica = compiled.querySelector<HTMLInputElement>('#field-indicaPercentage');
+    expect(sativa?.required).toBe(true);
+    expect(indica?.required).toBe(true);
+    expect(sativa?.min).toBe('0');
+    expect(sativa?.max).toBe('100');
+
+    const strainName = compiled.querySelector<HTMLInputElement>('#field-strainName');
+    if (strainName) {
+      strainName.value = 'Demo Hybrid';
+      strainName.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    fixture.detectChanges();
+    expect(compiled.textContent).toContain('Sativa % is required.');
+    expect(compiled.textContent).toContain('Indica % is required.');
+
+    if (!sativa || !indica) {
+      return;
+    }
+    sativa.value = '70';
+    sativa.dispatchEvent(new Event('input', { bubbles: true }));
+    indica.value = '40';
+    indica.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.textContent).toContain('Sativa and Indica percentages must add up to 100%.');
+
+    sativa.value = '-1';
+    sativa.dispatchEvent(new Event('input', { bubbles: true }));
+    indica.value = '101';
+    indica.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.textContent).toContain('Each percentage must be between 0 and 100.');
+
+    sativa.value = '100';
+    sativa.dispatchEvent(new Event('input', { bubbles: true }));
+    indica.value = '0';
+    indica.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.textContent).toContain(
+      'Sativa is 100%; select Sativa in the Species dropdown instead of Hybrid.',
+    );
+
+    sativa.value = '0';
+    sativa.dispatchEvent(new Event('input', { bubbles: true }));
+    indica.value = '100';
+    indica.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.textContent).toContain(
+      'Indica is 100%; select Indica in the Species dropdown instead of Hybrid.',
+    );
+
+    sativa.value = '60';
+    sativa.dispatchEvent(new Event('input', { bubbles: true }));
+    indica.value = '40';
+    indica.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.textContent).not.toContain('Each percentage must be between 0 and 100.');
+    expect(compiled.textContent).not.toContain('Sativa and Indica percentages must add up to 100%.');
+
+    species.value = 'Sativa';
+    species.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.querySelector('#field-sativaPercentage')).toBeNull();
+    expect(compiled.querySelector('#field-indicaPercentage')).toBeNull();
+  });
+
+  it('links Tag assignments to their Package or Plant records', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/workspace/tags');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(
+      compiled.querySelector('#record-tag-001 a[href="/workspace/packages/package-001"]'),
+    ).not.toBeNull();
+    expect(
+      compiled.querySelector('#record-tag-002 a[href="/workspace/plants/plant-001"]'),
+    ).not.toBeNull();
+  });
+
+  it('filters the Tag record selector and requires a record for the selected type', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/workspace/tags');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const addButton = Array.from(compiled.querySelectorAll('button')).find(
+      (button) => button.textContent?.includes('Add Tag'),
+    );
+    addButton?.click();
+    fixture.detectChanges();
+
+    const assignedTo = compiled.querySelector<HTMLSelectElement>('#field-assignedEntity');
+    const assignedRecord = compiled.querySelector<HTMLSelectElement>('#field-assignedId');
+    expect(assignedTo).not.toBeNull();
+    expect(assignedRecord).not.toBeNull();
+
+    if (!assignedTo || !assignedRecord) {
+      return;
+    }
+
+    assignedTo.value = 'Plant';
+    assignedTo.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('label[for="field-assignedId"]')?.textContent).toContain('Plant ID');
+    expect(Array.from(assignedRecord.options).some((option) => option.value === 'plant-001')).toBe(true);
+    expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-001')).toBe(false);
+
+    assignedRecord.value = 'plant-001';
+    assignedRecord.dispatchEvent(new Event('change', { bubbles: true }));
+    assignedTo.value = 'Package';
+    assignedTo.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(assignedRecord.value).toBe('');
+    expect(compiled.querySelector('label[for="field-assignedId"]')?.textContent).toContain('Package ID');
+    expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-001')).toBe(true);
+
+    const tagUuid = compiled.querySelector<HTMLInputElement>('#field-tagUuid');
+    if (tagUuid) {
+      tagUuid.value = 'demo-tag-uuid';
+      tagUuid.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    fixture.detectChanges();
+
+    expect(compiled.textContent).toContain('Package ID is required.');
+  });
+
+  it('shows referencing transports and blocks deletion of a referenced vehicle', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/workspace/vehicles');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(
+      Array.from(compiled.querySelectorAll('thead th')).map((header) =>
+        header.querySelector('button span')?.textContent?.trim(),
+      ).filter(Boolean),
+    ).toEqual(['Make', 'Model', 'Description', 'License plate', 'VIN', 'Status']);
+    const vehicleCells = Array.from(
+      compiled.querySelectorAll('#record-vehicle-001 td'),
+    ).map((cell) => cell.textContent?.trim());
+    expect(vehicleCells?.slice(0, 6)).toEqual([
+      'Ford',
+      'Transit 250',
+      'Cargo van',
+      'NJ T82-KLM',
+      'DEMO-VIN-0001',
+      'Active',
+    ]);
+
+    compiled.querySelector<HTMLButtonElement>(
+      'button[aria-label="Delete Ford Transit 250"]',
+    )?.click();
+    fixture.detectChanges();
+
+    const confirmation = compiled.querySelector('[aria-label="Confirm record deletion"]');
+    expect(confirmation?.textContent).toContain('referenced by');
+    expect(confirmation?.textContent).toContain('TR-2026-001');
+    expect(confirmation?.textContent).toContain('TR-2026-002');
+    expect(
+      confirmation?.querySelector<HTMLButtonElement>('button[disabled]')?.textContent,
+    ).toContain('Resolve references first');
+    expect(
+      confirmation?.querySelector('a[href="/workspace/transports/transport-001"]'),
+    ).not.toBeNull();
+    expect(compiled.querySelectorAll('tbody tr')).toHaveLength(10);
+  });
+
+  it('shows the vehicle license plate in the Add Transport selector', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/workspace/transports');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(
+      compiled.querySelector('#record-transport-001 td:nth-child(3) a')?.textContent?.trim(),
+    ).toBe('Ford Transit 250 (NJ T82-KLM)');
+
+    const addButton = Array.from(compiled.querySelectorAll('button')).find(
+      (button) => button.textContent?.includes('Add Transport'),
+    );
+    addButton?.click();
+    fixture.detectChanges();
+
+    const vehicleOption = compiled.querySelector<HTMLOptionElement>(
+      '#field-vehicleId option[value="vehicle-001"]',
+    );
+    expect(vehicleOption?.textContent?.trim()).toBe('Ford Transit 250 (NJ T82-KLM)');
+  });
+
+  it('links Items to categories and blocks deleting a referenced category', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/workspace/items');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const categoryLink = compiled.querySelector<HTMLAnchorElement>(
+      '#record-item-001 td:nth-child(2) a[href="/workspace/categories/category-001"]',
+    );
+    expect(categoryLink?.textContent?.trim()).toBe('Usable cannabis');
+    expect(categoryLink?.getAttribute('aria-describedby')).toBe(
+      'reference-preview-item-001-categoryId',
+    );
+    categoryLink?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    fixture.detectChanges();
+    const categoryPopover = compiled.querySelector<HTMLElement>('[role="dialog"]');
+    expect(categoryLink?.hasAttribute('title')).toBe(false);
+    expect(categoryPopover?.getAttribute('popover')).toBe('manual');
+    expect(categoryPopover?.className).toContain('position-area:block-end_span-inline-start');
+    expect(categoryPopover?.className).toContain('transition-discrete');
+    expect(categoryPopover?.className).toContain('rounded-xl');
+    expect(categoryPopover?.textContent).toContain('Referenced record');
+    expect(categoryPopover?.textContent).toContain(
+      'DescriptionFinished and packaged cannabis products.',
+    );
+    const viewRecordLink = categoryPopover?.querySelector<HTMLAnchorElement>(
+      'a[href="/workspace/categories/category-001"]',
+    );
+    expect(viewRecordLink?.textContent?.trim()).toBe('View record');
+
+    categoryLink?.parentElement?.dispatchEvent(new MouseEvent('mouseleave'));
+    categoryPopover?.dispatchEvent(new MouseEvent('mouseenter'));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    fixture.detectChanges();
+    expect(categoryPopover?.classList.contains('hidden')).toBe(false);
+
+    categoryLink?.focus();
+    fixture.detectChanges();
+    categoryLink?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    fixture.detectChanges();
+    expect(categoryPopover?.classList.contains('hidden')).toBe(true);
+
+    const addItemButton = Array.from(compiled.querySelectorAll('button')).find(
+      (button) => button.textContent?.includes('Add Item'),
+    );
+    addItemButton?.click();
+    fixture.detectChanges();
+    expect(
+      compiled.querySelector('#field-categoryId option[value="category-001"]')?.textContent?.trim(),
+    ).toBe('Usable cannabis');
+
+    await router.navigateByUrl('/workspace/categories');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    compiled.querySelector<HTMLButtonElement>(
+      'button[aria-label="Delete Usable cannabis"]',
+    )?.click();
+    fixture.detectChanges();
+
+    const confirmation = compiled.querySelector('[aria-label="Confirm record deletion"]');
+    expect(confirmation?.textContent).toContain('Item');
+    expect(
+      confirmation?.querySelector('a[href="/workspace/items/item-001"]'),
+    ).not.toBeNull();
+    expect(
+      confirmation?.querySelector<HTMLButtonElement>('button[disabled]')?.textContent,
+    ).toContain('Resolve references first');
+  });
+
+  it('opens the mobile navigation drawer and closes it with Escape', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const menuButton = compiled.querySelector(
+      'button[aria-controls="main-navigation"]',
+    ) as HTMLButtonElement;
+    const sidebar = compiled.querySelector('#main-navigation');
+
+    expect(menuButton.getAttribute('aria-expanded')).toBe('false');
+    menuButton.click();
+    fixture.detectChanges();
+
+    expect(menuButton.getAttribute('aria-expanded')).toBe('true');
+    expect(sidebar?.className).toContain('max-[760px]:translate-x-0');
+    expect(sidebar?.className).toContain('transition-[translate,opacity,visibility]');
+    expect(compiled.querySelector('button.fixed.inset-0')).not.toBeNull();
+
+    menuButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+
+    expect(menuButton.getAttribute('aria-expanded')).toBe('false');
+    expect(sidebar?.className).toContain('max-[760px]:-translate-x-full');
+  });
+
+  it('toggles the transporter submenu and removes closed links from focus order', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector(
+      '[aria-controls="transporters-submenu"]',
+    ) as HTMLButtonElement;
+    const submenu = fixture.nativeElement.querySelector(
+      '#transporters-submenu',
+    ) as HTMLDivElement;
+
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(submenu.hasAttribute('inert')).toBe(false);
+
+    button.click();
+    fixture.detectChanges();
+
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(submenu.getAttribute('aria-hidden')).toBe('true');
+    expect(submenu.hasAttribute('inert')).toBe(true);
+    expect(submenu.classList.contains('grid-rows-[0fr]')).toBe(true);
   });
 });

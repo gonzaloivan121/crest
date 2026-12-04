@@ -1,12 +1,12 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component } from '@angular/core';
+import { AppLayout } from './layout/app-layout';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [AppLayout],
+  host: {
+    class: 'block h-full overflow-hidden bg-[#f5f7f5] font-sans text-[#293a30] antialiased',
+  },
   selector: 'app-root',
-  styleUrl: './app.css',
   templateUrl: './app.html',
 })
-export class App {
-  protected readonly title = signal('crest');
-}
+export class App {}
