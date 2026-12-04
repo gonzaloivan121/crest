@@ -1,0 +1,617 @@
+import { getDashboardMetrics } from './dashboard-metrics';
+import {
+  entityKinds,
+  entityDefinitions,
+  getEntityColumnFilterDefinitions,
+  findRecordReferences,
+  getEntityReferenceData,
+  filterRecords,
+  filterRecordsByColumns,
+  MasterDataRecord,
+  normalizeFormValues,
+  paginateRecords,
+  sortRecords,
+  tablePageSizeOptions,
+  validateStrainPercentages,
+} from './master-data';
+import { mockMasterData } from '../data/mock-master-data';
+
+describe('mockMasterData', () => {
+  it('includes enough operational history to exercise large workspaces', () => {
+    expect(mockMasterData.employees.length).toBeGreaterThanOrEqual(15);
+    expect(mockMasterData.packages.length).toBeGreaterThanOrEqual(100);
+    expect(mockMasterData.transports.length).toBeGreaterThanOrEqual(30);
+    expect(mockMasterData.tags.length).toBeGreaterThanOrEqual(30);
+    expect(mockMasterData.plants.length).toBeGreaterThanOrEqual(40);
+  });
+
+  it('provides package and plant records as linked Tag assignment options', () => {
+    const references = getEntityReferenceData('tags', entityDefinitions.tags, mockMasterData);
+
+    expect(entityDefinitions.plants.columns.map((column) => column.label)).toContain('Plant ID');
+    expect(references.labels['assignedId']?.['package-001']).toBe('PKG-2026-0042');
+    expect(references.labels['assignedId']?.['plant-001']).toBe('PLT-2026-0175');
+    expect(references.targets['assignedId']?.['package-001']).toBe('packages');
+    expect(references.targets['assignedId']?.['plant-001']).toBe('plants');
+    expect(references.options['assignedId']).toContainEqual(
+      expect.objectContaining({ value: 'plant-017', disabled: true }),
+    );
+  });
+
+  it('keeps every declared record reference pointed at an existing record', () => {
+    for (const kind of entityKinds) {
+      for (const field of entityDefinitions[kind].fields) {
+        const referenceKinds = field.referenceKind
+          ? [field.referenceKind]
+          : Object.values(field.referenceKindByValue ?? {});
+        for (const referenceKind of referenceKinds) {
+          const validIds = new Set(mockMasterData[referenceKind].map((record) => record.id));
+          for (const record of mockMasterData[kind]) {
+            const value = record.fields[field.key];
+            const assignedKind = field.referenceKindField
+              ? field.referenceKindByValue?.[String(record.fields[field.referenceKindField])]
+              : field.referenceKind;
+            if (typeof value === 'string' && value && assignedKind === referenceKind) {
+              expect(validIds.has(value)).toBe(true);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('defines vehicles with required Make and Model and displays every field', () => {
+    const definition = entityDefinitions.vehicles;
+
+    expect(definition.columns.map((column) => column.key)).toEqual([
+      'make',
+      'model',
+      'description',
+      'plate',
+      'vin',
+      'status',
+    ]);
+    expect(definition.fields.find((field) => field.key === 'make')?.required).toBe(true);
+    expect(definition.fields.find((field) => field.key === 'model')?.required).toBe(true);
+    expect(definition.fields.find((field) => field.key === 'description')?.required).toBeUndefined();
+    expect(definition.columns.every((column) =>
+      definition.fields.some((field) => field.key === column.key),
+    )).toBe(true);
+    expect(mockMasterData.vehicles[0]?.fields).toMatchObject({
+      make: 'Ford',
+      model: 'Transit 250',
+      description: 'Cargo van',
+    });
+  });
+
+  it('uses category records as the required Item category reference', () => {
+    const categoryField = entityDefinitions.items.fields.find(
+      (field) => field.key === 'categoryId',
+    );
+    const references = getEntityReferenceData('items', entityDefinitions.items, mockMasterData);
+
+    expect(categoryField).toMatchObject({
+      type: 'select',
+      referenceKind: 'categories',
+      required: true,
+    });
+    expect(references.options['categoryId']).toContainEqual({
+      value: 'category-001',
+      label: 'Usable cannabis',
+    });
+    expect(references.labels['categoryId']?.['category-002']).toBe('Packaging');
+    expect(findRecordReferences('categories', 'category-001', mockMasterData)).toContainEqual(
+      expect.objectContaining({
+        entityKind: 'items',
+        recordId: 'item-001',
+        fieldLabel: 'Category',
+      }),
+    );
+  });
+
+  it('builds a full record preview for a linked category reference', () => {
+    const references = getEntityReferenceData('items', entityDefinitions.items, mockMasterData);
+
+    expect(references.previews['categoryId']?.['category-001']).toEqual({
+      label: 'Usable cannabis',
+      fields: [
+        { label: 'Category name', value: 'Usable cannabis' },
+        { label: 'Description', value: 'Finished and packaged cannabis products.' },
+        { label: 'Status', value: 'Active' },
+      ],
+    });
+  });
+});
+
+describe('filterRecords', () => {
+  const records: readonly MasterDataRecord[] = [
+    { id: 'one', fields: { name: 'Garden Haze', status: 'Active' } },
+    { id: 'two', fields: { name: 'Riverstone Kush', status: 'Inactive' } },
+  ];
+
+  it('filters every field case-insensitively and ignores surrounding whitespace', () => {
+    expect(filterRecords(records, '  GARDEN ')).toEqual([records[0]]);
+  });
+
+  it('returns all records for an empty query without changing the source', () => {
+    expect(filterRecords(records, '   ')).toBe(records);
+    expect(records).toHaveLength(2);
+  });
+});
+
+describe('paginateRecords', () => {
+  it('supports all requested page sizes', () => {
+    expect(tablePageSizeOptions).toEqual([5, 10, 20, 50, 100, 500, 'all']);
+  });
+
+  it('paginates search results from the full record list', () => {
+    expect(paginateRecords(mockMasterData.packages, 5, 3)).toContainEqual(
+      expect.objectContaining({ id: 'package-019' }),
+    );
+
+    const matchingRecords = filterRecords(mockMasterData.packages, 'PKG-2026-0060');
+
+    expect(matchingRecords).toHaveLength(1);
+    expect(paginateRecords(matchingRecords, 5, 0)).toEqual([
+      expect.objectContaining({ id: 'package-019' }),
+    ]);
+  });
+
+  it('returns the requested page and all records for the All option', () => {
+    expect(paginateRecords(mockMasterData.packages, 5, 1)).toHaveLength(5);
+    expect(paginateRecords(mockMasterData.packages, 'all', 0)).toBe(mockMasterData.packages);
+    expect(mockMasterData.packages.length).toBeGreaterThan(20);
+  });
+});
+
+describe('record table filtering and sorting', () => {
+  it('builds selectable linked-record filters and numeric range filters', () => {
+    const references = getEntityReferenceData(
+      'packages',
+      entityDefinitions.packages,
+      mockMasterData,
+    );
+    const filterDefinitions = getEntityColumnFilterDefinitions(
+      entityDefinitions.packages,
+      references,
+    );
+    const filteredRecords = filterRecordsByColumns(
+      mockMasterData.packages,
+      { itemId: { type: 'multiSelect', values: ['item-002'] } },
+      references.labels,
+    );
+
+    expect(filterDefinitions.find((filter) => filter.key === 'itemId')?.type).toBe('multiSelect');
+    expect(filterDefinitions.find((filter) => filter.key === 'quantity')?.type).toBe('numberRange');
+    expect(filteredRecords.length).toBeGreaterThan(0);
+    expect(filteredRecords.every((record) => record.fields['itemId'] === 'item-002')).toBe(true);
+  });
+
+  it('includes an explicit empty-value option for optional categorical fields', () => {
+    const references = getEntityReferenceData('tags', entityDefinitions.tags, mockMasterData);
+    const filterDefinitions = getEntityColumnFilterDefinitions(entityDefinitions.tags, references);
+    const assignmentFilter = filterDefinitions.find(
+      (filter) => filter.key === 'assignedEntity',
+    );
+
+    expect(assignmentFilter?.type).toBe('multiSelect');
+    if (assignmentFilter?.type === 'multiSelect') {
+      expect(assignmentFilter.options).toContainEqual({ value: '', label: 'No value' });
+    }
+
+    const unassignedTags = filterRecordsByColumns(mockMasterData.tags, {
+      assignedEntity: { type: 'multiSelect', values: [''] },
+    });
+    expect(unassignedTags.length).toBeGreaterThan(0);
+    expect(unassignedTags.every((record) => record.fields['assignedEntity'] === '')).toBe(true);
+  });
+
+  it('supports text match operators and inclusive numeric ranges', () => {
+    const records: readonly MasterDataRecord[] = [
+      { id: 'one', fields: { label: 'Garden Haze', quantity: 10 } },
+      { id: 'two', fields: { label: 'Garden Kush', quantity: 20 } },
+      { id: 'three', fields: { label: 'River Haze', quantity: 30 } },
+    ];
+
+    expect(
+      filterRecordsByColumns(records, {
+        label: { type: 'text', operator: 'startsWith', value: ' garden ' },
+        quantity: { type: 'numberRange', min: 10, max: 20 },
+      }).map((record) => record.id),
+    ).toEqual(['one', 'two']);
+    expect(
+      filterRecordsByColumns(records, {
+        label: { type: 'text', operator: 'equals', value: 'Garden Haze' },
+      }).map((record) => record.id),
+    ).toEqual(['one']);
+  });
+
+  it('sorts numeric values numerically and places empty values last', () => {
+    const records: readonly MasterDataRecord[] = [
+      { id: 'ten', fields: { quantity: 10 } },
+      { id: 'two', fields: { quantity: 2 } },
+      { id: 'empty', fields: { quantity: '' } },
+    ];
+
+    expect(sortRecords(records, { key: 'quantity', direction: 'asc' }).map((record) => record.id))
+      .toEqual(['two', 'ten', 'empty']);
+  });
+
+  it('sorts reference fields by their displayed labels instead of stored IDs', () => {
+    const references = getEntityReferenceData(
+      'employees',
+      entityDefinitions.employees,
+      mockMasterData,
+    );
+    const employees = mockMasterData.employees.slice(0, 3);
+
+    expect(
+      sortRecords(employees, { key: 'roleId', direction: 'asc' }, references.labels)
+        .map((record) => record.id),
+    ).toEqual(['employee-003', 'employee-001', 'employee-002']);
+  });
+});
+
+describe('findRecordReferences', () => {
+  it('finds every transport that references a vehicle and identifies the field', () => {
+    const references = findRecordReferences('vehicles', 'vehicle-001', mockMasterData);
+
+    expect(references.length).toBeGreaterThan(2);
+    expect(references.slice(0, 2)).toEqual([
+      {
+        entityKind: 'transports',
+        entityLabel: 'Transport',
+        recordId: 'transport-001',
+        recordLabel: 'TR-2026-001',
+        fieldLabel: 'Vehicle',
+      },
+      {
+        entityKind: 'transports',
+        entityLabel: 'Transport',
+        recordId: 'transport-002',
+        recordLabel: 'TR-2026-002',
+        fieldLabel: 'Vehicle',
+      },
+    ]);
+  });
+
+  it('returns no references when no records point to the target', () => {
+    expect(findRecordReferences('items', 'item-003', mockMasterData)).toEqual([]);
+  });
+
+  it('finds Tags assigned to a Package or Plant', () => {
+    expect(findRecordReferences('packages', 'package-001', mockMasterData)).toContainEqual(
+      expect.objectContaining({
+        entityKind: 'tags',
+        recordId: 'tag-001',
+        fieldLabel: 'Package ID',
+      }),
+    );
+    expect(findRecordReferences('plants', 'plant-001', mockMasterData)).toContainEqual(
+      expect.objectContaining({ entityKind: 'tags', recordId: 'tag-002' }),
+    );
+  });
+
+  it('resolves dynamic references using both the ID and assignment type', () => {
+    const data = {
+      ...mockMasterData,
+      plants: [
+        ...mockMasterData.plants,
+        { id: 'package-001', fields: { plantLabel: 'PLT-COLLISION' } },
+      ],
+      tags: mockMasterData.tags.map((record) =>
+        record.id === 'tag-002'
+          ? {
+              ...record,
+              fields: { ...record.fields, assignedId: 'package-001' },
+            }
+          : record,
+      ),
+    };
+
+    expect(findRecordReferences('packages', 'package-001', data).map((reference) => reference.recordId))
+      .toContain('tag-001');
+    expect(findRecordReferences('packages', 'package-001', data).map((reference) => reference.recordId))
+      .not.toContain('tag-002');
+  });
+});
+
+describe('getDashboardMetrics', () => {
+  it('counts active packages at or below the threshold and ignores finished packages', () => {
+    const data = {
+      ...mockMasterData,
+      packages: [
+        { id: 'active-low', fields: { quantity: 20, status: 'Active' } },
+        { id: 'active-empty', fields: { quantity: 0, status: 'Active' } },
+        { id: 'finished-low', fields: { quantity: 5, status: 'Finished' } },
+      ],
+      tags: [
+        { id: 'available', fields: { status: 'Available' } },
+        { id: 'assigned', fields: { status: 'Assigned' } },
+      ],
+    };
+
+    expect(getDashboardMetrics(data)).toEqual([
+      { label: 'Active packages', value: 2, detail: 'Across all locations' },
+      { label: 'Low quantity', value: 2, detail: 'Active packages at 20 units or less' },
+      { label: 'Available tags', value: 1, detail: 'Not currently assigned' },
+      { label: 'Employees', value: mockMasterData.employees.length, detail: 'People in this workspace' },
+    ]);
+  });
+});
+
+describe('getEntityReferenceData', () => {
+  it('uses Package and Plant choices for tag assignment', () => {
+    const assignedToField = entityDefinitions.tags.fields.find(
+      (field) => field.key === 'assignedEntity',
+    );
+
+    expect(assignedToField?.type).toBe('select');
+    expect(assignedToField?.options).toEqual(['Package', 'Plant']);
+    expect(assignedToField?.defaultValue).toBe('');
+    expect(assignedToField?.placeholder).toBe('- Select -');
+  });
+
+  it('uses the requested unit-of-measure choices for items and packages', () => {
+    const expectedUnits = [
+      'Each',
+      'Fluid Ounces',
+      'Gallons',
+      'Grams',
+      'Kilograms',
+      'Liters',
+      'Milligrams',
+      'Milliliters',
+      'Ounces',
+      'Pints',
+      'Pounds',
+      'Quarts',
+    ];
+
+    for (const kind of ['items', 'packages'] as const) {
+      const unitField = entityDefinitions[kind].fields.find((field) => field.key === 'unit');
+      expect(unitField?.type).toBe('select');
+      expect(unitField?.options).toEqual(expectedUnits);
+      expect(unitField?.defaultValue).toBe('');
+      for (const record of mockMasterData[kind]) {
+        expect(unitField?.options).toContain(record.fields['unit']);
+      }
+    }
+  });
+
+  it('includes employee phone numbers in the employee table columns', () => {
+    expect(entityDefinitions.employees.columns).toContainEqual({
+      key: 'phone',
+      label: 'Phone',
+    });
+  });
+
+  it('uses employee records for drivers and displays employee names in transport choices', () => {
+    const driverReferences = getEntityReferenceData(
+      'drivers',
+      entityDefinitions.drivers,
+      mockMasterData,
+      'driver-001',
+    );
+    const transportReferences = getEntityReferenceData(
+      'transports',
+      entityDefinitions.transports,
+      mockMasterData,
+    );
+
+    expect(driverReferences.options['employeeId']).toContainEqual({
+      value: 'employee-001',
+      label: 'Jordan Lee',
+    });
+    expect(driverReferences.labels['employeeId']?.['employee-001']).toBe('Jordan Lee');
+    expect(driverReferences.kinds['employeeId']).toBe('employees');
+    expect(transportReferences.options['driverId']).toContainEqual({
+      value: 'driver-002',
+      label: 'Morgan Patel',
+    });
+    expect(transportReferences.kinds['driverId']).toBe('drivers');
+  });
+
+  it('only offers unassigned employees while retaining a driver’s current employee when editing', () => {
+    const createReferences = getEntityReferenceData(
+      'drivers',
+      entityDefinitions.drivers,
+      mockMasterData,
+    );
+    const editReferences = getEntityReferenceData(
+      'drivers',
+      entityDefinitions.drivers,
+      mockMasterData,
+      'driver-001',
+    );
+
+    expect(createReferences.options['employeeId']).toContainEqual({
+      value: 'employee-018',
+      label: 'Skylar James',
+    });
+    expect(createReferences.options['employeeId']).not.toContainEqual(
+      expect.objectContaining({ value: 'employee-001' }),
+    );
+    expect(editReferences.options['employeeId']).toContainEqual({
+      value: 'employee-001',
+      label: 'Jordan Lee',
+    });
+    expect(editReferences.options['employeeId']).not.toContainEqual({
+      value: 'employee-002',
+      label: 'Morgan Patel',
+    });
+  });
+
+  it('disables inactive records in reference options while keeping their display labels', () => {
+    const inactiveDriver: MasterDataRecord = {
+      ...mockMasterData.drivers[1],
+      fields: { ...mockMasterData.drivers[1].fields, status: 'Inactive' },
+    };
+    const data = {
+      ...mockMasterData,
+      drivers: mockMasterData.drivers.map((record) =>
+        record.id === inactiveDriver.id ? inactiveDriver : record,
+      ),
+    };
+    const references = getEntityReferenceData(
+      'transports',
+      entityDefinitions.transports,
+      data,
+    );
+
+    expect(references.options['driverId']).toContainEqual({
+      value: 'driver-002',
+      label: 'Morgan Patel',
+      disabled: true,
+    });
+    expect(references.labels['driverId']?.['driver-002']).toBe('Morgan Patel');
+  });
+
+  it('provides package references using existing item, strain, and location records', () => {
+    const references = getEntityReferenceData(
+      'packages',
+      entityDefinitions.packages,
+      mockMasterData,
+    );
+
+    expect(references.options['itemId']).toContainEqual({
+      value: 'item-001',
+      label: 'Flower - 3.5 g',
+    });
+    expect(references.options['strainId']).toContainEqual({
+      value: 'strain-001',
+      label: 'Garden Haze',
+    });
+    expect(references.labels['locationId']?.['location-003']).toBe('Secure Storage');
+  });
+
+  it('provides employee role labels from role records', () => {
+    const references = getEntityReferenceData(
+      'employees',
+      entityDefinitions.employees,
+      mockMasterData,
+    );
+
+    expect(references.labels['roleId']?.['role-001']).toBe('Cultivation Manager');
+    expect(references.kinds['roleId']).toBe('roles');
+  });
+
+  it('excludes the current location from its parent-location choices', () => {
+    const references = getEntityReferenceData(
+      'locations',
+      entityDefinitions.locations,
+      mockMasterData,
+      'location-001',
+    );
+
+    expect(references.options['parentLocationId']).not.toContainEqual({
+      value: 'location-001',
+      label: 'Cultivation facility',
+    });
+    expect(references.labels['parentLocationId']?.['location-001']).toBe('Cultivation facility');
+  });
+});
+
+describe('normalizeFormValues', () => {
+  it('trims text fields and converts numeric fields to numbers', () => {
+    expect(normalizeFormValues(entityDefinitions.packages, {
+      packageLabel: '  PKG-1 ',
+      itemId: 'item-001',
+      strainId: 'strain-001',
+      quantity: '18',
+      unit: 'Each',
+      locationId: 'location-001',
+      status: 'Active',
+    })).toEqual({
+      packageLabel: 'PKG-1',
+      itemId: 'item-001',
+      strainId: 'strain-001',
+      quantity: 18,
+      unit: 'Each',
+      locationId: 'location-001',
+      status: 'Active',
+    });
+  });
+
+  it('keeps hidden optional percentage fields empty instead of coercing them to zero', () => {
+    expect(normalizeFormValues(entityDefinitions.strains, {
+      strainName: '  Garden Haze ',
+      species: 'Sativa',
+      sativaPercentage: '',
+      indicaPercentage: '',
+      lineage: '',
+      status: 'Active',
+    })).toMatchObject({
+      strainName: 'Garden Haze',
+      sativaPercentage: '',
+      indicaPercentage: '',
+    });
+  });
+
+  it('keeps transport driver and vehicle selections as separate record references', () => {
+    const referenceData = getEntityReferenceData(
+      'transports',
+      entityDefinitions.transports,
+      mockMasterData,
+    );
+
+    expect(referenceData.options['driverId']).toContainEqual({
+      value: 'driver-002',
+      label: 'Morgan Patel',
+    });
+    expect(referenceData.options['vehicleId']).toContainEqual({
+      value: 'vehicle-001',
+      label: 'Ford Transit 250 (NJ T82-KLM)',
+    });
+    expect(referenceData.labels['vehicleId']?.['vehicle-001']).toBe(
+      'Ford Transit 250 (NJ T82-KLM)',
+    );
+    expect(normalizeFormValues(entityDefinitions.transports, {
+      transportNumber: 'TR-NEW',
+      driverId: 'driver-002',
+      vehicleId: 'vehicle-001',
+      status: 'Scheduled',
+    })).toMatchObject({
+      driverId: 'driver-002',
+      vehicleId: 'vehicle-001',
+    });
+  });
+});
+
+describe('validateStrainPercentages', () => {
+  it('requires hybrid percentages to be within range and total 100', () => {
+    expect(validateStrainPercentages({
+      species: 'Hybrid',
+      sativaPercentage: 55.5,
+      indicaPercentage: 44.5,
+    })).toBeNull();
+    expect(validateStrainPercentages({
+      species: 'Hybrid',
+      sativaPercentage: 55,
+      indicaPercentage: 40,
+    })).toContain('add up to 100%');
+    expect(validateStrainPercentages({
+      species: 'Hybrid',
+      sativaPercentage: -1,
+      indicaPercentage: 101,
+    })).toContain('between 0 and 100');
+    expect(validateStrainPercentages({
+      species: 'Hybrid',
+      sativaPercentage: 100,
+      indicaPercentage: 0,
+    })).toContain('select Sativa in the Species dropdown');
+    expect(validateStrainPercentages({
+      species: 'Hybrid',
+      sativaPercentage: 0,
+      indicaPercentage: 100,
+    })).toContain('select Indica in the Species dropdown');
+  });
+
+  it('does not validate percentage values for non-hybrid strains', () => {
+    expect(validateStrainPercentages({
+      species: 'Sativa',
+      sativaPercentage: -20,
+      indicaPercentage: 150,
+    })).toBeNull();
+  });
+});
