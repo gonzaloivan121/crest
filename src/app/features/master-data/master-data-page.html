@@ -1,0 +1,69 @@
+@if (definition(); as entity) {
+  <section class="grid gap-5" aria-labelledby="page-title">
+    <app-page-header
+      eyebrow="OPERATIONS / MASTER DATA"
+      [title]="entity.label"
+      [description]="entity.description"
+      [actionLabel]="'Add ' + entity.singularLabel"
+      (action)="openCreate()"
+    />
+
+    @if (announcement()) {
+      <p class="m-0 rounded-lg bg-[#eaf5ed] px-4 py-3 text-sm text-[#285d3b]" role="status">
+        {{ announcement() }}
+      </p>
+    }
+
+    @if (editorOpen()) {
+      <app-record-editor
+        [definition]="entity"
+        [record]="editingRecord()"
+        [referenceOptions]="referenceData().options"
+        [referenceTargets]="referenceData().targets"
+        (save)="saveRecord($event)"
+        (cancel)="closeEditor()"
+      />
+    }
+
+    @if (deleteTarget(); as target) {
+      <app-delete-confirmation
+        [recordName]="recordLabel(target)"
+        [references]="deleteReferences()"
+        (cancel)="deleteTarget.set(null)"
+        (confirm)="confirmDelete()"
+      />
+    }
+
+    <section class="overflow-hidden rounded-xl border border-[#e5eae6] bg-white shadow-sm" [attr.aria-label]="entity.label + ' records'">
+      <app-data-toolbar
+        [recordCount]="filteredRecords().length"
+        [entityLabel]="entity.label"
+        [query]="query()"
+        (queryChange)="updateQuery($event)"
+      />
+      <app-workspace-table
+        [caption]="entity.label + ' records'"
+        [columns]="entity.columns"
+        [filterDefinitions]="columnFilterDefinitions()"
+        [records]="pageRecords()"
+        [totalRecords]="filteredRecords().length"
+        [pageSize]="pageSize()"
+        [pageIndex]="safePageIndex()"
+        [pageCount]="pageCount()"
+        [referenceKinds]="referenceData().kinds"
+        [referenceTargets]="referenceData().targets"
+        [referencePreviews]="referenceData().previews"
+        [valueLabels]="referenceData().labels"
+        [targetRecordId]="targetRecordId()"
+        [columnFilters]="columnFilters()"
+        [sort]="sort()"
+        (pageChange)="updatePageIndex($event)"
+        (pageSizeChange)="updatePageSize($event)"
+        (filterChange)="updateColumnFilter($event)"
+        (sortChange)="updateSort($event)"
+        (edit)="openEdit($event)"
+        (remove)="deleteTarget.set($event)"
+      />
+    </section>
+  </section>
+}
