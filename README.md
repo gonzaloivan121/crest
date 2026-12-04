@@ -7,22 +7,24 @@ CREST is an Angular 22 workspace for cannabis regulatory operations. The current
 - Drivers and vehicles maintained separately, with transports referencing each independently
 - Categories, items, strains, and plants
 - Locations
-- UUID tags
+- Tags with IDs in the same `tag-001` format as other record identifiers
 - Packages
 
-The application currently runs on local in-memory demo data, including multi-year package and transport history across populated workspaces. Changes reset on reload. It is not connected to the New Jersey Cannabis Regulatory Commission, does not submit regulatory events, and is not production-ready or a substitute for verifying current state requirements.
+The application currently runs on persistent browser local storage seeded with local demo data, including multi-year package and transport history across populated workspaces. Data remains in that browser until it is cleared. It is not connected to the New Jersey Cannabis Regulatory Commission, does not submit regulatory events, and is not production-ready or a substitute for verifying current state requirements.
 
 ## Architecture
 
 - `src/app/domain/` contains domain definitions and pure mapping, filtering, and dashboard metric functions.
-- `src/app/data/` contains the mock repository and fixtures. UI features depend on the `MASTER_DATA_REPOSITORY` interface token, allowing an API-backed implementation to replace the demo store.
+- `src/app/data/` contains the in-memory and local-storage repositories, persistence validation, and fixtures. UI features depend on the `MASTER_DATA_REPOSITORY` token, so the repository implementation can be selected in `src/app/app.config.ts`.
+- The app uses `LocalStorageMasterDataStore` by default. To switch to ephemeral in-memory data, replace its provider with `{ provide: MASTER_DATA_REPOSITORY, useClass: MasterDataStore }`. An API-backed repository can be added by implementing `MasterDataRepository` and providing it through the same token; API contracts and endpoints are intentionally left to the integrating service.
 - `src/app/features/` contains lazy-loaded dashboard and master-data pages.
 - `src/app/layout/` contains the app layout, topbar, and independently composed sidebar, links, separators, dropdown, brand, and footer.
 - `src/app/shared/` contains presentational page-header, metric, toolbar, editor, confirmation, and table components. Components use signal-based `input()` and `output()` APIs for their contracts.
 - Templates use Tailwind utility classes; component-specific stylesheets are not used.
 - Master-data tables support global search, field-aware column filters (text match operators, searchable multi-selects for enumerated and linked values, and numeric ranges), sortable columns, and 5, 10, 20, 50, 100, 500, or all rows per page. Filtering and sorting apply to the complete entity dataset before pagination.
 - Referenced table values link directly to the corresponding record in its master-data workspace.
-- Referenced table values provide a styled, anchor-positioned hover/focus popover, with a screen-reader description and a link to the referenced record.
+- Referenced table values provide a styled, anchor-positioned hover/focus popover, with a screen-reader description and a link to the referenced record. Reference fields inside previews are links with their own previews, including Driver and Vehicle links in Transport previews.
+- Delete confirmations show the same hover/focus previews for each record referencing the target.
 - Plant records reference strains and cultivation locations. Tag assignments select a Package or Plant first, then choose and link the corresponding record; referenced records cannot be deleted while assigned.
 - Items reference category records, and category deletion is blocked while items still use that category.
 - Record deletion is blocked while other records reference it; the confirmation lists and links to those records.
