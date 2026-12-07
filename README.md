@@ -26,7 +26,8 @@ The application currently runs on persistent browser local storage seeded with l
 - Referenced table values provide a styled, anchor-positioned hover/focus popover, with a screen-reader description and a link to the referenced record. Reference fields inside previews are links with their own previews, including Driver and Vehicle links in Transport previews.
 - Delete confirmations show the same hover/focus previews for each record referencing the target.
 - Plant records reference strains and cultivation locations. Tag assignments select a Package or Plant first, then choose and link the corresponding record; referenced records cannot be deleted while assigned.
-- Roles reference reusable permission records. Role editors provide searchable checkbox assignment, role tables show comma-separated permission links with record previews, and permissions referenced by roles cannot be deleted.
+- Employee sign-in guards the dashboard and workspaces. Active employees inherit Create, Read, Update, and Delete access from their assigned Role. Navigation and table actions reflect those grants, and Roles cannot receive Create, Update, or Delete access to a workspace without its Read grant.
+- Permission records define one CRUD action for one workspace. The local demo login accepts any active employee email (for example, `jordan.lee@example.test`) with `CrestDemo2026!`; this client-only flow is for development and must be replaced with server-side authentication and authorization before production.
 - Items reference category records, and category deletion is blocked while items still use that category.
 - Record deletion is blocked while other records reference it; the confirmation lists and links to those records.
 - Below 760px, navigation collapses into an accessible, left-sliding sidebar drawer.
