@@ -1,10 +1,51 @@
-import { Component, computed, input, signal } from '@angular/core';
-import { entityLabels, navigationEntityKinds } from '../../domain/master-data';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter, map } from 'rxjs';
+import { EntityKind, entityLabels } from '../../domain/master-data';
 import { SidebarBrand } from './sidebar-brand';
 import { SidebarDropdown } from './sidebar-dropdown';
 import { SidebarFooter } from './sidebar-footer';
 import { SidebarLink, SidebarLinkItem } from './sidebar-link';
 import { SidebarSeparator } from './sidebar-separator';
+
+const masterDataMenuGroups = [
+  {
+    id: 'people-access',
+    label: 'People & Access',
+    icon: 'PA',
+    kinds: ['employees', 'roles', 'permissions'],
+  },
+  {
+    id: 'catalog',
+    label: 'Product Catalog',
+    icon: 'PC',
+    kinds: ['items', 'categories'],
+  },
+  {
+    id: 'cultivation',
+    label: 'Cultivation',
+    icon: 'CU',
+    kinds: ['strains', 'plants', 'locations'],
+  },
+  {
+    id: 'inventory',
+    label: 'Inventory',
+    icon: 'IN',
+    kinds: ['tags', 'packages'],
+  },
+  {
+    id: 'transportation',
+    label: 'Transportation',
+    icon: 'TR',
+    kinds: ['drivers', 'vehicles', 'transports'],
+  },
+] as const satisfies readonly {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: string;
+  readonly kinds: readonly EntityKind[];
+}[];
 
 @Component({
   imports: [SidebarBrand, SidebarDropdown, SidebarFooter, SidebarLink, SidebarSeparator],
@@ -13,6 +54,14 @@ import { SidebarSeparator } from './sidebar-separator';
   templateUrl: './sidebar.html',
 })
 export class Sidebar {
+  private readonly router = inject(Router);
+  private readonly currentUrl = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
   readonly open = input(false);
   protected readonly overviewItem: SidebarLinkItem = {
     label: 'Overview',
@@ -20,23 +69,21 @@ export class Sidebar {
     icon: 'OV',
     exact: true,
   };
-  protected readonly masterDataItems = navigationEntityKinds.map((kind) => ({
-    label: entityLabels[kind],
-    url: `/workspace/${kind}`,
-    icon: entityLabels[kind].slice(0, 2).toUpperCase(),
-    ariaLabel: entityLabels[kind],
+  protected readonly masterDataGroups = masterDataMenuGroups.map((group) => ({
+    ...group,
+    items: group.kinds.map((kind) => ({
+      label: entityLabels[kind],
+      url: `/workspace/${kind}`,
+      ariaLabel: entityLabels[kind],
+    })),
   }));
-  protected readonly transportItems: readonly SidebarLinkItem[] = [
-    { label: 'Vehicles', url: '/workspace/vehicles' },
-    { label: 'Drivers', url: '/workspace/drivers' },
-  ];
-  protected readonly transportsItem: SidebarLinkItem = {
-    label: entityLabels['transports'],
-    url: '/workspace/transports',
-    icon: 'TM',
-    ariaLabel: entityLabels['transports'],
+  protected readonly addressesItem: SidebarLinkItem = {
+    label: entityLabels['addresses'],
+    url: '/workspace/addresses',
+    icon: 'AD',
+    ariaLabel: entityLabels['addresses'],
   };
-  protected readonly transportersExpanded = signal(true);
+  protected readonly expandedGroups = signal<Readonly<Record<string, boolean>>>({});
   protected readonly sidebarClasses = computed(() => {
     const mobileState = this.open()
       ? 'max-[760px]:visible max-[760px]:translate-x-0 max-[760px]:opacity-100'
@@ -44,7 +91,20 @@ export class Sidebar {
     return `fixed left-0 top-0 z-50 flex h-screen w-64 flex-col overflow-hidden bg-[#15231d] px-4 py-6 text-[#e8eee9] transition-[translate,opacity,visibility] duration-300 ease-in-out motion-reduce:transition-none max-[760px]:h-dvh max-[760px]:w-[85vw] max-[760px]:max-w-80 ${mobileState}`;
   });
 
-  protected toggleTransporters(): void {
-    this.transportersExpanded.update((expanded) => !expanded);
+  protected groupExpanded(group: (typeof this.masterDataGroups)[number]): boolean {
+    const manuallyExpanded = this.expandedGroups()[group.id];
+    if (manuallyExpanded !== undefined) {
+      return manuallyExpanded;
+    }
+
+    const currentPath = this.currentUrl().split(/[?#]/, 1)[0];
+    return group.items.some(
+      (item) => currentPath === item.url || currentPath.startsWith(`${item.url}/`),
+    );
+  }
+
+  protected toggleGroup(group: (typeof this.masterDataGroups)[number]): void {
+    const nextExpanded = !this.groupExpanded(group);
+    this.expandedGroups.update((expanded) => ({ ...expanded, [group.id]: nextExpanded }));
   }
 }

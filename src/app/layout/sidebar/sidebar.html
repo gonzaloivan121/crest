@@ -10,19 +10,17 @@
   <nav class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain">
     <app-sidebar-link [item]="overviewItem" />
     <app-sidebar-separator label="MASTER DATA" />
-    @for (item of masterDataItems; track item.url) {
-      <app-sidebar-link [item]="item" />
+    @for (group of masterDataGroups; track group.id) {
+      <app-sidebar-dropdown
+        [submenuId]="group.id + '-submenu'"
+        [label]="group.label"
+        [icon]="group.icon"
+        [items]="group.items"
+        [expanded]="groupExpanded(group)"
+        (toggle)="toggleGroup(group)"
+      />
     }
-    <app-sidebar-dropdown
-      [submenuId]="'transporters-submenu'"
-      label="Transporters"
-      icon="TR"
-      [items]="transportItems"
-      [expanded]="transportersExpanded()"
-      (toggle)="toggleTransporters()"
-    />
-    <app-sidebar-separator label="OPERATIONS" />
-    <app-sidebar-link [item]="transportsItem" />
+    <app-sidebar-link [item]="addressesItem" />
   </nav>
   <app-sidebar-footer />
 </aside>
