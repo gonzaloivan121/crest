@@ -4,7 +4,6 @@ import {
   MASTER_DATA_STORAGE,
   MASTER_DATA_STORAGE_KEY,
 } from './local-storage-master-data.store';
-import { mockMasterData } from './mock-master-data';
 
 describe('LocalStorageMasterDataStore', () => {
   beforeEach(() => {
@@ -24,6 +23,8 @@ describe('LocalStorageMasterDataStore', () => {
       city: 'Trenton',
       state: 'NJ',
     });
+    expect(JSON.parse(localStorage.getItem(MASTER_DATA_STORAGE_KEY) ?? 'null'))
+      .toEqual(firstStore.snapshot());
     firstStore.update('addresses', record.id, {
       ...record.fields,
       city: 'Newark',
@@ -44,35 +45,8 @@ describe('LocalStorageMasterDataStore', () => {
     localStorage.setItem(MASTER_DATA_STORAGE_KEY, '{"version":99,"data":{}}');
 
     expect(() => createStore()).toThrow(
-      `Stored CREST data in "${MASTER_DATA_STORAGE_KEY}" is invalid or uses an unsupported version.`,
+      `Stored CREST data in "${MASTER_DATA_STORAGE_KEY}" is invalid.`,
     );
-  });
-
-  it('migrates persisted Tag UUID values to Tag IDs without losing the records', () => {
-    const legacyData = {
-      ...mockMasterData,
-      tags: mockMasterData.tags.map((record) => {
-        const { tagId, ...fields } = record.fields;
-        return {
-          ...record,
-          fields: { ...fields, tagUuid: `legacy-${tagId}` },
-        };
-      }),
-    };
-    localStorage.setItem(
-      MASTER_DATA_STORAGE_KEY,
-      JSON.stringify({ version: 1, data: legacyData }),
-    );
-
-    const store = createStore();
-    const migratedTag = store.list('tags').find((record) => record.id === 'tag-001');
-    const savedData = JSON.parse(localStorage.getItem(MASTER_DATA_STORAGE_KEY) ?? '{}') as {
-      version: number;
-    };
-
-    expect(migratedTag?.fields['tagId']).toBe('tag-001');
-    expect(migratedTag?.fields['tagUuid']).toBeUndefined();
-    expect(savedData.version).toBe(2);
   });
 
   function createStore(): LocalStorageMasterDataStore {

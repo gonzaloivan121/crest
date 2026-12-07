@@ -4,18 +4,11 @@ import { mockMasterData } from './mock-master-data';
 import { MasterDataStore } from './master-data.store';
 
 export const MASTER_DATA_STORAGE_KEY = 'crest.master-data';
-const storageVersion = 2;
-const previousStorageVersion = 1;
 
 export const MASTER_DATA_STORAGE = new InjectionToken<Storage>('MASTER_DATA_STORAGE', {
   providedIn: 'root',
   factory: () => globalThis.localStorage,
 });
-
-interface StoredMasterData {
-  readonly version: number;
-  readonly data: MasterDataSeed;
-}
 
 @Service()
 export class LocalStorageMasterDataStore extends MasterDataStore {
@@ -26,49 +19,24 @@ export class LocalStorageMasterDataStore extends MasterDataStore {
   }
 
   protected override persist(data: MasterDataSeed): void {
-    this.storage.setItem(
-      MASTER_DATA_STORAGE_KEY,
-      JSON.stringify({ version: storageVersion, data } satisfies StoredMasterData),
-    );
+    this.storage.setItem(MASTER_DATA_STORAGE_KEY, JSON.stringify(data));
   }
 }
 
 function loadStoredData(storage: Storage): MasterDataSeed {
   const serialized = storage.getItem(MASTER_DATA_STORAGE_KEY);
   if (serialized === null) {
-    storage.setItem(
-      MASTER_DATA_STORAGE_KEY,
-      JSON.stringify({ version: storageVersion, data: mockMasterData } satisfies StoredMasterData),
-    );
+    storage.setItem(MASTER_DATA_STORAGE_KEY, JSON.stringify(mockMasterData));
     return mockMasterData;
   }
 
   const parsed: unknown = JSON.parse(serialized);
-  if (!isObject(parsed) || !isMasterDataSeed(parsed['data'])) {
-    throw new Error(
-      `Stored CREST data in "${MASTER_DATA_STORAGE_KEY}" is invalid or uses an unsupported version.`,
-    );
-  }
-
-  if (parsed['version'] === storageVersion) {
-    return parsed['data'];
-  }
-
-  if (parsed['version'] === previousStorageVersion) {
-    const migrated = migrateTagIdentifiers(parsed['data']);
-    persistStoredData(storage, migrated);
-    return migrated;
+  if (isMasterDataSeed(parsed)) {
+    return parsed;
   }
 
   throw new Error(
-    `Stored CREST data in "${MASTER_DATA_STORAGE_KEY}" is invalid or uses an unsupported version.`,
-  );
-}
-
-function persistStoredData(storage: Storage, data: MasterDataSeed): void {
-  storage.setItem(
-    MASTER_DATA_STORAGE_KEY,
-    JSON.stringify({ version: storageVersion, data } satisfies StoredMasterData),
+    `Stored CREST data in "${MASTER_DATA_STORAGE_KEY}" is invalid.`,
   );
 }
 
@@ -77,21 +45,6 @@ function isMasterDataSeed(value: unknown): value is MasterDataSeed {
     isObject(value) &&
     entityKinds.every((kind) => isRecordCollection(value[kind]))
   );
-}
-
-function migrateTagIdentifiers(data: MasterDataSeed): MasterDataSeed {
-  return {
-    ...data,
-    tags: data.tags.map((record) => {
-      const fields = Object.fromEntries(
-        Object.entries(record.fields).filter(([key]) => key !== 'tagUuid'),
-      );
-      return {
-        ...record,
-        fields: { ...fields, tagId: record.id },
-      };
-    }),
-  };
 }
 
 function isRecordCollection(value: unknown): value is readonly MasterDataRecord[] {
