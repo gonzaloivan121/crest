@@ -8,6 +8,8 @@
     <input
       class="min-h-10 w-full rounded-lg border border-[#d6dfd8] bg-white px-3 py-2 text-sm text-[#25372b] placeholder:text-[#78867d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
       type="search"
+      id="data-toolbar-search"
+      name="data-toolbar-search"
       [value]="query()"
       [placeholder]="'Search ' + entityLabel().toLowerCase()"
       (input)="onQueryInput($event)"
