@@ -10,7 +10,7 @@
   <nav class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain">
     <app-sidebar-link [item]="overviewItem" />
     <app-sidebar-separator label="MASTER DATA" />
-    @for (group of masterDataGroups; track group.id) {
+    @for (group of masterDataGroups(); track group.id) {
       <app-sidebar-dropdown
         [submenuId]="group.id + '-submenu'"
         [label]="group.label"
@@ -20,7 +20,9 @@
         (toggle)="toggleGroup(group)"
       />
     }
-    <app-sidebar-link [item]="addressesItem" />
+    @if (canReadAddresses()) {
+      <app-sidebar-link [item]="addressesItem" />
+    }
   </nav>
   <app-sidebar-footer />
 </aside>

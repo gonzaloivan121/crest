@@ -2,8 +2,16 @@
   <div class="text-xs font-semibold text-[#52635a]">
     CREST <span class="mx-2 text-[#a4afa8]" aria-hidden="true">/</span> {{ region() }}
   </div>
-  <div class="flex items-center gap-2 text-xs text-[#64736a]">
+  <div class="flex items-center gap-4 text-xs text-[#64736a]">
     <span class="size-2 rounded-full bg-[#53c589]" aria-hidden="true"></span>
     {{ environment() }}
+    <span class="hidden text-[#34443a] sm:inline">{{ auth.employee()?.fields?.['fullName'] }}</span>
+    <button
+      class="cursor-pointer rounded-md px-2 py-1 font-semibold text-[#22563b] hover:bg-[#edf5ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
+      type="button"
+      (click)="logout()"
+    >
+      Sign out
+    </button>
   </div>
 </header>

@@ -1,9 +1,12 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { AuthService } from '../../auth/auth.service';
 import { MASTER_DATA_REPOSITORY } from '../../data/master-data.store';
 import {
+  CrudAction,
   EntityReferenceData,
+  EntityReferencePreview,
   EntityColumnFilter,
   EntityColumnFilters,
   EntityColumnFilterDefinition,
@@ -46,6 +49,7 @@ import { WorkspaceTable } from '../../shared/workspace-table/workspace-table';
 export class MasterDataPage {
   private readonly route = inject(ActivatedRoute);
   private readonly repository = inject(MASTER_DATA_REPOSITORY);
+  private readonly auth = inject(AuthService);
   private readonly routeParams = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,
   });
@@ -63,6 +67,7 @@ export class MasterDataPage {
     const kind = this.kind();
     return kind ? this.repository.list(kind) : [];
   });
+  protected readonly validationData = computed(() => this.repository.snapshot());
   protected readonly searchFilteredRecords = computed(() =>
     filterRecords(this.records(), this.query()),
   );
@@ -95,14 +100,33 @@ export class MasterDataPage {
   protected readonly referenceData = computed<EntityReferenceData>(() => {
     const kind = this.kind();
     const definition = this.definition();
-    return kind && definition
-      ? getEntityReferenceData(
-          kind,
-          definition,
-          this.repository.snapshot(),
-          this.editingRecord()?.id,
-        )
-        : { options: {}, labels: {}, kinds: {}, targets: {}, previews: {} };
+    if (!kind || !definition) {
+      return { options: {}, labels: {}, kinds: {}, targets: {}, previews: {} };
+    }
+
+    const data = this.repository.snapshot();
+    const referenceData = getEntityReferenceData(
+      kind,
+      definition,
+      data,
+      this.editingRecord()?.id,
+    );
+    const previews = Object.fromEntries(
+      Object.entries(referenceData.previews).map(([fieldKey, previewsById]) => [
+        fieldKey,
+        Object.fromEntries(
+          Object.entries(previewsById).flatMap(([recordId, preview]) => {
+            const referenceKind =
+              referenceData.targets[fieldKey]?.[recordId] ??
+              referenceData.kinds[fieldKey];
+            return referenceKind && this.auth.hasPermission(referenceKind, 'Read')
+              ? [[recordId, this.filterReferencePreview(preview)]]
+              : [];
+          }),
+        ),
+      ]),
+    );
+    return { ...referenceData, previews };
   });
   protected readonly columnFilterDefinitions = computed<readonly EntityColumnFilterDefinition[]>(() => {
     const definition = this.definition();
@@ -138,7 +162,14 @@ export class MasterDataPage {
 
       return {
         ...reference,
-        preview: getEntityRecordPreview(reference.entityKind, record, data),
+        recordLabel: this.auth.hasPermission(reference.entityKind, 'Read')
+          ? reference.recordLabel
+          : 'Restricted record',
+        preview: this.auth.hasPermission(reference.entityKind, 'Read')
+          ? this.filterReferencePreview(
+              getEntityRecordPreview(reference.entityKind, record, data),
+            )
+          : { label: 'Restricted record', fields: [] },
       };
     });
   });
@@ -150,6 +181,32 @@ export class MasterDataPage {
     return kind
       ? getEntityRecordLabel(kind, record, this.repository.snapshot())
       : record.id;
+  }
+
+  protected can(action: CrudAction): boolean {
+    const kind = this.kind();
+    return kind !== null && this.auth.hasPermission(kind, action);
+  }
+
+  private filterReferencePreview(preview: EntityReferencePreview): EntityReferencePreview {
+    return {
+      ...preview,
+      fields: preview.fields.map((field) => {
+        const reference = field.reference;
+        if (!reference || !this.auth.hasPermission(reference.kind, 'Read')) {
+          const { reference: _restrictedReference, ...visibleField } = field;
+          return visibleField;
+        }
+
+        return {
+          ...field,
+          reference: {
+            ...reference,
+            preview: this.filterReferencePreview(reference.preview),
+          },
+        };
+      }),
+    };
   }
 
   constructor() {
@@ -171,6 +228,9 @@ export class MasterDataPage {
   }
 
   protected openCreate(): void {
+    if (!this.can('Create')) {
+      return;
+    }
     this.editingRecord.set(null);
     this.editorOpen.set(true);
     this.deleteTarget.set(null);
@@ -224,6 +284,9 @@ export class MasterDataPage {
   }
 
   protected openEdit(record: MasterDataRecord): void {
+    if (!this.can('Update')) {
+      return;
+    }
     this.editingRecord.set(record);
     this.editorOpen.set(true);
     this.deleteTarget.set(null);
@@ -237,11 +300,11 @@ export class MasterDataPage {
   protected saveRecord(fields: Readonly<Record<string, EntityValue>>): void {
     const kind = this.kind();
     const definition = this.definition();
-    if (!kind || !definition) {
+    const record = this.editingRecord();
+    if (!kind || !definition || !this.can(record ? 'Update' : 'Create')) {
       return;
     }
 
-    const record = this.editingRecord();
     if (record) {
       this.repository.update(kind, record.id, fields);
       this.announcement.set(`${definition.singularLabel} has been updated.`);
@@ -256,7 +319,13 @@ export class MasterDataPage {
     const kind = this.kind();
     const record = this.deleteTarget();
     const definition = this.definition();
-    if (!kind || !record || !definition || this.deleteReferences().length > 0) {
+    if (
+      !kind ||
+      !record ||
+      !definition ||
+      !this.can('Delete') ||
+      this.deleteReferences().length > 0
+    ) {
       return;
     }
 

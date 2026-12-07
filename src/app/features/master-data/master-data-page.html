@@ -4,7 +4,7 @@
       eyebrow="OPERATIONS / MASTER DATA"
       [title]="entity.label"
       [description]="entity.description"
-      [actionLabel]="'Add ' + entity.singularLabel"
+      [actionLabel]="can('Create') ? 'Add ' + entity.singularLabel : ''"
       (action)="openCreate()"
     />
 
@@ -14,56 +14,67 @@
       </p>
     }
 
-    @if (editorOpen()) {
+    @if (editorOpen() && can(editingRecord() ? 'Update' : 'Create')) {
       <app-record-editor
         [definition]="entity"
         [record]="editingRecord()"
         [referenceOptions]="referenceData().options"
         [referenceTargets]="referenceData().targets"
+        [validationData]="validationData()"
         (save)="saveRecord($event)"
         (cancel)="closeEditor()"
       />
     }
 
-    @if (deleteTarget(); as target) {
-      <app-delete-confirmation
-        [recordName]="recordLabel(target)"
-        [references]="deleteReferences()"
-        (cancel)="deleteTarget.set(null)"
-        (confirm)="confirmDelete()"
-      />
-    }
+    @if (can('Read')) {
+      @if (deleteTarget(); as target) {
+        @if (can('Delete')) {
+          <app-delete-confirmation
+            [recordName]="recordLabel(target)"
+            [references]="deleteReferences()"
+            (cancel)="deleteTarget.set(null)"
+            (confirm)="confirmDelete()"
+          />
+        }
+      }
 
-    <section class="overflow-hidden rounded-xl border border-[#e5eae6] bg-white shadow-sm" [attr.aria-label]="entity.label + ' records'">
-      <app-data-toolbar
-        [recordCount]="filteredRecords().length"
-        [entityLabel]="entity.label"
-        [query]="query()"
-        (queryChange)="updateQuery($event)"
-      />
-      <app-workspace-table
-        [caption]="entity.label + ' records'"
-        [columns]="entity.columns"
-        [filterDefinitions]="columnFilterDefinitions()"
-        [records]="pageRecords()"
-        [totalRecords]="filteredRecords().length"
-        [pageSize]="pageSize()"
-        [pageIndex]="safePageIndex()"
-        [pageCount]="pageCount()"
-        [referenceKinds]="referenceData().kinds"
-        [referenceTargets]="referenceData().targets"
-        [referencePreviews]="referenceData().previews"
-        [valueLabels]="referenceData().labels"
-        [targetRecordId]="targetRecordId()"
-        [columnFilters]="columnFilters()"
-        [sort]="sort()"
-        (pageChange)="updatePageIndex($event)"
-        (pageSizeChange)="updatePageSize($event)"
-        (filterChange)="updateColumnFilter($event)"
-        (sortChange)="updateSort($event)"
-        (edit)="openEdit($event)"
-        (remove)="deleteTarget.set($event)"
-      />
-    </section>
+      <section class="overflow-hidden rounded-xl border border-[#e5eae6] bg-white shadow-sm" [attr.aria-label]="entity.label + ' records'">
+        <app-data-toolbar
+          [recordCount]="filteredRecords().length"
+          [entityLabel]="entity.label"
+          [query]="query()"
+          (queryChange)="updateQuery($event)"
+        />
+        <app-workspace-table
+          [caption]="entity.label + ' records'"
+          [columns]="entity.columns"
+          [filterDefinitions]="columnFilterDefinitions()"
+          [records]="pageRecords()"
+          [totalRecords]="filteredRecords().length"
+          [pageSize]="pageSize()"
+          [pageIndex]="safePageIndex()"
+          [pageCount]="pageCount()"
+          [referenceKinds]="referenceData().kinds"
+          [referenceTargets]="referenceData().targets"
+          [referencePreviews]="referenceData().previews"
+          [valueLabels]="referenceData().labels"
+          [targetRecordId]="targetRecordId()"
+          [columnFilters]="columnFilters()"
+          [sort]="sort()"
+          [canUpdate]="can('Update')"
+          [canDelete]="can('Delete')"
+          (pageChange)="updatePageIndex($event)"
+          (pageSizeChange)="updatePageSize($event)"
+          (filterChange)="updateColumnFilter($event)"
+          (sortChange)="updateSort($event)"
+          (edit)="openEdit($event)"
+          (remove)="deleteTarget.set($event)"
+        />
+      </section>
+    } @else {
+      <p class="m-0 rounded-lg border border-[#e5c7a2] bg-[#fff8ed] px-4 py-3 text-sm text-[#704b1f]" role="alert">
+        You do not have Read permission for {{ entity.label }}.
+      </p>
+    }
   </section>
 }

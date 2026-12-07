@@ -55,7 +55,7 @@
                 }
               } @else {
                 @for (option of field.options ?? []; track option) {
-                  <option [value]="option">{{ option }}</option>
+                  <option [value]="option">{{ field.optionLabels?.[option] ?? option }}</option>
                 }
               }
             </select>

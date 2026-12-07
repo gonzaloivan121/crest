@@ -1,4 +1,28 @@
-import { EntityKind, MasterDataRecord } from '../domain/master-data';
+import {
+  CrudAction,
+  EntityKind,
+  entityKinds,
+  MasterDataRecord,
+} from '../domain/master-data';
+
+const crudActions: readonly CrudAction[] = ['Create', 'Read', 'Update', 'Delete'];
+const permissionRecords: readonly MasterDataRecord[] = entityKinds.flatMap(
+  (entityKind, entityIndex) =>
+    crudActions.map((action, actionIndex) => ({
+      id: `permission-${String(entityIndex * crudActions.length + actionIndex + 1).padStart(3, '0')}`,
+      fields: { entityKind, action, status: 'Active' },
+    })),
+);
+
+function permissionId(entityKind: EntityKind, action: CrudAction): string {
+  const entityIndex = entityKinds.indexOf(entityKind);
+  const actionIndex = crudActions.indexOf(action);
+  return `permission-${String(entityIndex * crudActions.length + actionIndex + 1).padStart(3, '0')}`;
+}
+
+function assignedPermissions(grants: readonly (readonly [EntityKind, CrudAction])[]): string {
+  return grants.map(([entityKind, action]) => permissionId(entityKind, action)).join(',');
+}
 
 const historicalPackages: readonly MasterDataRecord[] = Array.from(
   { length: 96 },
@@ -71,30 +95,14 @@ export const mockMasterData: Readonly<Record<EntityKind, readonly MasterDataReco
     { id: 'employee-018', fields: { fullName: 'Skylar James', agentNumber: 'AGT1296', roleId: 'role-006', email: 'skylar.james@example.test', phone: '(609) 555-0296', status: 'Active' } },
   ],
   roles: [
-    { id: 'role-001', fields: { roleName: 'Cultivation Manager', description: 'Cultivation operations', permissions: 'permission-001,permission-002,permission-003', status: 'Active' } },
-    { id: 'role-002', fields: { roleName: 'Inventory Specialist', description: 'Inventory operations', permissions: 'permission-004,permission-005,permission-006', status: 'Active' } },
-    { id: 'role-003', fields: { roleName: 'Compliance Lead', description: 'Compliance oversight', permissions: 'permission-007,permission-008', status: 'Active' } },
-    { id: 'role-004', fields: { roleName: 'Quality Assurance Technician', description: 'Product inspections and release checks', permissions: 'permission-004,permission-006,permission-009', status: 'Active' } },
-    { id: 'role-005', fields: { roleName: 'Distribution Coordinator', description: 'Outbound orders and transport scheduling', permissions: 'permission-010,permission-011,permission-012,permission-013', status: 'Active' } },
-    { id: 'role-006', fields: { roleName: 'Facility Supervisor', description: 'Daily facility operations', permissions: 'permission-014,permission-002,permission-015', status: 'Active' } },
+    { id: 'role-001', fields: { roleName: 'System Administrator', description: 'Full access to every workspace.', permissions: permissionRecords.map((record) => record.id).join(','), status: 'Active' } },
+    { id: 'role-002', fields: { roleName: 'Inventory Viewer', description: 'Read-only access to package records.', permissions: assignedPermissions([['packages', 'Read']]), status: 'Active' } },
+    { id: 'role-003', fields: { roleName: 'Compliance Lead', description: 'Read access to employee, role, permission, and transport records.', permissions: assignedPermissions([['employees', 'Read'], ['roles', 'Read'], ['permissions', 'Read'], ['transports', 'Read']]), status: 'Active' } },
+    { id: 'role-004', fields: { roleName: 'Quality Assurance Technician', description: 'Read items and plants, and update packages.', permissions: assignedPermissions([['items', 'Read'], ['plants', 'Read'], ['packages', 'Read'], ['packages', 'Update']]), status: 'Active' } },
+    { id: 'role-005', fields: { roleName: 'Distribution Coordinator', description: 'Manage transports and read vehicle, driver, and address records.', permissions: assignedPermissions([['transports', 'Create'], ['transports', 'Read'], ['transports', 'Update'], ['transports', 'Delete'], ['drivers', 'Read'], ['vehicles', 'Read'], ['addresses', 'Read']]), status: 'Active' } },
+    { id: 'role-006', fields: { roleName: 'Facility Supervisor', description: 'Read all workspaces and manage employees and locations.', permissions: assignedPermissions([...entityKinds.map((kind) => [kind, 'Read'] as const), ['employees', 'Create'], ['employees', 'Update'], ['locations', 'Create'], ['locations', 'Update'], ['locations', 'Delete']]), status: 'Active' } },
   ],
-  permissions: [
-    { id: 'permission-001', fields: { permissionName: 'Plants', description: 'Manage plant records and cultivation lifecycle.', status: 'Active' } },
-    { id: 'permission-002', fields: { permissionName: 'Locations', description: 'Manage facility locations and rooms.', status: 'Active' } },
-    { id: 'permission-003', fields: { permissionName: 'Harvests', description: 'Manage harvest records and activity.', status: 'Active' } },
-    { id: 'permission-004', fields: { permissionName: 'Items', description: 'Manage item definitions and categories.', status: 'Active' } },
-    { id: 'permission-005', fields: { permissionName: 'Tags', description: 'Manage inventory tags and assignments.', status: 'Active' } },
-    { id: 'permission-006', fields: { permissionName: 'Packages', description: 'Manage package records and inventory.', status: 'Active' } },
-    { id: 'permission-007', fields: { permissionName: 'Reports', description: 'View and generate operational reports.', status: 'Active' } },
-    { id: 'permission-008', fields: { permissionName: 'Audit history', description: 'Review audit history and compliance activity.', status: 'Active' } },
-    { id: 'permission-009', fields: { permissionName: 'Quality holds', description: 'Manage product inspections and quality holds.', status: 'Active' } },
-    { id: 'permission-010', fields: { permissionName: 'Addresses', description: 'Manage business and facility addresses.', status: 'Active' } },
-    { id: 'permission-011', fields: { permissionName: 'Drivers', description: 'Manage authorized transport drivers.', status: 'Active' } },
-    { id: 'permission-012', fields: { permissionName: 'Vehicles', description: 'Manage transport vehicles.', status: 'Active' } },
-    { id: 'permission-013', fields: { permissionName: 'Transports', description: 'Schedule and manage transports.', status: 'Active' } },
-    { id: 'permission-014', fields: { permissionName: 'Employees', description: 'Manage facility employee records.', status: 'Active' } },
-    { id: 'permission-015', fields: { permissionName: 'Inventory', description: 'Review and maintain facility inventory.', status: 'Active' } },
-  ],
+  permissions: permissionRecords,
   addresses: [
     { id: 'address-001', fields: { label: 'Garden State Cultivation', address1: '1200 Innovation Way', address2: 'Building A', city: 'Trenton', state: 'NJ', postalCode: '08608' } },
     { id: 'address-002', fields: { label: 'North Jersey Distribution', address1: '85 Commerce Drive', address2: '', city: 'Newark', state: 'NJ', postalCode: '07102' } },

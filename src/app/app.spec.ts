@@ -2,14 +2,21 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
+import { AUTH_SESSION_KEY, DEMO_LOGIN_PASSWORD } from './auth/auth.service';
 
 describe('App', () => {
   beforeEach(async () => {
+    sessionStorage.setItem(AUTH_SESSION_KEY, 'employee-001');
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [provideRouter(routes)],
     })
       .compileComponents();
+  });
+
+  afterEach(() => {
+    sessionStorage.removeItem(AUTH_SESSION_KEY);
+    TestBed.resetTestingModule();
   });
 
   it('should create the app', () => {
@@ -60,7 +67,66 @@ describe('App', () => {
     expect(peopleToggle?.getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('creates permissions and assigns searchable permission selections to roles', async () => {
+  it('guards workspace routes and enforces a logged-in employee role', async () => {
+    sessionStorage.removeItem(AUTH_SESSION_KEY);
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/workspace/packages');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(router.url).toContain('/login?returnUrl=%2Fworkspace%2Fpackages');
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('#login-title')?.textContent).toContain('Employee sign in');
+
+    const email = compiled.querySelector<HTMLInputElement>('#login-email');
+    const password = compiled.querySelector<HTMLInputElement>('#login-password');
+    if (!email || !password) {
+      throw new Error('Login controls are missing.');
+    }
+    email.value = 'morgan.patel@example.test';
+    email.dispatchEvent(new Event('input', { bubbles: true }));
+    password.value = 'incorrect-password';
+    password.dispatchEvent(new Event('input', { bubbles: true }));
+    compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('[role="alert"]')?.textContent)
+      .toContain('Email or password is incorrect');
+
+    password.value = DEMO_LOGIN_PASSWORD;
+    password.dispatchEvent(new Event('input', { bubbles: true }));
+    compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(router.url).toBe('/workspace/packages');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Packages');
+    expect(compiled.querySelector('button')?.textContent).not.toContain('Add Package');
+    expect(compiled.querySelector('#record-package-001 button')).toBeNull();
+    expect(
+      compiled.querySelector('#record-package-001 td:nth-child(3) app-reference-link'),
+    ).toBeNull();
+    expect(compiled.querySelector('#main-navigation a[href="/workspace/packages"]')).not.toBeNull();
+    expect(compiled.querySelector('#main-navigation a[href="/workspace/employees"]')).toBeNull();
+
+    await router.navigateByUrl('/workspace/employees');
+    fixture.detectChanges();
+    expect(compiled.querySelector('[role="alert"]')?.textContent)
+      .toContain('You do not have Read permission for Employees.');
+    expect(compiled.querySelector('table')).toBeNull();
+
+    Array.from(compiled.querySelectorAll('button')).find(
+      (button) => button.textContent?.includes('Sign out'),
+    )?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(router.url).toBe('/login');
+    expect(compiled.querySelector('#login-title')).not.toBeNull();
+  });
+
+  it('validates permission grants and assigns searchable access to roles', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const router = TestBed.inject(Router);
@@ -74,7 +140,7 @@ describe('App', () => {
       Array.from(compiled.querySelectorAll('thead th')).map((header) =>
         header.querySelector('button span')?.textContent?.trim(),
       ).filter(Boolean),
-    ).toEqual(['ID', 'Name', 'Description', 'Status']);
+    ).toEqual(['ID', 'Workspace', 'Action', 'Status']);
 
     const rowsPerPage = compiled.querySelector<HTMLSelectElement>(
       'select[aria-label="Rows per page"]',
@@ -90,49 +156,42 @@ describe('App', () => {
       (button) => button.textContent?.includes('Add Permission'),
     )?.click();
     fixture.detectChanges();
-    const permissionName = compiled.querySelector<HTMLInputElement>('#field-permissionName');
-    const permissionDescription = compiled.querySelector<HTMLInputElement>('#field-description');
-    if (!permissionName || !permissionDescription) {
+    const permissionWorkspace = compiled.querySelector<HTMLSelectElement>('#field-entityKind');
+    const permissionAction = compiled.querySelector<HTMLSelectElement>('#field-action');
+    if (!permissionWorkspace || !permissionAction) {
       throw new Error('Permission editor fields are missing.');
     }
-    permissionName.value = 'Custom audit review';
-    permissionName.dispatchEvent(new Event('input', { bubbles: true }));
-    permissionDescription.value = 'Review custom audit events.';
-    permissionDescription.dispatchEvent(new Event('input', { bubbles: true }));
+    permissionWorkspace.value = 'packages';
+    permissionWorkspace.dispatchEvent(new Event('change', { bubbles: true }));
+    permissionAction.value = 'Create';
+    permissionAction.dispatchEvent(new Event('change', { bubbles: true }));
     compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
     fixture.detectChanges();
-    const createdPermission = compiled.querySelector<HTMLTableRowElement>(
-      '#record-permission-016',
-    );
-    expect(createdPermission?.textContent).toContain('Custom audit review');
-    expect(createdPermission?.cells[0]?.textContent?.trim()).toBe('permission-016');
+    expect(compiled.querySelector('[role="alert"]')?.textContent)
+      .toContain('A Create permission for Packages already exists.');
+    expect(compiled.querySelector('#record-permission-057')).toBeNull();
+    compiled.querySelector<HTMLButtonElement>(
+      'app-record-editor button[type="button"]',
+    )?.click();
+    fixture.detectChanges();
 
     await router.navigateByUrl('/workspace/roles');
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    const rolePermissionsCell = compiled.querySelector('#record-role-001 td:nth-child(4)');
-    expect(
-      Array.from(
-        rolePermissionsCell?.querySelectorAll(
-          ':scope > app-reference-link > div > a[aria-haspopup="dialog"]',
-        ) ?? [],
-      ).map((link) => link.textContent?.trim()),
-    ).toEqual(['Plants', 'Locations', 'Harvests']);
-    expect(rolePermissionsCell?.querySelectorAll(':scope > span').length).toBe(2);
     const permissionLink = compiled.querySelector<HTMLAnchorElement>(
       '#record-role-001 a[href="/workspace/permissions/permission-001"]',
     );
-    expect(permissionLink?.textContent?.trim()).toBe('Plants');
+    expect(permissionLink?.textContent?.trim()).toBe('Create Employees');
     permissionLink?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
     fixture.detectChanges();
     const permissionPreviewId = permissionLink?.getAttribute('aria-controls');
     const permissionPreview = permissionPreviewId
       ? compiled.querySelector<HTMLElement>(`#${permissionPreviewId}`)
       : null;
-    expect(permissionPreview?.textContent).toContain('ID');
+    expect(permissionPreview?.textContent).toContain('Workspace');
     expect(permissionPreview?.textContent).toContain('permission-001');
-    expect(permissionPreview?.textContent).toContain('Manage plant records');
+    expect(permissionPreview?.textContent).toContain('Create');
 
     Array.from(compiled.querySelectorAll('button')).find(
       (button) => button.textContent?.includes('Add Role'),
@@ -147,25 +206,38 @@ describe('App', () => {
     }
     roleName.value = 'Audit Reviewer';
     roleName.dispatchEvent(new Event('input', { bubbles: true }));
-    permissionSearch.value = 'Custom audit';
+    permissionSearch.value = 'Create Packages';
     permissionSearch.dispatchEvent(new Event('input', { bubbles: true }));
     fixture.detectChanges();
     const customPermissionCheckbox = compiled.querySelector<HTMLInputElement>(
       '[aria-label="Permissions options"] input[type="checkbox"]',
     );
     expect(customPermissionCheckbox?.parentElement?.textContent).toContain(
-      'Custom audit review',
+      'Create Packages',
     );
     customPermissionCheckbox?.click();
+    compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('[role="alert"]')?.textContent)
+      .toContain('Read permission is required for Packages');
+
+    permissionSearch.value = 'Read Packages';
+    permissionSearch.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    const readPackagesCheckbox = compiled.querySelector<HTMLInputElement>(
+      '[aria-label="Permissions options"] input[type="checkbox"]',
+    );
+    expect(readPackagesCheckbox?.parentElement?.textContent).toContain('Read Packages');
+    readPackagesCheckbox?.click();
     compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
     fixture.detectChanges();
 
     const createdRole = compiled.querySelector('#record-role-007');
     expect(createdRole?.textContent).toContain('Audit Reviewer');
     expect(
-      createdRole?.querySelector('a[href="/workspace/permissions/permission-016"]')
+      createdRole?.querySelector('a[href="/workspace/permissions/permission-049"]')
         ?.textContent?.trim(),
-    ).toBe('Custom audit review');
+    ).toBe('Create Packages');
   });
 
   it('navigates from a transport driver link to that driver record', async () => {

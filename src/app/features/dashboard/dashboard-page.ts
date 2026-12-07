@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../auth/auth.service';
 import { MASTER_DATA_REPOSITORY } from '../../data/master-data.store';
 import { getDashboardMetrics } from '../../domain/dashboard-metrics';
 import { entityKinds, entityLabels } from '../../domain/master-data';
@@ -13,12 +14,25 @@ import { PageHeader } from '../../shared/page-header/page-header';
 })
 export class DashboardPage {
   private readonly repository = inject(MASTER_DATA_REPOSITORY);
+  protected readonly auth = inject(AuthService);
 
-  protected readonly metrics = computed(() =>
-    getDashboardMetrics(this.repository.snapshot()),
-  );
+  protected readonly metrics = computed(() => {
+    const data = this.repository.snapshot();
+    return getDashboardMetrics({
+      ...data,
+      packages: this.auth.hasPermission('packages', 'Read') ? data.packages : [],
+      tags: this.auth.hasPermission('tags', 'Read') ? data.tags : [],
+      employees: this.auth.hasPermission('employees', 'Read') ? data.employees : [],
+    }).filter((metric) =>
+      (metric.label === 'Active packages' || metric.label === 'Low quantity')
+        ? this.auth.hasPermission('packages', 'Read')
+        : metric.label === 'Available tags'
+          ? this.auth.hasPermission('tags', 'Read')
+          : this.auth.hasPermission('employees', 'Read'),
+    );
+  });
   protected readonly entityCounts = computed(() =>
-    entityKinds.map((kind) => ({
+    entityKinds.filter((kind) => this.auth.hasPermission(kind, 'Read')).map((kind) => ({
       kind,
       label: entityLabels[kind],
       count: this.repository.list(kind).length,

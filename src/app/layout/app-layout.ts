@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { AuthService } from '../auth/auth.service';
 import { Sidebar } from './sidebar/sidebar';
 import { SidebarBrand } from './sidebar/sidebar-brand';
 import { Topbar } from './topbar/topbar';
@@ -14,6 +15,7 @@ import { Topbar } from './topbar/topbar';
 })
 export class AppLayout {
   private readonly router = inject(Router);
+  protected readonly auth = inject(AuthService);
   protected readonly sidebarOpen = signal(false);
 
   constructor() {

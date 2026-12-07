@@ -17,6 +17,8 @@ export const entityKinds = [
 
 export type EntityKind = (typeof entityKinds)[number];
 export type EntityValue = string | number | boolean;
+export type CrudAction = 'Create' | 'Read' | 'Update' | 'Delete';
+export const crudActions: readonly CrudAction[] = ['Create', 'Read', 'Update', 'Delete'];
 export const tablePageSizeOptions = [5, 10, 20, 50, 100, 500, 'all'] as const;
 export type TablePageSize = (typeof tablePageSizeOptions)[number];
 
@@ -35,6 +37,7 @@ export interface EntityField {
   readonly pattern?: string;
   readonly patternError?: string;
   readonly options?: readonly string[];
+  readonly optionLabels?: Readonly<Record<string, string>>;
   readonly max?: number;
   readonly step?: number | 'any';
   readonly defaultValue?: string;
@@ -129,7 +132,11 @@ export interface EntityDefinition {
   readonly referenceLabelField: string | readonly string[];
   readonly columns: readonly EntityColumn[];
   readonly fields: readonly EntityField[];
-  readonly validate?: (fields: Readonly<Record<string, EntityValue>>) => string | null;
+  readonly validate?: (
+    fields: Readonly<Record<string, EntityValue>>,
+    data?: MasterDataSeed,
+    currentRecordId?: string,
+  ) => string | null;
 }
 
 export const entityLabels: Readonly<Record<EntityKind, string>> = {
@@ -214,23 +221,40 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       },
       { key: 'status', label: 'Status', type: 'select', options: activeOptions, required: true },
     ],
+    validate: validateRolePermissionAssignments,
   },
   permissions: {
     label: 'Permissions',
     singularLabel: 'Permission',
-    description: 'Define reusable permissions that can be assigned to roles.',
-    referenceLabelField: 'permissionName',
+    description: 'Configure Create, Read, Update, and Delete access for each workspace.',
+    referenceLabelField: ['action', 'entityKind'],
     columns: [
       { key: 'id', label: 'ID' },
-      { key: 'permissionName', label: 'Name' },
-      { key: 'description', label: 'Description' },
+      { key: 'entityKind', label: 'Workspace' },
+      { key: 'action', label: 'Action' },
       { key: 'status', label: 'Status' },
     ],
     fields: [
-      { key: 'permissionName', label: 'Name', type: 'text', required: true },
-      { key: 'description', label: 'Description', type: 'text', required: true },
+      {
+        key: 'entityKind',
+        label: 'Workspace',
+        type: 'select',
+        options: [...entityKinds],
+        optionLabels: entityLabels,
+        defaultValue: '',
+        required: true,
+      },
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [...crudActions],
+        defaultValue: '',
+        required: true,
+      },
       { key: 'status', label: 'Status', type: 'select', options: activeOptions, required: true },
     ],
+    validate: validatePermissionConfiguration,
   },
   addresses: {
     label: 'Addresses',
@@ -550,6 +574,11 @@ export function getEntityReferenceData(
   const kinds: Record<string, EntityKind> = {};
   const targets: Record<string, Readonly<Record<string, EntityKind>>> = {};
   const previews: Record<string, Readonly<Record<string, EntityReferencePreview>>> = {};
+  if (kind === 'permissions') {
+    labels['entityKind'] = Object.fromEntries(
+      entityKinds.map((entityKind) => [entityKind, entityLabels[entityKind]]),
+    );
+  }
 
   for (const field of definition.fields) {
     const referenceKinds = getFieldReferenceKinds(field);
@@ -663,7 +692,10 @@ export function getEntityRecordPreview(
       });
     }
 
-    return [{ label: field.label, value: String(rawValue) }];
+    return [{
+      label: field.label,
+      value: field.optionLabels?.[String(rawValue)] ?? String(rawValue),
+    }];
   });
   const idField = definition.columns.find((column) => column.key === 'id');
   return {
@@ -742,6 +774,9 @@ export function getEntityRecordLabel(
       if (value === undefined || value === '') {
         return '';
       }
+      if (kind === 'permissions' && key === 'entityKind') {
+        return entityLabels[String(value) as EntityKind] ?? String(value);
+      }
 
       const field = definition.fields.find((candidate) => candidate.key === key);
       const referenceKind =
@@ -762,6 +797,100 @@ export function getEntityRecordLabel(
     })
     .filter(Boolean)
     .join(' ');
+}
+
+export function validateRolePermissionAssignments(
+  fields: Readonly<Record<string, EntityValue>>,
+  data?: MasterDataSeed,
+): string | null {
+  if (!data) {
+    return null;
+  }
+
+  const selectedIds = new Set(
+    typeof fields['permissions'] === 'string'
+      ? splitReferenceIds(fields['permissions'])
+      : [],
+  );
+  const selectedPermissions = data.permissions.filter((permission) =>
+    selectedIds.has(permission.id),
+  );
+  const readableEntities = new Set(
+    selectedPermissions
+      .filter(
+        (permission) =>
+          permission.fields['action'] === 'Read' &&
+          permission.fields['status'] === 'Active',
+      )
+      .map((permission) => permission.fields['entityKind']),
+  );
+  const entitiesWithoutRead = new Set(
+    selectedPermissions
+      .filter(
+        (permission) =>
+          ['Create', 'Update', 'Delete'].includes(String(permission.fields['action'])) &&
+          permission.fields['status'] === 'Active' &&
+          !readableEntities.has(permission.fields['entityKind']),
+      )
+      .map((permission) => permission.fields['entityKind']),
+  );
+  if (entitiesWithoutRead.size === 0) {
+    return null;
+  }
+
+  const names = [...entitiesWithoutRead]
+    .map((kind) => entityLabels[String(kind) as EntityKind] ?? String(kind))
+    .join(', ');
+  return `Read permission is required for ${names} before assigning Create, Update, or Delete permissions.`;
+}
+
+export function validatePermissionConfiguration(
+  fields: Readonly<Record<string, EntityValue>>,
+  data?: MasterDataSeed,
+  currentRecordId?: string,
+): string | null {
+  const entityKind = fields['entityKind'];
+  const action = fields['action'];
+  if (
+    !data ||
+    typeof entityKind !== 'string' ||
+    !isEntityKind(entityKind) ||
+    typeof action !== 'string' ||
+    !crudActions.includes(action as CrudAction)
+  ) {
+    return null;
+  }
+
+  const duplicate = data.permissions.some(
+    (permission) =>
+      permission.id !== currentRecordId &&
+      permission.fields['entityKind'] === entityKind &&
+      permission.fields['action'] === action,
+  );
+  if (duplicate) {
+    return `A ${action} permission for ${entityLabels[entityKind]} already exists.`;
+  }
+
+  const updatedPermission: MasterDataRecord = {
+    id: currentRecordId ?? 'permission-new',
+    fields,
+  };
+  const updatedPermissions = currentRecordId
+    ? data.permissions.map((permission) =>
+        permission.id === currentRecordId ? updatedPermission : permission,
+      )
+    : [...data.permissions, updatedPermission];
+  for (const role of data.roles) {
+    const roleError = validateRolePermissionAssignments(role.fields, {
+      ...data,
+      permissions: updatedPermissions,
+    });
+    if (roleError) {
+      const roleName = role.fields['roleName'];
+      return `This change would invalidate role "${String(roleName ?? role.id)}": ${roleError}`;
+    }
+  }
+  return null;
 }
 
 function getFieldReferenceKinds(field: EntityField): readonly EntityKind[] {

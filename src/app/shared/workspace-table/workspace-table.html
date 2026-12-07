@@ -59,9 +59,11 @@
             </div>
           </th>
         }
-        <th class="px-4 py-3 text-right text-[0.67rem] font-bold uppercase tracking-wider text-[#64736a]" scope="col">
-          Actions
-        </th>
+        @if (canUpdate() || canDelete()) {
+          <th class="px-4 py-3 text-right text-[0.67rem] font-bold uppercase tracking-wider text-[#64736a]" scope="col">
+            Actions
+          </th>
+        }
       </tr>
     </thead>
     <tbody>
@@ -101,27 +103,33 @@
               }
             </td>
           }
-          <td class="whitespace-nowrap px-4 py-4 text-right">
-            <button
-              class="cursor-pointer ml-2 rounded-md px-2 py-1 text-xs font-semibold text-[#22563b] hover:bg-[#edf5ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
-              type="button"
-              (click)="edit.emit(record)"
-            >
-              Edit
-            </button>
-            <button
-              class="cursor-pointer ml-2 rounded-md px-2 py-1 text-xs font-semibold text-[#a23c39] hover:bg-[#fff1ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a23c39]"
-              type="button"
-              [attr.aria-label]="'Delete ' + recordActionLabel(record)"
-              (click)="remove.emit(record)"
-            >
-              Delete
-            </button>
-          </td>
+          @if (canUpdate() || canDelete()) {
+            <td class="whitespace-nowrap px-4 py-4 text-right">
+            @if (canUpdate()) {
+              <button
+                class="cursor-pointer ml-2 rounded-md px-2 py-1 text-xs font-semibold text-[#22563b] hover:bg-[#edf5ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
+                type="button"
+                (click)="edit.emit(record)"
+              >
+                Edit
+              </button>
+            }
+            @if (canDelete()) {
+              <button
+                class="cursor-pointer ml-2 rounded-md px-2 py-1 text-xs font-semibold text-[#a23c39] hover:bg-[#fff1ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a23c39]"
+                type="button"
+                [attr.aria-label]="'Delete ' + recordActionLabel(record)"
+                (click)="remove.emit(record)"
+              >
+                Delete
+              </button>
+            }
+            </td>
+          }
         </tr>
       } @empty {
         <tr>
-          <td class="px-4 py-12 text-center text-sm text-[#6a786f]" [attr.colspan]="columns().length + 1">
+          <td class="px-4 py-12 text-center text-sm text-[#6a786f]" [attr.colspan]="columns().length + (canUpdate() || canDelete() ? 1 : 0)">
             No records match your search.
           </td>
         </tr>

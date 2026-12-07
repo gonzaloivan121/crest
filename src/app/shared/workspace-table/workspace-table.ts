@@ -39,6 +39,8 @@ export class WorkspaceTable {
   readonly targetRecordId = input<string | null>(null);
   readonly columnFilters = input<EntityColumnFilters>({});
   readonly sort = input<EntitySortState | null>(null);
+  readonly canUpdate = input(true);
+  readonly canDelete = input(true);
   readonly edit = output<MasterDataRecord>();
   readonly remove = output<MasterDataRecord>();
   readonly pageChange = output<number>();

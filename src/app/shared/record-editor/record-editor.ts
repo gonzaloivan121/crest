@@ -6,6 +6,7 @@ import {
   EntityReferenceData,
   EntityReferenceOption,
   EntityValue,
+  MasterDataSeed,
   MasterDataRecord,
   entityDefinitions,
   entityLabels,
@@ -24,13 +25,14 @@ export class RecordEditor {
   readonly record = input<MasterDataRecord | null>(null);
   readonly referenceOptions = input<Readonly<Record<string, readonly EntityReferenceOption[]>>>({});
   readonly referenceTargets = input<EntityReferenceData['targets']>({});
+  readonly validationData = input<MasterDataSeed | null>(null);
   readonly save = output<Readonly<Record<string, EntityValue>>>();
   readonly cancel = output<void>();
 
   protected readonly form = new FormRecord<FormControl<string>>({});
 
   constructor() {
-    effect(() => this.resetForm(this.definition(), this.record()));
+    effect(() => this.resetForm(this.definition(), this.record(), this.validationData()));
   }
 
   protected submit(): void {
@@ -164,7 +166,11 @@ export class RecordEditor {
     }
   }
 
-  private resetForm(definition: EntityDefinition, record: MasterDataRecord | null): void {
+  private resetForm(
+    definition: EntityDefinition,
+    record: MasterDataRecord | null,
+    validationData: MasterDataSeed | null,
+  ): void {
     Object.keys(this.form.controls).forEach((key) => this.form.removeControl(key));
     for (const field of definition.fields) {
       const currentValue = record?.fields[field.key];
@@ -188,7 +194,11 @@ export class RecordEditor {
     this.form.setValidators(
       definition.validate
         ? () => {
-            const message = definition.validate?.(this.form.getRawValue());
+            const message = definition.validate?.(
+              this.form.getRawValue(),
+              validationData ?? undefined,
+              record?.id,
+            );
             return message ? { entityValidation: message } : null;
           }
         : null,

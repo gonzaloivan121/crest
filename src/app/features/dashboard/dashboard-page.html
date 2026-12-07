@@ -3,8 +3,8 @@
     eyebrow="NEW JERSEY WORKSPACE · DEMO DATA"
     title="Operations overview"
     description="A consolidated view of the records in this local workspace."
-    actionLabel="View packages"
-    actionLink="/workspace/packages"
+    [actionLabel]="auth.hasPermission('packages', 'Read') ? 'View packages' : ''"
+    [actionLink]="auth.hasPermission('packages', 'Read') ? '/workspace/packages' : null"
   />
 
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Operational summary">

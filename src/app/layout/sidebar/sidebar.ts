@@ -2,6 +2,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { AuthService } from '../../auth/auth.service';
 import { EntityKind, entityLabels } from '../../domain/master-data';
 import { SidebarBrand } from './sidebar-brand';
 import { SidebarDropdown } from './sidebar-dropdown';
@@ -55,6 +56,7 @@ const masterDataMenuGroups = [
 })
 export class Sidebar {
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   private readonly currentUrl = toSignal(
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
@@ -69,14 +71,18 @@ export class Sidebar {
     icon: 'OV',
     exact: true,
   };
-  protected readonly masterDataGroups = masterDataMenuGroups.map((group) => ({
-    ...group,
-    items: group.kinds.map((kind) => ({
-      label: entityLabels[kind],
-      url: `/workspace/${kind}`,
-      ariaLabel: entityLabels[kind],
-    })),
-  }));
+  protected readonly masterDataGroups = computed(() =>
+    masterDataMenuGroups.flatMap((group) => {
+      const items = group.kinds
+        .filter((kind) => this.auth.hasPermission(kind, 'Read'))
+        .map((kind) => ({
+          label: entityLabels[kind],
+          url: `/workspace/${kind}`,
+          ariaLabel: entityLabels[kind],
+        }));
+      return items.length > 0 ? [{ ...group, items }] : [];
+    }),
+  );
   protected readonly addressesItem: SidebarLinkItem = {
     label: entityLabels['addresses'],
     url: '/workspace/addresses',
@@ -84,6 +90,7 @@ export class Sidebar {
     ariaLabel: entityLabels['addresses'],
   };
   protected readonly expandedGroups = signal<Readonly<Record<string, boolean>>>({});
+  protected readonly canReadAddresses = computed(() => this.auth.hasPermission('addresses', 'Read'));
   protected readonly sidebarClasses = computed(() => {
     const mobileState = this.open()
       ? 'max-[760px]:visible max-[760px]:translate-x-0 max-[760px]:opacity-100'
@@ -91,19 +98,22 @@ export class Sidebar {
     return `fixed left-0 top-0 z-50 flex h-screen w-64 flex-col overflow-hidden bg-[#15231d] px-4 py-6 text-[#e8eee9] transition-[translate,opacity,visibility] duration-300 ease-in-out motion-reduce:transition-none max-[760px]:h-dvh max-[760px]:w-[85vw] max-[760px]:max-w-80 ${mobileState}`;
   });
 
-  protected groupExpanded(group: (typeof this.masterDataGroups)[number]): boolean {
+  protected groupExpanded(group: (typeof masterDataMenuGroups)[number]): boolean {
     const manuallyExpanded = this.expandedGroups()[group.id];
     if (manuallyExpanded !== undefined) {
       return manuallyExpanded;
     }
 
     const currentPath = this.currentUrl().split(/[?#]/, 1)[0];
-    return group.items.some(
-      (item) => currentPath === item.url || currentPath.startsWith(`${item.url}/`),
+    return group.kinds.some(
+      (kind) =>
+        this.auth.hasPermission(kind, 'Read') &&
+        (currentPath === `/workspace/${kind}` ||
+          currentPath.startsWith(`/workspace/${kind}/`)),
     );
   }
 
-  protected toggleGroup(group: (typeof this.masterDataGroups)[number]): void {
+  protected toggleGroup(group: (typeof masterDataMenuGroups)[number]): void {
     const nextExpanded = !this.groupExpanded(group);
     this.expandedGroups.update((expanded) => ({ ...expanded, [group.id]: nextExpanded }));
   }

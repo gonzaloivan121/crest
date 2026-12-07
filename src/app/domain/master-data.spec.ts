@@ -3,6 +3,7 @@ import {
   entityKinds,
   entityDefinitions,
   getEntityColumnFilterDefinitions,
+  getEntityRecordLabel,
   findRecordReferences,
   getEntityReferenceData,
   filterRecords,
@@ -13,6 +14,8 @@ import {
   splitReferenceIds,
   sortRecords,
   tablePageSizeOptions,
+  validatePermissionConfiguration,
+  validateRolePermissionAssignments,
   validateStrainPercentages,
 } from './master-data';
 import { mockMasterData } from '../data/mock-master-data';
@@ -71,15 +74,15 @@ describe('mockMasterData', () => {
     const references = getEntityReferenceData('roles', entityDefinitions.roles, mockMasterData);
 
     expect(role?.fields['permissions']).toBe(
-      'permission-001,permission-002,permission-003',
+      mockMasterData.permissions.map((permission) => permission.id).join(','),
     );
-    expect(references.labels['permissions']?.['permission-001']).toBe('Plants');
+    expect(references.labels['permissions']?.['permission-001']).toBe('Create Employees');
     expect(references.previews['permissions']?.['permission-001']).toMatchObject({
-      label: 'Plants',
+      label: 'Create Employees',
       fields: [
         { label: 'ID', value: 'permission-001' },
-        { label: 'Name', value: 'Plants' },
-        { label: 'Description', value: 'Manage plant records and cultivation lifecycle.' },
+        { label: 'Workspace', value: 'Employees' },
+        { label: 'Action', value: 'Create' },
         { label: 'Status', value: 'Active' },
       ],
     });
@@ -95,6 +98,19 @@ describe('mockMasterData', () => {
     );
   });
 
+  it('seeds each CRUD grant for every entity workspace', () => {
+    expect(mockMasterData.permissions).toHaveLength(entityKinds.length * 4);
+    for (const kind of entityKinds) {
+      for (const action of ['Create', 'Read', 'Update', 'Delete']) {
+        expect(mockMasterData.permissions).toContainEqual(
+          expect.objectContaining({
+            fields: expect.objectContaining({ entityKind: kind, action, status: 'Active' }),
+          }),
+        );
+      }
+    }
+  });
+
   it('parses current and legacy multi-reference separators', () => {
     expect(splitReferenceIds('permission-001, permission-002')).toEqual([
       'permission-001',
@@ -104,6 +120,79 @@ describe('mockMasterData', () => {
       'permission-001',
       'permission-002',
     ]);
+  });
+
+  it('requires Read grants for every Create, Update, and Delete role assignment', () => {
+    const packageCreate = mockMasterData.permissions.find(
+      (permission) =>
+        permission.fields['entityKind'] === 'packages' &&
+        permission.fields['action'] === 'Create',
+    );
+    const packageRead = mockMasterData.permissions.find(
+      (permission) =>
+        permission.fields['entityKind'] === 'packages' &&
+        permission.fields['action'] === 'Read',
+    );
+    if (!packageCreate || !packageRead) {
+      throw new Error('Package permission fixtures are missing.');
+    }
+
+    expect(
+      validateRolePermissionAssignments(
+        { permissions: packageCreate.id },
+        mockMasterData,
+      ),
+    ).toContain('Read permission is required for Packages');
+    expect(
+      validateRolePermissionAssignments(
+        { permissions: `${packageRead.id},${packageCreate.id}` },
+        mockMasterData,
+      ),
+    ).toBeNull();
+  });
+
+  it('prevents duplicate grants and edits that remove a role required Read grant', () => {
+    const packageCreate = mockMasterData.permissions.find(
+      (permission) =>
+        permission.fields['entityKind'] === 'packages' &&
+        permission.fields['action'] === 'Create',
+    );
+    const transportRead = mockMasterData.permissions.find(
+      (permission) =>
+        permission.fields['entityKind'] === 'transports' &&
+        permission.fields['action'] === 'Read',
+    );
+    if (!packageCreate || !transportRead) {
+      throw new Error('Permission fixtures are missing.');
+    }
+
+    expect(
+      validatePermissionConfiguration(
+        packageCreate.fields,
+        mockMasterData,
+        packageCreate.id,
+      ),
+    ).toBeNull();
+    expect(
+      validatePermissionConfiguration(
+        { entityKind: 'packages', action: 'Create', status: 'Active' },
+        mockMasterData,
+      ),
+    ).toBe('A Create permission for Packages already exists.');
+    expect(
+      validatePermissionConfiguration(
+        { ...transportRead.fields, status: 'Inactive' },
+        mockMasterData,
+        transportRead.id,
+      ),
+    ).toContain('This change would invalidate role "System Administrator"');
+  });
+
+  it('uses the configured reference-label field for each record type', () => {
+    expect(getEntityRecordLabel('vehicles', mockMasterData.vehicles[0], mockMasterData))
+      .toBe('Ford Transit 250');
+    expect(getEntityRecordLabel('permissions', mockMasterData.permissions[0], mockMasterData))
+      .toBe('Create Employees');
   });
 
   it('defines vehicles with required Make and Model and displays every field', () => {
@@ -296,7 +385,7 @@ describe('record table filtering and sorting', () => {
     expect(
       sortRecords(employees, { key: 'roleId', direction: 'asc' }, references.labels)
         .map((record) => record.id),
-    ).toEqual(['employee-003', 'employee-001', 'employee-002']);
+    ).toEqual(['employee-003', 'employee-002', 'employee-001']);
   });
 });
 
@@ -540,7 +629,7 @@ describe('getEntityReferenceData', () => {
       mockMasterData,
     );
 
-    expect(references.labels['roleId']?.['role-001']).toBe('Cultivation Manager');
+    expect(references.labels['roleId']?.['role-001']).toBe('System Administrator');
     expect(references.kinds['roleId']).toBe('roles');
   });
 
