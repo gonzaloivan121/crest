@@ -78,14 +78,23 @@
                   {{ displayValue(record, column.key) }}
                 </span>
               } @else {
-                @if (referenceTarget(record, column.key); as target) {
-                  <app-reference-link
-                    [kind]="target.kind"
-                    [recordId]="target.id"
-                    [label]="displayValue(record, column.key)"
-                    [preview]="target.preview"
-                    [descriptionId]="'reference-preview-' + record.id + '-' + column.key"
-                  />
+                @if (referenceLinksFor(record, column.key); as references) {
+                  @if (references.length > 0) {
+                    @for (reference of references; track reference.id; let index = $index) {
+                      @if (index > 0) {
+                        <span>, </span>
+                      }
+                      <app-reference-link
+                        [kind]="reference.kind"
+                        [recordId]="reference.id"
+                        [label]="valueLabels()[column.key]?.[reference.id] ?? reference.id"
+                        [preview]="reference.preview"
+                        [descriptionId]="referenceDescriptionId(record, column.key, index)"
+                      />
+                    }
+                  } @else {
+                    {{ displayValue(record, column.key) }}
+                  }
                 } @else {
                   {{ displayValue(record, column.key) }}
                 }

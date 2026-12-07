@@ -10,6 +10,7 @@ import {
   MasterDataRecord,
   normalizeFormValues,
   paginateRecords,
+  splitReferenceIds,
   sortRecords,
   tablePageSizeOptions,
   validateStrainPercentages,
@@ -52,7 +53,12 @@ describe('mockMasterData', () => {
               ? field.referenceKindByValue?.[String(record.fields[field.referenceKindField])]
               : field.referenceKind;
             if (typeof value === 'string' && value && assignedKind === referenceKind) {
-              expect(validIds.has(value)).toBe(true);
+              const referenceIds = field.multipleReference
+                ? splitReferenceIds(value)
+                : [value];
+              for (const referenceId of referenceIds) {
+                expect(validIds.has(referenceId)).toBe(true);
+              }
             }
           }
         }
@@ -60,10 +66,51 @@ describe('mockMasterData', () => {
     }
   });
 
+  it('stores role permissions as links to reusable permission records', () => {
+    const role = mockMasterData.roles[0];
+    const references = getEntityReferenceData('roles', entityDefinitions.roles, mockMasterData);
+
+    expect(role?.fields['permissions']).toBe(
+      'permission-001,permission-002,permission-003',
+    );
+    expect(references.labels['permissions']?.['permission-001']).toBe('Plants');
+    expect(references.previews['permissions']?.['permission-001']).toMatchObject({
+      label: 'Plants',
+      fields: [
+        { label: 'ID', value: 'permission-001' },
+        { label: 'Name', value: 'Plants' },
+        { label: 'Description', value: 'Manage plant records and cultivation lifecycle.' },
+        { label: 'Status', value: 'Active' },
+      ],
+    });
+
+    expect(
+      findRecordReferences('permissions', 'permission-001', mockMasterData),
+    ).toContainEqual(
+      expect.objectContaining({
+        entityKind: 'roles',
+        recordId: 'role-001',
+        fieldLabel: 'Permissions',
+      }),
+    );
+  });
+
+  it('parses current and legacy multi-reference separators', () => {
+    expect(splitReferenceIds('permission-001, permission-002')).toEqual([
+      'permission-001',
+      'permission-002',
+    ]);
+    expect(splitReferenceIds('permission-001|permission-002')).toEqual([
+      'permission-001',
+      'permission-002',
+    ]);
+  });
+
   it('defines vehicles with required Make and Model and displays every field', () => {
     const definition = entityDefinitions.vehicles;
 
     expect(definition.columns.map((column) => column.key)).toEqual([
+      'id',
       'make',
       'model',
       'description',
@@ -74,7 +121,7 @@ describe('mockMasterData', () => {
     expect(definition.fields.find((field) => field.key === 'make')?.required).toBe(true);
     expect(definition.fields.find((field) => field.key === 'model')?.required).toBe(true);
     expect(definition.fields.find((field) => field.key === 'description')?.required).toBeUndefined();
-    expect(definition.columns.every((column) =>
+    expect(definition.columns.filter((column) => column.key !== 'id').every((column) =>
       definition.fields.some((field) => field.key === column.key),
     )).toBe(true);
     expect(mockMasterData.vehicles[0]?.fields).toMatchObject({
@@ -115,6 +162,7 @@ describe('mockMasterData', () => {
     expect(references.previews['categoryId']?.['category-001']).toEqual({
       label: 'Usable cannabis',
       fields: [
+        { label: 'ID', value: 'category-001' },
         { label: 'Category name', value: 'Usable cannabis' },
         { label: 'Description', value: 'Finished and packaged cannabis products.' },
         { label: 'Status', value: 'Active' },

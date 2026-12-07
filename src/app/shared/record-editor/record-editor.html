@@ -23,7 +23,18 @@
           <label class="text-xs font-semibold text-[#405147]" [for]="'field-' + field.key">
             {{ fieldLabel(field) }} @if (isRequired(field)) { <span class="text-[#b24640]" aria-hidden="true">*</span> }
           </label>
-          @if (field.type === 'select') {
+          @if (field.type === 'multiSelect' && field.multipleReference) {
+            <app-multi-reference-select
+              [id]="'field-' + field.key"
+              [label]="fieldLabel(field)"
+              [options]="availableReferenceOptions(field)"
+              [selectedValues]="selectedReferenceIds(field)"
+              (selectedValuesChange)="onReferenceSelectionChange(field, $event)"
+            />
+            @if (!hasReferenceOptions(field)) {
+              <span class="text-xs text-[#68776e]">{{ referenceEmptyMessage(field) }}</span>
+            }
+          } @else if (field.type === 'select') {
             <select
               class="min-h-10 rounded-lg border border-[#d6dfd8] bg-white px-3 py-2 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
               [id]="'field-' + field.key"

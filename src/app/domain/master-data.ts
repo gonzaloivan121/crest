@@ -1,6 +1,7 @@
 export const entityKinds = [
   'employees',
   'roles',
+  'permissions',
   'addresses',
   'drivers',
   'vehicles',
@@ -19,19 +20,6 @@ export type EntityValue = string | number | boolean;
 export const tablePageSizeOptions = [5, 10, 20, 50, 100, 500, 'all'] as const;
 export type TablePageSize = (typeof tablePageSizeOptions)[number];
 
-export const navigationEntityKinds = [
-  'employees',
-  'roles',
-  'addresses',
-  'categories',
-  'items',
-  'strains',
-  'plants',
-  'locations',
-  'tags',
-  'packages',
-] as const satisfies readonly EntityKind[];
-
 export interface MasterDataRecord {
   readonly id: string;
   readonly fields: Readonly<Record<string, EntityValue>>;
@@ -42,7 +30,7 @@ export type MasterDataSeed = Readonly<Record<EntityKind, readonly MasterDataReco
 export interface EntityField {
   readonly key: string;
   readonly label: string;
-  readonly type: 'text' | 'email' | 'tel' | 'number' | 'select';
+  readonly type: 'text' | 'email' | 'tel' | 'number' | 'select' | 'multiSelect';
   readonly required?: boolean;
   readonly pattern?: string;
   readonly patternError?: string;
@@ -53,6 +41,7 @@ export interface EntityField {
   readonly placeholder?: string;
   readonly visibleWhen?: { readonly fieldKey: string; readonly value: string };
   readonly referenceKind?: EntityKind;
+  readonly multipleReference?: boolean;
   readonly referenceOptionDisplay?: 'labelWithLicensePlate';
   readonly referenceKindField?: string;
   readonly referenceKindByValue?: Readonly<Record<string, EntityKind>>;
@@ -137,6 +126,7 @@ export interface EntityDefinition {
   readonly label: string;
   readonly singularLabel: string;
   readonly description: string;
+  readonly referenceLabelField: string | readonly string[];
   readonly columns: readonly EntityColumn[];
   readonly fields: readonly EntityField[];
   readonly validate?: (fields: Readonly<Record<string, EntityValue>>) => string | null;
@@ -145,6 +135,7 @@ export interface EntityDefinition {
 export const entityLabels: Readonly<Record<EntityKind, string>> = {
   employees: 'Employees',
   roles: 'Roles',
+  permissions: 'Permissions',
   addresses: 'Addresses',
   drivers: 'Drivers',
   vehicles: 'Vehicles',
@@ -179,9 +170,11 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     label: 'Employees',
     singularLabel: 'Employee',
     description: 'Manage facility personnel and their assigned roles.',
+    referenceLabelField: 'fullName',
     columns: [
+      { key: 'id', label: 'ID' },
       { key: 'fullName', label: 'Employee' },
-      { key: 'employeeNumber', label: 'Employee ID' },
+      { key: 'agentNumber', label: 'Agent number' },
       { key: 'roleId', label: 'Role' },
       { key: 'email', label: 'Email' },
       { key: 'phone', label: 'Phone' },
@@ -189,7 +182,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     ],
     fields: [
       { key: 'fullName', label: 'Full name', type: 'text', required: true },
-      { key: 'employeeNumber', label: 'Employee ID', type: 'text', required: true },
+      { key: 'agentNumber', label: 'Agent number', type: 'text', required: true },
       { key: 'roleId', label: 'Role', type: 'select', referenceKind: 'roles', required: true },
       { key: 'email', label: 'Email', type: 'email' },
       { key: 'phone', label: 'Phone', type: 'tel' },
@@ -200,7 +193,9 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     label: 'Roles',
     singularLabel: 'Role',
     description: 'Define internal role names and permission summaries.',
+    referenceLabelField: 'roleName',
     columns: [
+      { key: 'id', label: 'ID' },
       { key: 'roleName', label: 'Role' },
       { key: 'description', label: 'Description' },
       { key: 'permissions', label: 'Permissions' },
@@ -209,7 +204,31 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     fields: [
       { key: 'roleName', label: 'Role name', type: 'text', required: true },
       { key: 'description', label: 'Description', type: 'text' },
-      { key: 'permissions', label: 'Permission summary', type: 'text' },
+      {
+        key: 'permissions',
+        label: 'Permissions',
+        type: 'multiSelect',
+        referenceKind: 'permissions',
+        multipleReference: true,
+        required: true,
+      },
+      { key: 'status', label: 'Status', type: 'select', options: activeOptions, required: true },
+    ],
+  },
+  permissions: {
+    label: 'Permissions',
+    singularLabel: 'Permission',
+    description: 'Define reusable permissions that can be assigned to roles.',
+    referenceLabelField: 'permissionName',
+    columns: [
+      { key: 'id', label: 'ID' },
+      { key: 'permissionName', label: 'Name' },
+      { key: 'description', label: 'Description' },
+      { key: 'status', label: 'Status' },
+    ],
+    fields: [
+      { key: 'permissionName', label: 'Name', type: 'text', required: true },
+      { key: 'description', label: 'Description', type: 'text', required: true },
       { key: 'status', label: 'Status', type: 'select', options: activeOptions, required: true },
     ],
   },
@@ -217,7 +236,9 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     label: 'Addresses',
     singularLabel: 'Address',
     description: 'Maintain facility and business addresses used across operations.',
+    referenceLabelField: 'label',
     columns: [
+      { key: 'id', label: 'ID' },
       { key: 'label', label: 'Address name' },
       { key: 'address1', label: 'Street' },
       { key: 'city', label: 'City' },
@@ -237,7 +258,9 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     label: 'Drivers',
     singularLabel: 'Driver',
     description: 'Manage employee drivers independently from their assigned vehicles.',
+    referenceLabelField: 'employeeId',
     columns: [
+      { key: 'id', label: 'ID' },
       { key: 'employeeId', label: 'Employee' },
       { key: 'driverLicense', label: 'Driver license' },
       { key: 'status', label: 'Status' },
@@ -259,7 +282,9 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     label: 'Vehicles',
     singularLabel: 'Vehicle',
     description: 'Manage vehicles independently from their assigned drivers.',
+    referenceLabelField: ['make', 'model'],
     columns: [
+      { key: 'id', label: 'ID' },
       { key: 'make', label: 'Make' },
       { key: 'model', label: 'Model' },
       { key: 'description', label: 'Description' },
@@ -280,7 +305,9 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     label: 'Categories',
     singularLabel: 'Category',
     description: 'Manage the categories used to organize item records.',
+    referenceLabelField: 'categoryName',
     columns: [
+      { key: 'id', label: 'ID' },
       { key: 'categoryName', label: 'Category' },
       { key: 'description', label: 'Description' },
       { key: 'status', label: 'Status' },
@@ -295,7 +322,9 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     label: 'Items',
     singularLabel: 'Item',
     description: 'Manage sellable and operational item definitions.',
+    referenceLabelField: 'itemName',
     columns: [
+      { key: 'id', label: 'ID' },
       { key: 'itemName', label: 'Item' },
       { key: 'categoryId', label: 'Category' },
       { key: 'sku', label: 'SKU' },
@@ -322,7 +351,9 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     label: 'Strains',
     singularLabel: 'Strain',
     description: 'Catalog strain names and descriptive lineage information.',
+    referenceLabelField: 'strainName',
     columns: [
+      { key: 'id', label: 'ID' },
       { key: 'strainName', label: 'Strain' },
       { key: 'species', label: 'Species' },
       { key: 'sativaPercentage', label: 'Sativa %' },
@@ -364,7 +395,9 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     label: 'Plants',
     singularLabel: 'Plant',
     description: 'Track individual plants through cultivation and harvest stages.',
+    referenceLabelField: 'plantLabel',
     columns: [
+      { key: 'id', label: 'ID' },
       { key: 'plantLabel', label: 'Plant ID' },
       { key: 'strainId', label: 'Strain' },
       { key: 'locationId', label: 'Location' },
@@ -389,7 +422,9 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     label: 'Locations',
     singularLabel: 'Location',
     description: 'Organize facility areas, rooms, and storage locations.',
+    referenceLabelField: 'locationName',
     columns: [
+      { key: 'id', label: 'ID' },
       { key: 'locationName', label: 'Location' },
       { key: 'locationType', label: 'Type' },
       { key: 'parentLocationId', label: 'Parent location' },
@@ -406,7 +441,9 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     label: 'Tags',
     singularLabel: 'Tag',
     description: 'Track tag identifiers and their current assignment.',
+    referenceLabelField: 'tagId',
     columns: [
+      { key: 'id', label: 'ID' },
       { key: 'tagId', label: 'Tag ID' },
       { key: 'assignedEntity', label: 'Assigned to' },
       { key: 'assignedId', label: 'Record ID' },
@@ -446,7 +483,9 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     label: 'Packages',
     singularLabel: 'Package',
     description: 'View package labels, item quantities, and current locations.',
+    referenceLabelField: 'packageLabel',
     columns: [
+      { key: 'id', label: 'ID' },
       { key: 'packageLabel', label: 'Package label' },
       { key: 'itemId', label: 'Item' },
       { key: 'strainId', label: 'Strain' },
@@ -476,7 +515,9 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     label: 'Transports',
     singularLabel: 'Transport',
     description: 'Create a transport by selecting its driver and vehicle independently.',
+    referenceLabelField: 'transportNumber',
     columns: [
+      { key: 'id', label: 'ID' },
       { key: 'transportNumber', label: 'Transport' },
       { key: 'driverId', label: 'Driver' },
       { key: 'vehicleId', label: 'Vehicle' },
@@ -591,38 +632,44 @@ export function getEntityRecordPreview(
         ? field.referenceKindByValue?.[String(record.fields[field.referenceKindField])]
         : undefined);
     if (referenceKind && typeof rawValue === 'string') {
-      const referencedRecord = data[referenceKind].find(
-        (candidate) => candidate.id === rawValue,
-      );
-      if (!referencedRecord) {
-        return [{ label: field.label, value: rawValue }];
-      }
+      return getReferenceIds(field, rawValue).map((referenceId) => {
+        const referencedRecord = data[referenceKind].find(
+          (candidate) => candidate.id === referenceId,
+        );
+        if (!referencedRecord) {
+          return { label: field.label, value: referenceId };
+        }
 
-      const referenceLabel = getReferenceOptionLabel(
-        field,
-        referenceKind,
-        referencedRecord,
-        getEntityRecordLabel(referenceKind, referencedRecord, data),
-      );
-      return [{
-        label: field.label,
-        value: referenceLabel,
-        reference: {
-          kind: referenceKind,
-          recordId: referencedRecord.id,
-          preview: getEntityRecordPreview(
-            referenceKind,
-            referencedRecord,
-            data,
-            ancestors,
-          ),
-        },
-      }];
+        const referenceLabel = getReferenceOptionLabel(
+          field,
+          referenceKind,
+          referencedRecord,
+          getEntityRecordLabel(referenceKind, referencedRecord, data),
+        );
+        return {
+          label: field.label,
+          value: referenceLabel,
+          reference: {
+            kind: referenceKind,
+            recordId: referencedRecord.id,
+            preview: getEntityRecordPreview(
+              referenceKind,
+              referencedRecord,
+              data,
+              ancestors,
+            ),
+          },
+        };
+      });
     }
 
     return [{ label: field.label, value: String(rawValue) }];
   });
-  return { label, fields };
+  const idField = definition.columns.find((column) => column.key === 'id');
+  return {
+    label,
+    fields: idField ? [{ label: idField.label, value: record.id }, ...fields] : fields,
+  };
 }
 
 function getReferenceOptionLabel(
@@ -653,7 +700,7 @@ export function findRecordReferences(
       data[sourceKind]
         .filter(
           (record) =>
-            record.fields[field.key] === recordId &&
+            getReferenceIds(field, record.fields[field.key]).includes(recordId) &&
             (!field.referenceKindField ||
               field.referenceKindByValue?.[
                 String(record.fields[field.referenceKindField])
@@ -684,37 +731,37 @@ export function getEntityRecordLabel(
   record: MasterDataRecord,
   data: MasterDataSeed,
 ): string {
-  if (kind === 'vehicles') {
-    const make = record.fields['make'];
-    const model = record.fields['model'];
-    if (typeof make === 'string' && typeof model === 'string') {
-      return `${make} ${model}`.trim();
-    }
-  }
-
   const definition = entityDefinitions[kind];
-  const labelColumn = definition.columns[0];
-  if (!labelColumn) {
-    throw new Error(`Reference entity ${kind} has no display column.`);
-  }
+  const labelFields = Array.isArray(definition.referenceLabelField)
+    ? definition.referenceLabelField
+    : [definition.referenceLabelField];
 
-  const labelField = definition.fields.find((field) => field.key === labelColumn.key);
-  const referenceId = record.fields[labelColumn.key];
-  const referenceKind =
-    labelField?.referenceKind ??
-    (labelField?.referenceKindField && typeof record.fields[labelField.referenceKindField] === 'string'
-      ? labelField.referenceKindByValue?.[String(record.fields[labelField.referenceKindField])]
-      : undefined);
-  if (referenceKind && typeof referenceId === 'string') {
-    const referencedRecord = data[referenceKind].find(
-      (candidate) => candidate.id === referenceId,
-    );
-    if (referencedRecord) {
-      return getEntityRecordLabel(referenceKind, referencedRecord, data);
-    }
-  }
+  return labelFields
+    .map((key) => {
+      const value = key === 'id' ? record.id : record.fields[key];
+      if (value === undefined || value === '') {
+        return '';
+      }
 
-  return fieldDisplayValue(record, labelColumn.key);
+      const field = definition.fields.find((candidate) => candidate.key === key);
+      const referenceKind =
+        field?.referenceKind ??
+        (field?.referenceKindField && typeof record.fields[field.referenceKindField] === 'string'
+          ? field.referenceKindByValue?.[String(record.fields[field.referenceKindField])]
+          : undefined);
+      if (referenceKind && typeof value === 'string') {
+        const referencedRecord = data[referenceKind].find(
+          (candidate) => candidate.id === value,
+        );
+        if (referencedRecord) {
+          return getEntityRecordLabel(referenceKind, referencedRecord, data);
+        }
+      }
+
+      return String(value);
+    })
+    .filter(Boolean)
+    .join(' ');
 }
 
 function getFieldReferenceKinds(field: EntityField): readonly EntityKind[] {
@@ -738,7 +785,7 @@ export function filterRecords(
   }
 
   return records.filter((record) =>
-    Object.values(record.fields).some((value) =>
+    [record.id, ...Object.values(record.fields)].some((value) =>
       String(value).toLowerCase().includes(normalizedQuery),
     ),
   );
@@ -759,7 +806,11 @@ export function filterRecordsByColumns(
       const rawValue = record.fields[key];
       if (filter.type === 'multiSelect') {
         const value = rawValue === undefined || rawValue === '' ? '' : String(rawValue);
-        return filter.values.includes(value);
+        const values =
+          value.includes('|') || (labels[key] && value.includes(','))
+            ? splitReferenceIds(value)
+            : [value];
+        return values.some((candidate) => filter.values.includes(candidate));
       }
       if (filter.type === 'numberRange') {
         const numericValue =
@@ -896,16 +947,38 @@ function displayRecordField(
   labels: EntityReferenceData['labels'],
 ): string {
   const value = record.fields[key];
+  if (key === 'id') {
+    return record.id;
+  }
   if (value === undefined || value === '') {
     return '';
   }
   const rawValue = String(value);
+  if (labels[key] && (rawValue.includes('|') || rawValue.includes(','))) {
+    return splitReferenceIds(rawValue)
+      .map((id) => labels[key]?.[id] ?? id)
+      .join(', ');
+  }
   return labels[key]?.[rawValue] ?? rawValue;
 }
 
 export function fieldDisplayValue(record: MasterDataRecord, key: string): string {
+  if (key === 'id') {
+    return record.id;
+  }
   const value = record.fields[key];
   return value === undefined || value === '' ? '—' : String(value);
+}
+
+export function splitReferenceIds(value: string): readonly string[] {
+  return value.split(/[|,]/).map((id) => id.trim()).filter(Boolean);
+}
+
+function getReferenceIds(field: EntityField, value: EntityValue | undefined): readonly string[] {
+  if (typeof value !== 'string' || value === '') {
+    return [];
+  }
+  return field.multipleReference ? splitReferenceIds(value) : [value];
 }
 
 export function normalizeFormValues(

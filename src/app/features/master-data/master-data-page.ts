@@ -244,10 +244,10 @@ export class MasterDataPage {
     const record = this.editingRecord();
     if (record) {
       this.repository.update(kind, record.id, fields);
-      this.announcement.set(`${definition.singularLabel} updated.`);
+      this.announcement.set(`${definition.singularLabel} has been updated.`);
     } else {
       this.repository.create(kind, fields);
-      this.announcement.set(`${definition.singularLabel} added.`);
+      this.announcement.set(`${definition.singularLabel} has been added.`);
     }
     this.editorOpen.set(false);
   }
@@ -255,12 +255,13 @@ export class MasterDataPage {
   protected confirmDelete(): void {
     const kind = this.kind();
     const record = this.deleteTarget();
-    if (!kind || !record || this.deleteReferences().length > 0) {
+    const definition = this.definition();
+    if (!kind || !record || !definition || this.deleteReferences().length > 0) {
       return;
     }
 
     this.repository.remove(kind, record.id);
-    this.announcement.set('Record deleted.');
+    this.announcement.set(`${definition.singularLabel} has been deleted.`);
     this.deleteTarget.set(null);
   }
 

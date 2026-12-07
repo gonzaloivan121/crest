@@ -2,7 +2,7 @@
 
 CREST is an Angular 22 workspace for cannabis regulatory operations. The current application foundation provides a dashboard and searchable, editable master-data workspaces for:
 
-- Employees and employee roles
+- Employees, roles, and reusable permissions assigned to roles
 - Addresses
 - Drivers and vehicles maintained separately, with transports referencing each independently
 - Categories, items, strains, and plants
@@ -26,6 +26,7 @@ The application currently runs on persistent browser local storage seeded with l
 - Referenced table values provide a styled, anchor-positioned hover/focus popover, with a screen-reader description and a link to the referenced record. Reference fields inside previews are links with their own previews, including Driver and Vehicle links in Transport previews.
 - Delete confirmations show the same hover/focus previews for each record referencing the target.
 - Plant records reference strains and cultivation locations. Tag assignments select a Package or Plant first, then choose and link the corresponding record; referenced records cannot be deleted while assigned.
+- Roles reference reusable permission records. Role editors provide searchable checkbox assignment, role tables show comma-separated permission links with record previews, and permissions referenced by roles cannot be deleted.
 - Items reference category records, and category deletion is blocked while items still use that category.
 - Record deletion is blocked while other records reference it; the confirmation lists and links to those records.
 - Below 760px, navigation collapses into an accessible, left-sliding sidebar drawer.

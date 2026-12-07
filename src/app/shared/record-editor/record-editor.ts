@@ -10,10 +10,12 @@ import {
   entityDefinitions,
   entityLabels,
   normalizeFormValues,
+  splitReferenceIds,
 } from '../../domain/master-data';
+import { MultiReferenceSelect } from '../multi-reference-select/multi-reference-select';
 
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [MultiReferenceSelect, ReactiveFormsModule],
   selector: 'app-record-editor',
   templateUrl: './record-editor.html',
 })
@@ -108,6 +110,21 @@ export class RecordEditor {
     }
     const targets = this.referenceTargets()[field.key] ?? {};
     return options.filter((option) => targets[option.value] === referenceKind);
+  }
+
+  protected selectedReferenceIds(field: EntityField): readonly string[] {
+    return splitReferenceIds(this.form.controls[field.key]?.value ?? '');
+  }
+
+  protected onReferenceSelectionChange(
+    field: EntityField,
+    selectedValues: readonly string[],
+  ): void {
+    const control = this.form.controls[field.key];
+    control.setValue(selectedValues.join(','));
+    control.markAsDirty();
+    control.markAsTouched();
+    control.updateValueAndValidity();
   }
 
   protected isReferenceField(field: EntityField): boolean {

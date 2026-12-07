@@ -13,6 +13,7 @@ import {
   tablePageSizeOptions,
   fieldDisplayValue,
   isColumnFilterActive,
+  splitReferenceIds,
 } from '../../domain/master-data';
 import { ColumnFilter } from '../column-filter/column-filter';
 import { ReferenceLink } from '../reference-link/reference-link';
@@ -51,35 +52,51 @@ export class WorkspaceTable {
 
   protected displayValue(record: MasterDataRecord, key: string): string {
     const rawValue = fieldDisplayValue(record, key);
+    if (this.valueLabels()[key] && rawValue.includes(',')) {
+      return splitReferenceIds(rawValue)
+        .map((id) => this.valueLabels()[key]?.[id] ?? id)
+        .join(', ');
+    }
     return this.valueLabels()[key]?.[rawValue] ?? rawValue;
   }
 
   protected recordActionLabel(record: MasterDataRecord): string {
     const make = record.fields['make'];
     const model = record.fields['model'];
-    return typeof make === 'string' && typeof model === 'string'
-      ? `${make} ${model}`.trim()
-      : this.displayValue(record, this.columns()[0].key);
+    if (typeof make === 'string' && typeof model === 'string') {
+      return `${make} ${model}`.trim();
+    }
+
+    const labelColumn = this.columns().find((column) => column.key !== 'id')
+      ?? this.columns()[0];
+    return labelColumn ? this.displayValue(record, labelColumn.key) : record.id;
   }
 
-  protected referenceTarget(
+  protected referenceLinksFor(
     record: MasterDataRecord,
     key: string,
-  ): {
+  ): readonly {
     readonly kind: EntityKind;
     readonly id: string;
     readonly preview: EntityReferencePreview;
-  } | null {
-    const id = record.fields[key];
-    const kind = typeof id === 'string'
-      ? this.referenceTargets()[key]?.[id] ?? this.referenceKinds()[key]
-      : this.referenceKinds()[key];
-    const preview = typeof id === 'string'
-      ? this.referencePreviews()[key]?.[id]
-      : undefined;
-    return kind && typeof id === 'string' && this.valueLabels()[key]?.[id] && preview
-      ? { kind, id, preview }
-      : null;
+  }[] {
+    const rawValue = record.fields[key];
+    if (typeof rawValue !== 'string' || rawValue === '') {
+      return [];
+    }
+
+    return splitReferenceIds(rawValue).flatMap((id) => {
+      const kind = this.referenceTargets()[key]?.[id] ?? this.referenceKinds()[key];
+      const preview = this.referencePreviews()[key]?.[id];
+      return kind && this.valueLabels()[key]?.[id] && preview
+        ? [{ kind, id, preview }]
+        : [];
+    });
+  }
+
+  protected referenceDescriptionId(record: MasterDataRecord, key: string, index: number): string {
+    const baseId = `reference-preview-${record.id}-${key}`;
+    return index === 0 ? baseId : `${baseId}-${index}`;
   }
 
   protected sortDirection(key: string): 'ascending' | 'descending' | 'none' {

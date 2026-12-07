@@ -28,6 +28,146 @@ describe('App', () => {
     expect(compiled.querySelector('h1')?.textContent).toContain('Operations overview');
   });
 
+  it('groups related workspaces in collapsible navigation menus', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const dropdowns = Array.from(compiled.querySelectorAll('app-sidebar-dropdown'));
+    const peopleGroup = dropdowns.find((dropdown) =>
+      dropdown.querySelector('button')?.textContent?.includes('People & Access'),
+    );
+    const dropdownLabels = dropdowns
+      .map((dropdown) => dropdown.querySelector('button')?.textContent?.trim())
+      .join(' ');
+
+    expect(dropdownLabels).toContain('Product Catalog');
+    expect(dropdownLabels).toContain('Cultivation');
+    expect(dropdownLabels).toContain('Inventory');
+    expect(dropdownLabels).toContain('Transportation');
+    expect(
+      Array.from(peopleGroup?.querySelectorAll('a[href^="/workspace/"]') ?? [])
+        .map((link) => link.getAttribute('href')),
+    ).toEqual([
+      '/workspace/employees',
+      '/workspace/roles',
+      '/workspace/permissions',
+    ]);
+
+    const peopleToggle = peopleGroup?.querySelector<HTMLButtonElement>('button');
+    expect(peopleToggle?.getAttribute('aria-expanded')).toBe('false');
+    peopleToggle?.click();
+    fixture.detectChanges();
+    expect(peopleToggle?.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('creates permissions and assigns searchable permission selections to roles', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/workspace/permissions');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(
+      Array.from(compiled.querySelectorAll('thead th')).map((header) =>
+        header.querySelector('button span')?.textContent?.trim(),
+      ).filter(Boolean),
+    ).toEqual(['ID', 'Name', 'Description', 'Status']);
+
+    const rowsPerPage = compiled.querySelector<HTMLSelectElement>(
+      'select[aria-label="Rows per page"]',
+    );
+    if (!rowsPerPage) {
+      throw new Error('Permission table pagination control is missing.');
+    }
+    rowsPerPage.value = 'all';
+    rowsPerPage.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+
+    Array.from(compiled.querySelectorAll('button')).find(
+      (button) => button.textContent?.includes('Add Permission'),
+    )?.click();
+    fixture.detectChanges();
+    const permissionName = compiled.querySelector<HTMLInputElement>('#field-permissionName');
+    const permissionDescription = compiled.querySelector<HTMLInputElement>('#field-description');
+    if (!permissionName || !permissionDescription) {
+      throw new Error('Permission editor fields are missing.');
+    }
+    permissionName.value = 'Custom audit review';
+    permissionName.dispatchEvent(new Event('input', { bubbles: true }));
+    permissionDescription.value = 'Review custom audit events.';
+    permissionDescription.dispatchEvent(new Event('input', { bubbles: true }));
+    compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    fixture.detectChanges();
+    const createdPermission = compiled.querySelector<HTMLTableRowElement>(
+      '#record-permission-016',
+    );
+    expect(createdPermission?.textContent).toContain('Custom audit review');
+    expect(createdPermission?.cells[0]?.textContent?.trim()).toBe('permission-016');
+
+    await router.navigateByUrl('/workspace/roles');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const rolePermissionsCell = compiled.querySelector('#record-role-001 td:nth-child(4)');
+    expect(
+      Array.from(
+        rolePermissionsCell?.querySelectorAll(
+          ':scope > app-reference-link > div > a[aria-haspopup="dialog"]',
+        ) ?? [],
+      ).map((link) => link.textContent?.trim()),
+    ).toEqual(['Plants', 'Locations', 'Harvests']);
+    expect(rolePermissionsCell?.querySelectorAll(':scope > span').length).toBe(2);
+    const permissionLink = compiled.querySelector<HTMLAnchorElement>(
+      '#record-role-001 a[href="/workspace/permissions/permission-001"]',
+    );
+    expect(permissionLink?.textContent?.trim()).toBe('Plants');
+    permissionLink?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    fixture.detectChanges();
+    const permissionPreviewId = permissionLink?.getAttribute('aria-controls');
+    const permissionPreview = permissionPreviewId
+      ? compiled.querySelector<HTMLElement>(`#${permissionPreviewId}`)
+      : null;
+    expect(permissionPreview?.textContent).toContain('ID');
+    expect(permissionPreview?.textContent).toContain('permission-001');
+    expect(permissionPreview?.textContent).toContain('Manage plant records');
+
+    Array.from(compiled.querySelectorAll('button')).find(
+      (button) => button.textContent?.includes('Add Role'),
+    )?.click();
+    fixture.detectChanges();
+    const roleName = compiled.querySelector<HTMLInputElement>('#field-roleName');
+    const permissionSearch = compiled.querySelector<HTMLInputElement>(
+      '#field-permissions-search',
+    );
+    if (!roleName || !permissionSearch) {
+      throw new Error('Role editor fields are missing.');
+    }
+    roleName.value = 'Audit Reviewer';
+    roleName.dispatchEvent(new Event('input', { bubbles: true }));
+    permissionSearch.value = 'Custom audit';
+    permissionSearch.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    const customPermissionCheckbox = compiled.querySelector<HTMLInputElement>(
+      '[aria-label="Permissions options"] input[type="checkbox"]',
+    );
+    expect(customPermissionCheckbox?.parentElement?.textContent).toContain(
+      'Custom audit review',
+    );
+    customPermissionCheckbox?.click();
+    compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    fixture.detectChanges();
+
+    const createdRole = compiled.querySelector('#record-role-007');
+    expect(createdRole?.textContent).toContain('Audit Reviewer');
+    expect(
+      createdRole?.querySelector('a[href="/workspace/permissions/permission-016"]')
+        ?.textContent?.trim(),
+    ).toBe('Custom audit review');
+  });
+
   it('navigates from a transport driver link to that driver record', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
@@ -93,7 +233,7 @@ describe('App', () => {
     expect(itemRows.length).toBeGreaterThan(0);
     expect(
       Array.from(itemRows).every((row) =>
-        row.querySelector('td:nth-child(2)')?.textContent?.includes('Pre-roll - 1 g'),
+        row.querySelector('td:nth-child(3)')?.textContent?.includes('Pre-roll - 1 g'),
       ),
     ).toBe(true);
 
@@ -120,7 +260,7 @@ describe('App', () => {
       expect(quantityRows.length).toBeGreaterThan(0);
       expect(
         Array.from(quantityRows).every((row) => {
-          const quantity = Number(row.querySelector('td:nth-child(4)')?.textContent?.trim());
+          const quantity = Number(row.querySelector('td:nth-child(5)')?.textContent?.trim());
           return quantity >= 200 && quantity <= 250;
         }),
       ).toBe(true);
@@ -150,7 +290,7 @@ describe('App', () => {
     )?.click();
     fixture.detectChanges();
     expect(
-      Number(compiled.querySelector('tbody tr td:nth-child(4)')?.textContent?.trim()),
+      Number(compiled.querySelector('tbody tr td:nth-child(5)')?.textContent?.trim()),
     ).toBeGreaterThanOrEqual(320);
     expect(
       compiled.querySelector('th[aria-sort="descending"] button')?.getAttribute('aria-label'),
@@ -161,7 +301,7 @@ describe('App', () => {
     )?.click();
     fixture.detectChanges();
     expect(compiled.querySelector('tbody tr')?.id).toBe('record-package-001');
-    expect(compiled.querySelector('th[aria-sort="none"] button')?.getAttribute('aria-label'))
+    expect(compiled.querySelector('th:nth-child(2)[aria-sort="none"] button')?.getAttribute('aria-label'))
       .toBe('Sort by Package label, ascending');
   });
 
@@ -359,11 +499,12 @@ describe('App', () => {
       Array.from(compiled.querySelectorAll('thead th')).map((header) =>
         header.querySelector('button span')?.textContent?.trim(),
       ).filter(Boolean),
-    ).toEqual(['Make', 'Model', 'Description', 'License plate', 'VIN', 'Status']);
+    ).toEqual(['ID', 'Make', 'Model', 'Description', 'License plate', 'VIN', 'Status']);
     const vehicleCells = Array.from(
       compiled.querySelectorAll('#record-vehicle-001 td'),
     ).map((cell) => cell.textContent?.trim());
-    expect(vehicleCells?.slice(0, 6)).toEqual([
+    expect(vehicleCells?.slice(0, 7)).toEqual([
+      'vehicle-001',
       'Ford',
       'Transit 250',
       'Cargo van',
@@ -433,7 +574,7 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(
-      compiled.querySelector('#record-transport-001 td:nth-child(3) a')?.textContent?.trim(),
+      compiled.querySelector('#record-transport-001 td:nth-child(4) a')?.textContent?.trim(),
     ).toBe('Ford Transit 250 (NJ T82-KLM)');
 
     const addButton = Array.from(compiled.querySelectorAll('button')).find(
@@ -459,7 +600,7 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const categoryLink = compiled.querySelector<HTMLAnchorElement>(
-      '#record-item-001 td:nth-child(2) a[href="/workspace/categories/category-001"]',
+      '#record-item-001 td:nth-child(3) a[href="/workspace/categories/category-001"]',
     );
     expect(categoryLink?.textContent?.trim()).toBe('Usable cannabis');
     expect(categoryLink?.getAttribute('aria-describedby')).toBe(
@@ -548,15 +689,21 @@ describe('App', () => {
     expect(sidebar?.className).toContain('max-[760px]:-translate-x-full');
   });
 
-  it('toggles the transporter submenu and removes closed links from focus order', () => {
+  it('toggles the transportation submenu and removes closed links from focus order', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const button = fixture.nativeElement.querySelector(
-      '[aria-controls="transporters-submenu"]',
+      '[aria-controls="transportation-submenu"]',
     ) as HTMLButtonElement;
     const submenu = fixture.nativeElement.querySelector(
-      '#transporters-submenu',
+      '#transportation-submenu',
     ) as HTMLDivElement;
+
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(submenu.hasAttribute('inert')).toBe(true);
+
+    button.click();
+    fixture.detectChanges();
 
     expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(submenu.hasAttribute('inert')).toBe(false);
