@@ -14,12 +14,13 @@ export class LoginPage {
   private readonly router = inject(Router);
   protected readonly demoPassword = DEMO_LOGIN_PASSWORD;
   protected readonly errorMessage = signal('');
+  protected readonly passwordVisible = signal(false);
   protected readonly form = new FormGroup({
-    email: new FormControl('', {
+    email: new FormControl('jordan.lee@example.test', {
       nonNullable: true,
       validators: [Validators.required, Validators.email],
     }),
-    password: new FormControl('', {
+    password: new FormControl('CrestDemo2026!', {
       nonNullable: true,
       validators: [Validators.required],
     }),
@@ -42,5 +43,9 @@ export class LoginPage {
     const destination =
       returnUrl?.startsWith('/') && !returnUrl.startsWith('//') ? returnUrl : '/';
     await this.router.navigateByUrl(destination);
+  }
+
+  protected togglePasswordVisibility(): void {
+    this.passwordVisible.set(!this.passwordVisible());
   }
 }

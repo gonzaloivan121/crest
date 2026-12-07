@@ -23,15 +23,22 @@
 
       <div class="grid gap-1.5">
         <label class="text-sm font-semibold text-[#405147]" for="login-password">Password</label>
-        <input
-          class="min-h-11 rounded-lg border border-[#d6dfd8] px-3 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
-          id="login-password"
-          type="password"
-          autocomplete="current-password"
-          formControlName="password"
-          required
-          [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
-        />
+        <div class="relative">
+          <input
+            class="min-h-11 w-full rounded-lg border border-[#d6dfd8] pl-3 pr-12 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
+            id="login-password"
+            [type]="passwordVisible() ? 'text' : 'password'"
+            autocomplete="current-password"
+            formControlName="password"
+            required
+            [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
+          />
+          <div class="absolute right-0 top-0 flex h-full items-center pr-3">
+            <button class="cursor-pointer text-xs text-[#405147] hover:text-[#25372b]" type="button" (click)="togglePasswordVisibility()">
+              {{ passwordVisible() ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+        </div>
       </div>
 
       @if (errorMessage()) {
@@ -39,8 +46,9 @@
       }
 
       <button
-        class="mt-2 min-h-11 cursor-pointer rounded-lg bg-[#245c3b] px-4 py-2 text-sm font-semibold text-white hover:bg-[#19482d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
+        class="mt-2 min-h-11 cursor-pointer rounded-lg bg-[#245c3b] px-4 py-2 text-sm font-semibold text-white hover:bg-[#19482d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367] disabled:cursor-not-allowed disabled:opacity-50"
         type="submit"
+        [disabled]="form.invalid"
       >
         Sign in
       </button>
