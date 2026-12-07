@@ -3,7 +3,9 @@
   [routerLink]="item().url"
   routerLinkActive="bg-[#294435] font-semibold text-[#d3f0de]"
   [routerLinkActiveOptions]="{ exact: item().exact ?? false }"
-  [attr.aria-label]="item().ariaLabel ?? null"
+  [class.justify-center]="collapsed()"
+  [attr.aria-label]="item().ariaLabel ?? (collapsed() ? item().label : null)"
+  [attr.title]="collapsed() ? item().label : null"
 >
   @if (item().icon; as icon) {
     <span
@@ -13,5 +15,7 @@
       {{ icon }}
     </span>
   }
-  <span>{{ item().label }}</span>
+  @if (!collapsed()) {
+    <span>{{ item().label }}</span>
+  }
 </a>

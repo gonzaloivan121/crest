@@ -1,0 +1,29 @@
+<div
+  class="flex items-center gap-3 rounded-xl bg-[#22372c] p-2"
+  [class.flex-col]="compact()"
+  [class.gap-2]="compact()"
+>
+  <span
+    class="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#b7e4c7] text-xs font-bold text-[#173d2b]"
+    [attr.title]="compact() ? name() : null"
+    aria-hidden="true"
+  >
+    {{ initials() }}
+  </span>
+  @if (!compact()) {
+    <span class="min-w-0 flex-1">
+      <strong class="block truncate text-sm text-white">{{ name() }}</strong>
+      <small class="block truncate text-xs text-[#a8b7ae]">{{ role() }}</small>
+    </span>
+  }
+  <button
+    class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-[#c3d0c8] hover:bg-[#2f4a3b] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+    type="button"
+    (click)="signOut.emit()"
+  >
+    <span class="sr-only">Sign out {{ name() }}</span>
+    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M9 4H5a1 1 0 00-1 1v14a1 1 0 001 1h4M16 8l4 4-4 4M20 12H9" />
+    </svg>
+  </button>
+</div>

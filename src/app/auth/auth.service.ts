@@ -24,6 +24,13 @@ export class AuthService {
         ) ?? null
       : null;
   });
+  readonly roleName = computed(() => {
+    const roleId = this.employee()?.fields['roleId'];
+    const name = this.repository
+      .list('roles')
+      .find((role) => role.id === roleId)?.fields['roleName'];
+    return typeof name === 'string' ? name : '';
+  });
   readonly isAuthenticated = computed(() => this.employee() !== null);
 
   login(email: string, password: string): boolean {

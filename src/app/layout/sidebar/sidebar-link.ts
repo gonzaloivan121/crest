@@ -16,4 +16,5 @@ export interface SidebarLinkItem {
 })
 export class SidebarLink {
   readonly item = input.required<SidebarLinkItem>();
+  readonly collapsed = input(false);
 }

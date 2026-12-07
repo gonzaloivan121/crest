@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -6,9 +6,9 @@ import { AuthService } from '../../auth/auth.service';
 import { EntityKind, entityLabels } from '../../domain/master-data';
 import { SidebarBrand } from './sidebar-brand';
 import { SidebarDropdown } from './sidebar-dropdown';
-import { SidebarFooter } from './sidebar-footer';
 import { SidebarLink, SidebarLinkItem } from './sidebar-link';
 import { SidebarSeparator } from './sidebar-separator';
+import { SidebarUser } from './sidebar-user';
 
 const masterDataMenuGroups = [
   {
@@ -49,14 +49,13 @@ const masterDataMenuGroups = [
 }[];
 
 @Component({
-  imports: [SidebarBrand, SidebarDropdown, SidebarFooter, SidebarLink, SidebarSeparator],
+  imports: [SidebarBrand, SidebarDropdown, SidebarLink, SidebarSeparator, SidebarUser],
   host: { class: 'block' },
   selector: 'app-sidebar',
   templateUrl: './sidebar.html',
 })
 export class Sidebar {
   private readonly router = inject(Router);
-  private readonly auth = inject(AuthService);
   private readonly currentUrl = toSignal(
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
@@ -64,7 +63,11 @@ export class Sidebar {
     ),
     { initialValue: this.router.url },
   );
+  protected readonly auth = inject(AuthService);
   readonly open = input(false);
+  readonly collapsed = input(false);
+  readonly toggleCollapsed = output<void>();
+  readonly signOut = output<void>();
   protected readonly overviewItem: SidebarLinkItem = {
     label: 'Overview',
     url: '/',
@@ -95,7 +98,8 @@ export class Sidebar {
     const mobileState = this.open()
       ? 'max-[760px]:visible max-[760px]:translate-x-0 max-[760px]:opacity-100'
       : 'max-[760px]:invisible max-[760px]:-translate-x-full max-[760px]:opacity-0';
-    return `fixed left-0 top-0 z-50 flex h-screen w-64 flex-col overflow-hidden bg-[#15231d] px-4 py-6 text-[#e8eee9] transition-[translate,opacity,visibility] duration-300 ease-in-out motion-reduce:transition-none max-[760px]:h-dvh max-[760px]:w-[85vw] max-[760px]:max-w-80 ${mobileState}`;
+    const width = this.collapsed() ? 'w-[4.5rem] px-3' : 'w-64 px-4';
+    return `fixed left-0 top-0 z-50 flex h-screen ${width} flex-col overflow-hidden bg-[#15231d] py-6 text-[#e8eee9] transition-[translate,opacity,visibility,width] duration-300 ease-in-out motion-reduce:transition-none max-[760px]:h-dvh max-[760px]:w-[85vw] max-[760px]:max-w-80 ${mobileState}`;
   });
 
   protected groupExpanded(group: (typeof masterDataMenuGroups)[number]): boolean {
@@ -114,7 +118,11 @@ export class Sidebar {
   }
 
   protected toggleGroup(group: (typeof masterDataMenuGroups)[number]): void {
-    const nextExpanded = !this.groupExpanded(group);
+    const wasCollapsed = this.collapsed();
+    if (wasCollapsed) {
+      this.toggleCollapsed.emit();
+    }
+    const nextExpanded = wasCollapsed ? true : !this.groupExpanded(group);
     this.expandedGroups.update((expanded) => ({ ...expanded, [group.id]: nextExpanded }));
   }
 }

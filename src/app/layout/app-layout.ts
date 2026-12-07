@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -6,6 +6,10 @@ import { AuthService } from '../auth/auth.service';
 import { Sidebar } from './sidebar/sidebar';
 import { SidebarBrand } from './sidebar/sidebar-brand';
 import { Topbar } from './topbar/topbar';
+
+function isDesktopViewport(): boolean {
+  return typeof matchMedia !== 'function' || matchMedia('(min-width: 761px)').matches;
+}
 
 @Component({
   imports: [RouterOutlet, Sidebar, SidebarBrand, Topbar],
@@ -17,6 +21,9 @@ export class AppLayout {
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   protected readonly sidebarOpen = signal(false);
+  protected readonly sidebarCollapsed = signal(false);
+  private readonly desktop = signal(isDesktopViewport());
+  protected readonly collapsed = computed(() => this.sidebarCollapsed() && this.desktop());
 
   constructor() {
     this.router.events
@@ -25,10 +32,25 @@ export class AppLayout {
         takeUntilDestroyed(),
       )
       .subscribe(() => this.closeSidebar());
+    if (typeof matchMedia === 'function') {
+      const query = matchMedia('(min-width: 761px)');
+      const update = () => this.desktop.set(query.matches);
+      query.addEventListener('change', update);
+      inject(DestroyRef).onDestroy(() => query.removeEventListener('change', update));
+    }
   }
 
   protected toggleSidebar(): void {
     this.sidebarOpen.update((open) => !open);
+  }
+
+  protected toggleCollapsed(): void {
+    this.sidebarCollapsed.update((collapsed) => !collapsed);
+  }
+
+  protected signOut(): void {
+    this.auth.logout();
+    void this.router.navigateByUrl('/login');
   }
 
   protected closeSidebar(): void {

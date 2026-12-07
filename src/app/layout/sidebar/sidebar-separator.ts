@@ -6,4 +6,5 @@ import { Component, input } from '@angular/core';
 })
 export class SidebarSeparator {
   readonly label = input.required<string>();
+  readonly collapsed = input(false);
 }

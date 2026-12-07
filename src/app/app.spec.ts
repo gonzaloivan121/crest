@@ -751,7 +751,7 @@ describe('App', () => {
 
     expect(menuButton.getAttribute('aria-expanded')).toBe('true');
     expect(sidebar?.className).toContain('max-[760px]:translate-x-0');
-    expect(sidebar?.className).toContain('transition-[translate,opacity,visibility]');
+    expect(sidebar?.className).toContain('transition-[translate,opacity,visibility,width]');
     expect(compiled.querySelector('button.fixed.inset-0')).not.toBeNull();
 
     menuButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

@@ -3,13 +3,16 @@
   [class]="sidebarClasses()"
   aria-label="Main navigation"
 >
-  <app-sidebar-brand />
-  <div class="mb-2 px-3 text-[0.65rem] font-bold tracking-[0.11em] text-[#94a69b]">
-    WORKSPACE
-  </div>
+  <app-sidebar-brand [collapsed]="collapsed()" />
+  @if (!collapsed()) {
+    <div class="mb-2 px-3 text-[0.65rem] font-bold tracking-[0.11em] text-[#94a69b]">
+      WORKSPACE
+    </div>
+  }
   <nav class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain">
-    <app-sidebar-link [item]="overviewItem" />
-    <app-sidebar-separator label="MASTER DATA" />
+    <app-sidebar-link [item]="overviewItem" [collapsed]="collapsed()" />
+    <app-sidebar-separator label="MASTER DATA" [collapsed]="collapsed()" />
+
     @for (group of masterDataGroups(); track group.id) {
       <app-sidebar-dropdown
         [submenuId]="group.id + '-submenu'"
@@ -17,12 +20,39 @@
         [icon]="group.icon"
         [items]="group.items"
         [expanded]="groupExpanded(group)"
+        [collapsed]="collapsed()"
         (toggle)="toggleGroup(group)"
       />
     }
+    
     @if (canReadAddresses()) {
-      <app-sidebar-link [item]="addressesItem" />
+      <app-sidebar-link [item]="addressesItem" [collapsed]="collapsed()" />
     }
   </nav>
-  <app-sidebar-footer />
+  <div class="mt-3 border-t border-[#324339] pt-3">
+    <button
+      class="mb-3 hidden min-h-9 w-full cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent px-2.5 text-xs text-[#a8b7ae] hover:bg-[#22372c] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a] min-[761px]:flex"
+      [class.justify-center]="collapsed()"
+      type="button"
+      [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+      [attr.aria-expanded]="!collapsed()"
+      aria-controls="main-navigation"
+      (click)="toggleCollapsed.emit()"
+    >
+      <svg class="size-4 shrink-0 transition-transform duration-300" [class.rotate-180]="collapsed()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11 17l-5-5 5-5M18 17l-5-5 5-5" />
+      </svg>
+      @if (!collapsed()) {
+        <span>Collapse</span>
+      }
+    </button>
+    @if (auth.employee(); as employee) {
+      <app-sidebar-user
+        [name]="employee.fields['fullName']?.toString() ?? employee.id"
+        [role]="auth.roleName()"
+        [compact]="collapsed()"
+        (signOut)="signOut.emit()"
+      />
+    }
+  </div>
 </aside>
