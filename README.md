@@ -22,6 +22,7 @@ The application currently runs on persistent browser local storage seeded with l
 - `src/app/shared/` contains presentational page-header, metric, toolbar, editor, confirmation, and table components. Components use signal-based `input()` and `output()` APIs for their contracts.
 - Templates use Tailwind utility classes; component-specific stylesheets are not used.
 - Master-data tables support global search, field-aware column filters (text match operators, searchable multi-selects for enumerated and linked values, and numeric ranges), sortable columns, and 5, 10, 20, 50, 100, 500, or all rows per page. Filtering and sorting apply to the complete entity dataset before pagination.
+- Every record has automatically maintained creation and last-update timestamps in tables and reference previews, stored in UTC and displayed in the browser's local time zone. Seed records use a fixed illustrative timestamp, not actual historical event dates.
 - Referenced table values link directly to the corresponding record in its master-data workspace.
 - Referenced table values provide a styled, anchor-positioned hover/focus popover, with a screen-reader description and a link to the referenced record. Reference fields inside previews are links with their own previews, including Driver and Vehicle links in Transport previews.
 - Delete confirmations show the same hover/focus previews for each record referencing the target.
@@ -53,5 +54,7 @@ Run unit tests:
 ```bash
 npm test -- --watch=false
 ```
+
+Existing local storage created before timestamp fields were added is incompatible; clear the `crest.master-data` entry to reload demo data. No data migration is performed.
 
 Before operational use, define and validate the New Jersey data contracts, permissions, audit/event history, seed-to-sale lifecycle actions, integrations, and reporting requirements with authoritative regulatory guidance.
