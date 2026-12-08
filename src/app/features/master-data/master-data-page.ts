@@ -36,6 +36,7 @@ import { DeleteConfirmation } from '../../shared/delete-confirmation/delete-conf
 import { PageHeader } from '../../shared/page-header/page-header';
 import { RecordEditor } from '../../shared/record-editor/record-editor';
 import { WorkspaceTable } from '../../shared/workspace-table/workspace-table';
+import { resolveColumns, SettingsService } from '../settings/settings.service';
 
 @Component({
   imports: [
@@ -53,6 +54,7 @@ export class MasterDataPage {
   private readonly repository = inject(MASTER_DATA_REPOSITORY);
   private readonly auth = inject(AuthService);
   private readonly document = inject(DOCUMENT);
+  protected readonly settings = inject(SettingsService);
   private readonly routeParams = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,
   });
@@ -72,13 +74,15 @@ export class MasterDataPage {
   });
   protected readonly validationData = computed(() => this.repository.snapshot());
   protected readonly searchFilteredRecords = computed(() =>
-    filterRecords(this.records(), this.query()),
+    filterRecords(this.records(), this.query(), this.settings.settings().dateZone, this.settings.settings().dateFormat),
   );
   protected readonly columnFilteredRecords = computed(() =>
     filterRecordsByColumns(
       this.searchFilteredRecords(),
       this.columnFilters(),
       this.referenceData().labels,
+      this.settings.settings().dateZone,
+      this.settings.settings().dateFormat,
     ),
   );
   protected readonly filteredRecords = computed(() =>
@@ -113,6 +117,8 @@ export class MasterDataPage {
       definition,
       data,
       this.editingRecord()?.id,
+      this.settings.settings().dateZone,
+      this.settings.settings().dateFormat,
     );
     const previews = Object.fromEntries(
       Object.entries(referenceData.previews).map(([fieldKey, previewsById]) => [
@@ -142,12 +148,21 @@ export class MasterDataPage {
   });
   protected readonly columns = computed(() => {
     const definition = this.definition();
-    return definition ? getWorkspaceColumns(definition) : [];
+    const kind = this.kind();
+    if (!definition || !kind) return [];
+    const columns = getWorkspaceColumns(definition);
+    const byKey = new Map(columns.map((column) => [column.key, column]));
+    return resolveColumns(columns, this.settings.settings().columns[kind])
+      .filter((column) => column.visible)
+      .flatMap((column) => {
+        const definition = byKey.get(column.key);
+        return definition ? [definition] : [];
+      });
   });
   protected readonly query = signal('');
   protected readonly columnFilters = signal<EntityColumnFilters>({});
   protected readonly sort = signal<EntitySortState | null>(null);
-  protected readonly pageSize = signal<TablePageSize>(10);
+  protected readonly pageSize = signal<TablePageSize>(this.settings.settings().pageSize);
   protected readonly pageIndex = signal(0);
   protected readonly editorOpen = signal(false);
   protected readonly editingRecord = signal<MasterDataRecord | null>(null);
@@ -177,7 +192,7 @@ export class MasterDataPage {
           : 'Restricted record',
         preview: this.auth.hasPermission(reference.entityKind, 'Read')
           ? this.filterReferencePreview(
-              getEntityRecordPreview(reference.entityKind, record, data),
+              getEntityRecordPreview(reference.entityKind, record, data, new Set(), this.settings.settings().dateZone, this.settings.settings().dateFormat),
             )
           : { label: 'Restricted record', fields: [] },
       };
@@ -192,6 +207,8 @@ export class MasterDataPage {
       ? getEntityRecordLabel(kind, record, this.repository.snapshot())
       : record.id;
   }
+
+  protected readonly recordLabelForTable = (record: MasterDataRecord): string => this.recordLabel(record);
 
   protected can(action: CrudAction): boolean {
     const kind = this.kind();

@@ -113,12 +113,20 @@ export function isTimestampField(key: string): boolean {
   return key === 'createdAt' || key === 'updatedAt';
 }
 
-const timestampFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'medium',
-});
+export type DateZone = 'local' | 'utc';
+export type DateFormat = 'medium' | 'short';
+const timestampFormatters: Record<DateZone, Record<DateFormat, Intl.DateTimeFormat>> = {
+  local: {
+    medium: new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' }),
+    short: new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' }),
+  },
+  utc: {
+    medium: new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' }),
+    short: new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' }),
+  },
+};
 
-function formatFieldValue(key: string, value: EntityValue): string {
+function formatFieldValue(key: string, value: EntityValue, dateZone: DateZone = 'local', dateFormat: DateFormat = 'medium'): string {
   if (!isTimestampField(key)) {
     return String(value);
   }
@@ -129,7 +137,7 @@ function formatFieldValue(key: string, value: EntityValue): string {
   if (!Number.isFinite(date.getTime())) {
     throw new Error(`Invalid ${key} timestamp: ${value}`);
   }
-  return timestampFormatter.format(date);
+  return timestampFormatters[dateZone][dateFormat].format(date) + (dateZone === 'utc' ? ' UTC' : '');
 }
 
 export type EntityColumnFilter =
@@ -630,6 +638,8 @@ export function getEntityReferenceData(
   definition: EntityDefinition,
   data: MasterDataSeed,
   currentRecordId?: string,
+  dateZone: DateZone = 'local',
+  dateFormat: DateFormat = 'medium',
 ): EntityReferenceData {
   const options: Record<string, readonly EntityReferenceOption[]> = {};
   const labels: Record<string, Readonly<Record<string, string>>> = {};
@@ -666,7 +676,7 @@ export function getEntityReferenceData(
           value: record.id,
           label,
           optionLabel: getReferenceOptionLabel(field, referenceKind, record, label),
-          preview: getEntityRecordPreview(referenceKind, record, data),
+          preview: getEntityRecordPreview(referenceKind, record, data, new Set(), dateZone, dateFormat),
           kind: referenceKind,
           ...(record.fields['status'] === recordStatuses.inactive ? { disabled: true } : {}),
         };
@@ -702,12 +712,14 @@ export function getEntityRecordPreview(
   record: MasterDataRecord,
   data: MasterDataSeed,
   visited: ReadonlySet<string> = new Set(),
+  dateZone: DateZone = 'local',
+  dateFormat: DateFormat = 'medium',
 ): EntityReferencePreview {
   const recordKey = `${kind}:${record.id}`;
   const label = getEntityRecordLabel(kind, record, data);
   const timestampFields = timestampColumns.map((column) => ({
     label: column.label,
-    value: fieldDisplayValue(record, column.key),
+    value: fieldDisplayValue(record, column.key, dateZone, dateFormat),
   }));
   if (visited.has(recordKey)) {
     return { label, fields: timestampFields };
@@ -754,6 +766,8 @@ export function getEntityRecordPreview(
               referencedRecord,
               data,
               ancestors,
+              dateZone,
+              dateFormat,
             ),
           },
         };
@@ -974,6 +988,8 @@ export function isEntityKind(value: string | null): value is EntityKind {
 export function filterRecords(
   records: readonly MasterDataRecord[],
   query: string,
+  dateZone: DateZone = 'local',
+  dateFormat: DateFormat = 'medium',
 ): readonly MasterDataRecord[] {
   const normalizedQuery = query.trim().toLowerCase();
   if (!normalizedQuery) {
@@ -982,7 +998,7 @@ export function filterRecords(
 
   return records.filter((record) =>
     [record.id, ...Object.entries(record.fields).flatMap(([key, value]) =>
-      isTimestampField(key) ? [String(value), formatFieldValue(key, value)] : [String(value)],
+      isTimestampField(key) ? [String(value), formatFieldValue(key, value, dateZone, dateFormat)] : [String(value)],
     )].some((value) => value.toLowerCase().includes(normalizedQuery)),
   );
 }
@@ -991,6 +1007,8 @@ export function filterRecordsByColumns(
   records: readonly MasterDataRecord[],
   filters: EntityColumnFilters,
   labels: EntityReferenceData['labels'] = {},
+  dateZone: DateZone = 'local',
+  dateFormat: DateFormat = 'medium',
 ): readonly MasterDataRecord[] {
   const activeFilters = Object.entries(filters).filter(([, filter]) => isColumnFilterActive(filter));
   if (activeFilters.length === 0) {
@@ -1022,7 +1040,7 @@ export function filterRecordsByColumns(
         );
       }
 
-      const value = displayRecordField(record, key, labels).trim().toLocaleLowerCase();
+      const value = displayRecordField(record, key, labels, dateZone, dateFormat).trim().toLocaleLowerCase();
       const query = filter.value.trim().toLocaleLowerCase();
       switch (filter.operator) {
         case 'equals':
@@ -1144,6 +1162,8 @@ function displayRecordField(
   record: MasterDataRecord,
   key: string,
   labels: EntityReferenceData['labels'],
+  dateZone: DateZone = 'local',
+  dateFormat: DateFormat = 'medium',
 ): string {
   const value = record.fields[key];
   if (key === 'id') {
@@ -1152,7 +1172,7 @@ function displayRecordField(
   if (value === undefined || value === '') {
     return '';
   }
-  const rawValue = formatFieldValue(key, value);
+  const rawValue = formatFieldValue(key, value, dateZone, dateFormat);
   if (labels[key] && (rawValue.includes('|') || rawValue.includes(','))) {
     return splitReferenceIds(rawValue)
       .map((id) => labels[key]?.[id] ?? id)
@@ -1161,12 +1181,12 @@ function displayRecordField(
   return labels[key]?.[rawValue] ?? rawValue;
 }
 
-export function fieldDisplayValue(record: MasterDataRecord, key: string): string {
+export function fieldDisplayValue(record: MasterDataRecord, key: string, dateZone: DateZone = 'local', dateFormat: DateFormat = 'medium'): string {
   if (key === 'id') {
     return record.id;
   }
   const value = record.fields[key];
-  return value === undefined || value === '' ? '—' : formatFieldValue(key, value);
+  return value === undefined || value === '' ? '—' : formatFieldValue(key, value, dateZone, dateFormat);
 }
 
 export function splitReferenceIds(value: string): readonly string[] {

@@ -1,6 +1,8 @@
 import { Component, input, output } from '@angular/core';
 import {
   EntityColumn,
+  DateZone,
+  DateFormat,
   EntityColumnFilter,
   EntityColumnFilterDefinition,
   EntityColumnFilters,
@@ -32,6 +34,11 @@ import { ReferenceLink } from '../reference-link/reference-link';
 export class WorkspaceTable {
   readonly caption = input.required<string>();
   readonly columns = input.required<readonly EntityColumn[]>();
+  readonly recordLabel = input<(record: MasterDataRecord) => string>();
+  readonly compactRows = input(false);
+  readonly filtersOpen = input(false);
+  readonly dateZone = input<DateZone>('local');
+  readonly dateFormat = input<DateFormat>('medium');
   readonly filterDefinitions = input<readonly EntityColumnFilterDefinition[]>([]);
   readonly records = input.required<readonly MasterDataRecord[]>();
   readonly totalRecords = input.required<number>();
@@ -80,7 +87,7 @@ export class WorkspaceTable {
   }
 
   protected displayValue(record: MasterDataRecord, key: string): string {
-    const rawValue = fieldDisplayValue(record, key);
+    const rawValue = fieldDisplayValue(record, key, this.dateZone(), this.dateFormat());
     if (this.valueLabels()[key] && rawValue.includes(',')) {
       return splitReferenceIds(rawValue)
         .map((id) => this.valueLabels()[key]?.[id] ?? id)
@@ -90,6 +97,8 @@ export class WorkspaceTable {
   }
 
   protected recordActionLabel(record: MasterDataRecord): string {
+    const recordLabel = this.recordLabel();
+    if (recordLabel) return recordLabel(record);
     const make = record.fields['make'];
     const model = record.fields['model'];
     if (typeof make === 'string' && typeof model === 'string') {

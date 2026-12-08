@@ -1,5 +1,7 @@
 @if (auth.isAuthenticated()) {
-  <div class="h-dvh overflow-hidden max-[760px]:flex max-[760px]:flex-col" (keydown.escape)="closeSidebar()">
+  <div class="h-dvh overflow-hidden max-[760px]:flex max-[760px]:flex-col"
+    [class]="settings.settings().reduceMotion ? '[&_*]:!duration-0 [&_*]:![animation-duration:1ms] [&_dialog::backdrop]:![animation-duration:1ms] [&_details::details-content]:!transition-none' : ''"
+    (keydown.escape)="closeSidebar()">
     <header class="z-30 hidden h-18.5 shrink-0 items-center justify-between bg-[#15231d] px-4 text-[#e8eee9] max-[760px]:flex">
       <app-sidebar-brand [compact]="true" />
       <button

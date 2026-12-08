@@ -74,6 +74,11 @@ export class Sidebar {
     icon: 'OV',
     exact: true,
   };
+  protected readonly settingsItem: SidebarLinkItem = {
+    label: 'Settings',
+    url: '/settings',
+    icon: 'SE',
+  };
   protected readonly masterDataGroups = computed(() =>
     masterDataMenuGroups.flatMap((group) => {
       const items = group.kinds

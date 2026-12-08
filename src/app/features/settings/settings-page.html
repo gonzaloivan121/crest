@@ -1,0 +1,60 @@
+<section class="grid gap-5" aria-labelledby="page-title">
+  <app-page-header eyebrow="WORKSPACE / PREFERENCES" title="Settings"
+    description="Personalize this browser for your employee account. Changes are saved automatically." />
+
+  <section class="grid gap-4 rounded-xl border border-[#e5eae6] bg-white p-5" aria-labelledby="general-settings-title">
+    <h2 id="general-settings-title" class="m-0 text-base font-semibold text-[#24372b]">General</h2>
+    <label for="default-rows-per-page" class="grid gap-1 text-sm font-medium text-[#25372b]">
+      Default rows per page
+      <select id="default-rows-per-page" class="min-h-10 w-full max-w-72 rounded-lg border border-[#d6dfd8] bg-white px-3 focus-visible:outline-2 focus-visible:outline-[#538367]"
+        (change)="selectPageSize($event)">
+        @for (size of pageSizes; track size) {
+          <option [value]="size" [selected]="size === settingsService.settings().pageSize">{{ size === 'all' ? 'All' : size }}</option>
+        }
+      </select>
+    </label>
+    <label for="date-format" class="grid gap-1 text-sm font-medium text-[#25372b]">
+      Date and time format
+      <select id="date-format" class="min-h-10 w-full max-w-72 rounded-lg border border-[#d6dfd8] bg-white px-3 focus-visible:outline-2 focus-visible:outline-[#538367]"
+        [value]="settingsService.settings().dateFormat" (change)="setDateFormat($event)">
+        <option value="medium">Detailed</option>
+        <option value="short">Short</option>
+      </select>
+    </label>
+    <label for="date-zone" class="grid gap-1 text-sm font-medium text-[#25372b]">
+      Date and time zone
+      <select id="date-zone" class="min-h-10 w-full max-w-72 rounded-lg border border-[#d6dfd8] bg-white px-3 focus-visible:outline-2 focus-visible:outline-[#538367]"
+        [value]="settingsService.settings().dateZone" (change)="setDateZone($event)">
+        <option value="local">Browser local time</option>
+        <option value="utc">UTC</option>
+      </select>
+    </label>
+    <label class="flex items-center gap-2 text-sm text-[#25372b]"><input type="checkbox" class="size-4 accent-[#245c3b]" [checked]="settingsService.settings().sidebarCollapsed" (change)="setBoolean('sidebarCollapsed', $event)" /> Compact desktop sidebar</label>
+    <label class="flex items-center gap-2 text-sm text-[#25372b]"><input type="checkbox" class="size-4 accent-[#245c3b]" [checked]="settingsService.settings().filtersOpen" (change)="setBoolean('filtersOpen', $event)" /> Open table filters by default</label>
+    <label class="flex items-center gap-2 text-sm text-[#25372b]"><input type="checkbox" class="size-4 accent-[#245c3b]" [checked]="settingsService.settings().compactRows" (change)="setBoolean('compactRows', $event)" /> Compact table rows</label>
+    <label class="flex items-center gap-2 text-sm text-[#25372b]"><input type="checkbox" class="size-4 accent-[#245c3b]" [checked]="settingsService.settings().reduceMotion" (change)="setBoolean('reduceMotion', $event)" /> Reduce interface animations</label>
+  </section>
+
+  <section class="grid gap-4 rounded-xl border border-[#e5eae6] bg-white p-5" aria-labelledby="columns-title">
+    <h2 id="columns-title" class="m-0 text-base font-semibold text-[#24372b]">Table columns</h2>
+    @if (currentKind(); as kind) {
+      <label for="workspace" class="grid gap-1 text-sm font-medium text-[#25372b]">
+        Workspace
+        <select id="workspace" class="min-h-10 w-full max-w-72 rounded-lg border border-[#d6dfd8] bg-white px-3 focus-visible:outline-2 focus-visible:outline-[#538367]"
+          (change)="selectKind($event)">
+          @for (option of kinds(); track option) {
+            <option [value]="option" [selected]="option === kind">{{ entityLabels[option] }}</option>
+          }
+        </select>
+      </label>
+      <app-column-settings [columns]="columns()" [preferences]="settingsService.settings().columns[kind]"
+        (columnsChange)="setColumns($event)" />
+    } @else {
+      <p class="m-0 text-sm text-[#52635a]">No workspaces are available for your role.</p>
+    }
+  </section>
+  <div>
+    <button type="button" class="cursor-pointer rounded-lg border border-[#d6dfd8] bg-white px-4 py-2 text-sm font-semibold text-[#25372b] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-[#538367]"
+      (click)="settingsService.reset()">Reset all settings</button>
+  </div>
+</section>

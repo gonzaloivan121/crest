@@ -25,6 +25,11 @@
         <app-workspace-table
           [caption]="entity.label + ' records'"
           [columns]="columns()"
+          [recordLabel]="recordLabelForTable"
+          [compactRows]="settings.settings().compactRows"
+          [filtersOpen]="settings.settings().filtersOpen"
+          [dateZone]="settings.settings().dateZone"
+          [dateFormat]="settings.settings().dateFormat"
           [filterDefinitions]="columnFilterDefinitions()"
           [records]="pageRecords()"
           [totalRecords]="filteredRecords().length"

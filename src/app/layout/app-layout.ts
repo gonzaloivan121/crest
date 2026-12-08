@@ -6,6 +6,7 @@ import { AuthService } from '../auth/auth.service';
 import { Sidebar } from './sidebar/sidebar';
 import { SidebarBrand } from './sidebar/sidebar-brand';
 import { Topbar } from './topbar/topbar';
+import { SettingsService } from '../features/settings/settings.service';
 
 function isDesktopViewport(): boolean {
   return typeof matchMedia !== 'function' || matchMedia('(min-width: 761px)').matches;
@@ -21,9 +22,9 @@ export class AppLayout {
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   protected readonly sidebarOpen = signal(false);
-  protected readonly sidebarCollapsed = signal(false);
+  protected readonly settings = inject(SettingsService);
   private readonly desktop = signal(isDesktopViewport());
-  protected readonly collapsed = computed(() => this.sidebarCollapsed() && this.desktop());
+  protected readonly collapsed = computed(() => this.settings.settings().sidebarCollapsed && this.desktop());
 
   constructor() {
     this.router.events
@@ -45,7 +46,7 @@ export class AppLayout {
   }
 
   protected toggleCollapsed(): void {
-    this.sidebarCollapsed.update((collapsed) => !collapsed);
+    this.settings.update({ sidebarCollapsed: !this.settings.settings().sidebarCollapsed });
   }
 
   protected signOut(): void {

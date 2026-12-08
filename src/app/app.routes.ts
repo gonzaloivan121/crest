@@ -22,6 +22,13 @@ export const routes: Routes = [
       import('./features/dashboard/dashboard-page').then((module) => module.DashboardPage),
   },
   {
+    path: 'settings',
+    title: 'Settings | CREST',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/settings/settings-page').then((module) => module.SettingsPage),
+  },
+  {
     path: 'workspace/:entity/:recordId',
     title: workspaceTitle,
     canActivate: [authGuard],

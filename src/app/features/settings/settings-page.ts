@@ -1,0 +1,69 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../auth/auth.service';
+import {
+  EntityKind, entityDefinitions, entityKinds, entityLabels, getWorkspaceColumns,
+  isEntityKind, tablePageSizeOptions,
+} from '../../domain/master-data';
+import { PageHeader } from '../../shared/page-header/page-header';
+import { ColumnSettings } from './column-settings';
+import { AppSettings, ColumnPreference, SettingsService } from './settings.service';
+
+@Component({
+  imports: [PageHeader, ColumnSettings],
+  selector: 'app-settings-page',
+  templateUrl: './settings-page.html',
+})
+export class SettingsPage {
+  protected readonly settingsService = inject(SettingsService);
+  private readonly auth = inject(AuthService);
+  protected readonly kinds = computed(() => entityKinds.filter((kind) => this.auth.hasPermission(kind, 'Read')));
+  protected readonly selectedKind = signal<EntityKind | null>(null);
+  protected readonly currentKind = computed(() => {
+    const selected = this.selectedKind();
+    return selected && this.kinds().includes(selected) ? selected : this.kinds()[0] ?? null;
+  });
+  protected readonly columns = computed(() => {
+    const kind = this.currentKind();
+    return kind ? getWorkspaceColumns(entityDefinitions[kind]) : [];
+  });
+  protected readonly entityLabels = entityLabels;
+  protected readonly pageSizes = tablePageSizeOptions;
+
+  protected selectKind(event: Event): void {
+    if (!(event.target instanceof HTMLSelectElement)) return;
+    const value = event.target.value;
+    if (isEntityKind(value) && this.kinds().includes(value)) this.selectedKind.set(value);
+  }
+
+  protected selectPageSize(event: Event): void {
+    if (!(event.target instanceof HTMLSelectElement)) return;
+    const value = event.target.value;
+    const size = tablePageSizeOptions.find((option) => String(option) === value);
+    if (size !== undefined) this.settingsService.update({ pageSize: size });
+  }
+
+  protected setDateZone(event: Event): void {
+    if (!(event.target instanceof HTMLSelectElement)) return;
+    const value = event.target.value;
+    if (value === 'local' || value === 'utc') this.settingsService.update({ dateZone: value });
+  }
+
+  protected setDateFormat(event: Event): void {
+    if (!(event.target instanceof HTMLSelectElement)) return;
+    const value = event.target.value;
+    if (value === 'medium' || value === 'short') this.settingsService.update({ dateFormat: value });
+  }
+
+  protected setBoolean(key: 'sidebarCollapsed' | 'filtersOpen' | 'compactRows' | 'reduceMotion', event: Event): void {
+    if (!(event.target instanceof HTMLInputElement)) return;
+    this.settingsService.update({ [key]: event.target.checked } satisfies Partial<AppSettings>);
+  }
+
+  protected setColumns(columns: readonly ColumnPreference[]): void {
+    const kind = this.currentKind();
+    if (!kind) return;
+    this.settingsService.update({
+      columns: { ...this.settingsService.settings().columns, [kind]: columns },
+    });
+  }
+}

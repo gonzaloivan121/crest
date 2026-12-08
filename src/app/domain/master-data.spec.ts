@@ -101,6 +101,20 @@ describe('mockMasterData', () => {
     ]);
   });
 
+  it('uses the selected UTC zone in table values, filtering, and nested previews', () => {
+    const category = mockMasterData.categories[0];
+    const formatted = fieldDisplayValue(category, 'createdAt', 'utc', 'short');
+    expect(formatted).toContain('UTC');
+    const references = getEntityReferenceData('items', entityDefinitions.items, mockMasterData, undefined, 'utc', 'short');
+    expect(references.previews['categoryId']?.[category.id].fields).toContainEqual({
+      label: 'Created at', value: formatted,
+    });
+    expect(filterRecords([category], formatted, 'utc', 'short')).toHaveLength(1);
+    expect(filterRecordsByColumns([category], {
+      createdAt: { type: 'text', operator: 'equals', value: formatted },
+    }, {}, 'utc', 'short')).toHaveLength(1);
+  });
+
   it('provides package and plant records as linked Tag assignment options', () => {
     const references = getEntityReferenceData('tags', entityDefinitions.tags, mockMasterData);
 
