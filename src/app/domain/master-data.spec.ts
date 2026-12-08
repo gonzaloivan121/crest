@@ -4,6 +4,7 @@ import {
   entityDefinitions,
   getEntityColumnFilterDefinitions,
   getEntityRecordLabel,
+  getEntityRecordPreview,
   findRecordReferences,
   getEntityReferenceData,
   filterRecords,
@@ -27,6 +28,31 @@ describe('mockMasterData', () => {
     expect(mockMasterData.transports.length).toBeGreaterThanOrEqual(30);
     expect(mockMasterData.tags.length).toBeGreaterThanOrEqual(30);
     expect(mockMasterData.plants.length).toBeGreaterThanOrEqual(40);
+  });
+
+  it('uses configured options for all populated non-reference select values in the seed', () => {
+    for (const kind of entityKinds) {
+      for (const field of entityDefinitions[kind].fields) {
+        if (field.type !== 'select' || !field.options) {
+          continue;
+        }
+        for (const record of mockMasterData[kind]) {
+          const value = record.fields[field.key];
+          if (value !== undefined && value !== '') {
+            expect(field.options, `${kind}.${field.key} in ${record.id}`).toContain(value);
+          }
+        }
+      }
+    }
+  });
+
+  it('hides internal IDs from tables and reference previews', () => {
+    for (const kind of entityKinds) {
+      expect(entityDefinitions[kind].columns.some((column) => column.key === 'id')).toBe(false);
+      const record = mockMasterData[kind][0];
+      expect(getEntityRecordPreview(kind, record, mockMasterData).fields)
+        .not.toContainEqual({ label: 'ID', value: record.id });
+    }
   });
 
   it('provides package and plant records as linked Tag assignment options', () => {
@@ -80,7 +106,6 @@ describe('mockMasterData', () => {
     expect(references.previews['permissions']?.['permission-001']).toMatchObject({
       label: 'Create Employees',
       fields: [
-        { label: 'ID', value: 'permission-001' },
         { label: 'Workspace', value: 'Employees' },
         { label: 'Action', value: 'Create' },
         { label: 'Status', value: 'Active' },
@@ -96,6 +121,18 @@ describe('mockMasterData', () => {
         fieldLabel: 'Permissions',
       }),
     );
+  });
+
+  it('marks subsequent references as continuations even when a record is missing', () => {
+    const role = {
+      ...mockMasterData.roles[0],
+      fields: { ...mockMasterData.roles[0].fields, permissions: 'permission-001,missing' },
+    };
+    const permissions = getEntityRecordPreview('roles', role, mockMasterData).fields
+      .filter((field) => field.label === 'Permissions');
+    expect(permissions[0]).toMatchObject({ value: 'Create Employees' });
+    expect(permissions[0].continuation).toBeUndefined();
+    expect(permissions[1]).toMatchObject({ value: 'missing', continuation: true });
   });
 
   it('seeds each CRUD grant for every entity workspace', () => {
@@ -199,7 +236,6 @@ describe('mockMasterData', () => {
     const definition = entityDefinitions.vehicles;
 
     expect(definition.columns.map((column) => column.key)).toEqual([
-      'id',
       'make',
       'model',
       'description',
@@ -210,7 +246,7 @@ describe('mockMasterData', () => {
     expect(definition.fields.find((field) => field.key === 'make')?.required).toBe(true);
     expect(definition.fields.find((field) => field.key === 'model')?.required).toBe(true);
     expect(definition.fields.find((field) => field.key === 'description')?.required).toBeUndefined();
-    expect(definition.columns.filter((column) => column.key !== 'id').every((column) =>
+    expect(definition.columns.every((column) =>
       definition.fields.some((field) => field.key === column.key),
     )).toBe(true);
     expect(mockMasterData.vehicles[0]?.fields).toMatchObject({
@@ -251,7 +287,6 @@ describe('mockMasterData', () => {
     expect(references.previews['categoryId']?.['category-001']).toEqual({
       label: 'Usable cannabis',
       fields: [
-        { label: 'ID', value: 'category-001' },
         { label: 'Category name', value: 'Usable cannabis' },
         { label: 'Description', value: 'Finished and packaged cannabis products.' },
         { label: 'Status', value: 'Active' },

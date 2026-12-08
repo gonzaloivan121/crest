@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   forwardRef,
@@ -9,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { EntityKind, EntityReferencePreview } from '../../domain/master-data';
+import { EntityKind, EntityReferencePreview, EntityReferencePreviewField } from '../../domain/master-data';
 
 @Component({
   imports: [RouterLink, forwardRef(() => ReferenceLink)],
@@ -24,6 +25,18 @@ export class ReferenceLink {
   readonly descriptionId = input.required<string>();
 
   protected readonly isOpen = signal(false);
+  protected readonly fieldGroups = computed(() => {
+    const groups: { label: string; values: { field: EntityReferencePreviewField; index: number }[] }[] = [];
+    this.preview().fields.forEach((field, index) => {
+      const previous = groups[groups.length - 1];
+      if (field.continuation && previous) {
+        previous.values.push({ field, index });
+      } else {
+        groups.push({ label: field.label, values: [{ field, index }] });
+      }
+    });
+    return groups;
+  });
   private readonly anchor = viewChild.required<ElementRef<HTMLAnchorElement>>('referenceAnchor');
   private readonly popover = viewChild.required<ElementRef<HTMLDivElement>>('recordPopover');
   private readonly destroyRef = inject(DestroyRef);
@@ -31,8 +44,8 @@ export class ReferenceLink {
   private isPopoverHovered = false;
 
   protected tooltipText(): string {
-    const details = this.preview().fields
-      .map((field) => `${field.label}: ${field.value}`)
+    const details = this.fieldGroups()
+      .map((group) => `${group.label}: ${group.values.map(({ field }) => field.value).join(', ')}`)
       .join('\n');
     return details
       ? `${this.preview().label}\n${details}`

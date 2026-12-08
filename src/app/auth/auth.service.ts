@@ -3,6 +3,7 @@ import {
   CrudAction,
   EntityKind,
   MasterDataRecord,
+  recordStatuses,
   splitReferenceIds,
 } from '../domain/master-data';
 import { MASTER_DATA_REPOSITORY } from '../data/master-data.store';
@@ -20,7 +21,7 @@ export class AuthService {
     return employeeId
       ? this.repository.list('employees').find(
           (employee) =>
-            employee.id === employeeId && employee.fields['status'] === 'Active',
+            employee.id === employeeId && employee.fields['status'] === recordStatuses.active,
         ) ?? null
       : null;
   });
@@ -41,7 +42,7 @@ export class AuthService {
     const normalizedEmail = email.trim().toLocaleLowerCase();
     const employee = this.repository.list('employees').find(
       (record) =>
-        record.fields['status'] === 'Active' &&
+        record.fields['status'] === recordStatuses.active &&
         typeof record.fields['email'] === 'string' &&
         record.fields['email'].toLocaleLowerCase() === normalizedEmail,
     );
@@ -67,7 +68,7 @@ export class AuthService {
     }
 
     const role = this.repository.list('roles').find(
-      (record) => record.id === roleId && record.fields['status'] === 'Active',
+      (record) => record.id === roleId && record.fields['status'] === recordStatuses.active,
     );
     const assignedPermissionIds = new Set(
       typeof role?.fields['permissions'] === 'string'
@@ -78,7 +79,7 @@ export class AuthService {
     return this.repository.list('permissions').some(
       (permission: MasterDataRecord) =>
         assignedPermissionIds.has(permission.id) &&
-        permission.fields['status'] === 'Active' &&
+        permission.fields['status'] === recordStatuses.active &&
         permission.fields['entityKind'] === kind &&
         permission.fields['action'] === action,
     );

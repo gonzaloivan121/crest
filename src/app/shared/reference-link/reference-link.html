@@ -42,22 +42,24 @@
       </h3>
     </div>
     <dl class="m-0 grid max-h-72 gap-2 overflow-y-auto p-4">
-      @for (field of preview().fields; track field.label + field.value) {
+      @for (group of fieldGroups(); track $index) {
         <div class="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-3 text-xs">
-          <dt class="font-medium text-[#68776e]">{{ field.label }}</dt>
-          <dd class="m-0 break-words text-[#34443a]">
-            @if (field.reference; as reference) {
-              <app-reference-link
-                [kind]="reference.kind"
-                [recordId]="reference.recordId"
-                [label]="field.value"
-                [preview]="reference.preview"
-                [descriptionId]="nestedDescriptionId($index)"
-              />
-            } @else {
-              {{ field.value }}
-            }
-          </dd>
+          <dt class="font-medium text-[#68776e]">{{ group.label }}</dt>
+          @for (value of group.values; track value.index) {
+            <dd class="col-start-2 m-0 wrap-break-word text-[#34443a]">
+              @if (value.field.reference; as reference) {
+                <app-reference-link
+                  [kind]="reference.kind"
+                  [recordId]="reference.recordId"
+                  [label]="value.field.value"
+                  [preview]="reference.preview"
+                  [descriptionId]="nestedDescriptionId(value.index)"
+                />
+              } @else {
+                {{ value.field.value }}
+              }
+            </dd>
+          }
         </div>
       } @empty {
         <p class="m-0 text-xs text-[#68776e]">No additional record details are available.</p>

@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
-import { EntityKind, entityLabels } from '../../domain/master-data';
+import { EntityKind, entityLabels, entityIcons } from '../../domain/master-data';
 import { SidebarBrand } from './sidebar-brand';
 import { SidebarDropdown } from './sidebar-dropdown';
 import { SidebarLink, SidebarLinkItem } from './sidebar-link';
@@ -79,6 +79,7 @@ export class Sidebar {
       const items = group.kinds
         .filter((kind) => this.auth.hasPermission(kind, 'Read'))
         .map((kind) => ({
+          icon: entityIcons[kind],
           label: entityLabels[kind],
           url: `/workspace/${kind}`,
           ariaLabel: entityLabels[kind],
@@ -89,7 +90,7 @@ export class Sidebar {
   protected readonly addressesItem: SidebarLinkItem = {
     label: entityLabels['addresses'],
     url: '/workspace/addresses',
-    icon: 'AD',
+    icon: entityIcons.addresses,
     ariaLabel: entityLabels['addresses'],
   };
   protected readonly expandedGroups = signal<Readonly<Record<string, boolean>>>({});

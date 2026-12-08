@@ -1,4 +1,4 @@
-import { EntityValue, MasterDataSeed } from './master-data';
+import { EntityValue, MasterDataSeed, packageStatuses, tagStatuses } from './master-data';
 
 export interface DashboardMetric {
   readonly label: string;
@@ -7,12 +7,12 @@ export interface DashboardMetric {
 }
 
 export function getDashboardMetrics(data: MasterDataSeed): readonly DashboardMetric[] {
-  const activePackages = data.packages.filter((record) => record.fields['status'] === 'Active');
+  const activePackages = data.packages.filter((record) => record.fields['status'] === packageStatuses.active);
   const lowStockPackages = activePackages.filter((record) => {
     const quantity = numericValue(record.fields['quantity']);
     return quantity !== null && quantity <= 20;
   });
-  const availableTags = data.tags.filter((record) => record.fields['status'] === 'Available');
+  const availableTags = data.tags.filter((record) => record.fields['status'] === tagStatuses.available);
 
   return [
     { label: 'Active packages', value: activePackages.length, detail: 'Across all locations' },

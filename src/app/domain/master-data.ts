@@ -17,8 +17,8 @@ export const entityKinds = [
 
 export type EntityKind = (typeof entityKinds)[number];
 export type EntityValue = string | number | boolean;
-export type CrudAction = 'Create' | 'Read' | 'Update' | 'Delete';
-export const crudActions: readonly CrudAction[] = ['Create', 'Read', 'Update', 'Delete'];
+export const crudActions = ['Create', 'Read', 'Update', 'Delete'] as const;
+export type CrudAction = (typeof crudActions)[number];
 export const tablePageSizeOptions = [5, 10, 20, 50, 100, 500, 'all'] as const;
 export type TablePageSize = (typeof tablePageSizeOptions)[number];
 
@@ -75,6 +75,7 @@ export interface EntityReferencePreview {
 export interface EntityReferencePreviewField {
   readonly label: string;
   readonly value: string;
+  readonly continuation?: boolean;
   readonly reference?: {
     readonly kind: EntityKind;
     readonly recordId: string;
@@ -156,21 +157,60 @@ export const entityLabels: Readonly<Record<EntityKind, string>> = {
   transports: 'Transports',
 };
 
-const activeOptions = ['Active', 'Inactive'] as const;
-const unitOfMeasureOptions = [
-  'Each',
-  'Fluid Ounces',
-  'Gallons',
-  'Grams',
-  'Kilograms',
-  'Liters',
-  'Milligrams',
-  'Milliliters',
-  'Ounces',
-  'Pints',
-  'Pounds',
-  'Quarts',
-] as const;
+export const entityIcons: Readonly<Record<EntityKind, string>> = {
+  employees: 'EM',
+  roles: 'RO',
+  permissions: 'PE',
+  addresses: 'AD',
+  drivers: 'DR',
+  vehicles: 'VE',
+  categories: 'CA',
+  items: 'IT',
+  strains: 'ST',
+  plants: 'PL',
+  locations: 'LO',
+  tags: 'TA',
+  packages: 'PA',
+  transports: 'TR',
+};
+
+export const recordStatuses = { active: 'Active', inactive: 'Inactive' } as const;
+export const activeOptions = Object.values(recordStatuses);
+export const growthStageOptions = ['Seedling', 'Vegetative', 'Flowering', 'Harvested'] as const;
+export const strainSpecies = { sativa: 'Sativa', indica: 'Indica', hybrid: 'Hybrid' } as const;
+export const strainOptions = Object.values(strainSpecies);
+export const tagAssignmentKinds = { package: 'Package', plant: 'Plant' } as const;
+export const tagAssignmentOptions = Object.values(tagAssignmentKinds);
+export const tagStatuses = { available: 'Available', assigned: 'Assigned', retired: 'Retired' } as const;
+export const tagStatusOptions = Object.values(tagStatuses);
+export const packageStatuses = {
+  active: recordStatuses.active,
+  onHold: 'On hold',
+  finished: 'Finished',
+} as const;
+export const packageStatusOptions = Object.values(packageStatuses);
+export const transportStatuses = {
+  scheduled: 'Scheduled',
+  inProgress: 'In progress',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+} as const;
+export const transportStatusOptions = Object.values(transportStatuses);
+export const unitOfMeasures = {
+  each: 'Each',
+  fluidOunces: 'Fluid Ounces',
+  gallons: 'Gallons',
+  grams: 'Grams',
+  kilograms: 'Kilograms',
+  liters: 'Liters',
+  milligrams: 'Milligrams',
+  milliliters: 'Milliliters',
+  ounces: 'Ounces',
+  pints: 'Pints',
+  pounds: 'Pounds',
+  quarts: 'Quarts',
+} as const;
+export const unitOfMeasureOptions = Object.values(unitOfMeasures);
 
 export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> = {
   employees: {
@@ -179,7 +219,6 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     description: 'Manage facility personnel and their assigned roles.',
     referenceLabelField: 'fullName',
     columns: [
-      { key: 'id', label: 'ID' },
       { key: 'fullName', label: 'Employee' },
       { key: 'agentNumber', label: 'Agent number' },
       { key: 'roleId', label: 'Role' },
@@ -202,7 +241,6 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     description: 'Define internal role names and permission summaries.',
     referenceLabelField: 'roleName',
     columns: [
-      { key: 'id', label: 'ID' },
       { key: 'roleName', label: 'Role' },
       { key: 'description', label: 'Description' },
       { key: 'permissions', label: 'Permissions' },
@@ -229,7 +267,6 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     description: 'Configure Create, Read, Update, and Delete access for each workspace.',
     referenceLabelField: ['action', 'entityKind'],
     columns: [
-      { key: 'id', label: 'ID' },
       { key: 'entityKind', label: 'Workspace' },
       { key: 'action', label: 'Action' },
       { key: 'status', label: 'Status' },
@@ -262,9 +299,9 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     description: 'Maintain facility and business addresses used across operations.',
     referenceLabelField: 'label',
     columns: [
-      { key: 'id', label: 'ID' },
       { key: 'label', label: 'Address name' },
-      { key: 'address1', label: 'Street' },
+      { key: 'address1', label: 'Street address' },
+      { key: 'address2', label: 'Suite / unit' },
       { key: 'city', label: 'City' },
       { key: 'state', label: 'State' },
       { key: 'postalCode', label: 'ZIP code' },
@@ -284,7 +321,6 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     description: 'Manage employee drivers independently from their assigned vehicles.',
     referenceLabelField: 'employeeId',
     columns: [
-      { key: 'id', label: 'ID' },
       { key: 'employeeId', label: 'Employee' },
       { key: 'driverLicense', label: 'Driver license' },
       { key: 'status', label: 'Status' },
@@ -308,7 +344,6 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     description: 'Manage vehicles independently from their assigned drivers.',
     referenceLabelField: ['make', 'model'],
     columns: [
-      { key: 'id', label: 'ID' },
       { key: 'make', label: 'Make' },
       { key: 'model', label: 'Model' },
       { key: 'description', label: 'Description' },
@@ -331,7 +366,6 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     description: 'Manage the categories used to organize item records.',
     referenceLabelField: 'categoryName',
     columns: [
-      { key: 'id', label: 'ID' },
       { key: 'categoryName', label: 'Category' },
       { key: 'description', label: 'Description' },
       { key: 'status', label: 'Status' },
@@ -348,7 +382,6 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     description: 'Manage sellable and operational item definitions.',
     referenceLabelField: 'itemName',
     columns: [
-      { key: 'id', label: 'ID' },
       { key: 'itemName', label: 'Item' },
       { key: 'categoryId', label: 'Category' },
       { key: 'sku', label: 'SKU' },
@@ -377,7 +410,6 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     description: 'Catalog strain names and descriptive lineage information.',
     referenceLabelField: 'strainName',
     columns: [
-      { key: 'id', label: 'ID' },
       { key: 'strainName', label: 'Strain' },
       { key: 'species', label: 'Species' },
       { key: 'sativaPercentage', label: 'Sativa %' },
@@ -391,7 +423,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
         key: 'species',
         label: 'Species',
         type: 'select',
-        options: ['Sativa', 'Indica', 'Hybrid'],
+        options: strainOptions,
         required: true,
       },
       {
@@ -400,7 +432,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
         type: 'number',
         max: 100,
         step: 'any',
-        visibleWhen: { fieldKey: 'species', value: 'Hybrid' },
+        visibleWhen: { fieldKey: 'species', value: strainSpecies.hybrid },
       },
       {
         key: 'indicaPercentage',
@@ -408,7 +440,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
         type: 'number',
         max: 100,
         step: 'any',
-        visibleWhen: { fieldKey: 'species', value: 'Hybrid' },
+        visibleWhen: { fieldKey: 'species', value: strainSpecies.hybrid },
       },
       { key: 'lineage', label: 'Lineage', type: 'text' },
       { key: 'status', label: 'Status', type: 'select', options: activeOptions, required: true },
@@ -421,7 +453,6 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     description: 'Track individual plants through cultivation and harvest stages.',
     referenceLabelField: 'plantLabel',
     columns: [
-      { key: 'id', label: 'ID' },
       { key: 'plantLabel', label: 'Plant ID' },
       { key: 'strainId', label: 'Strain' },
       { key: 'locationId', label: 'Location' },
@@ -436,7 +467,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
         key: 'growthStage',
         label: 'Growth stage',
         type: 'select',
-        options: ['Seedling', 'Vegetative', 'Flowering', 'Harvested'],
+        options: growthStageOptions,
         required: true,
       },
       { key: 'status', label: 'Status', type: 'select', options: activeOptions, required: true },
@@ -448,7 +479,6 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     description: 'Organize facility areas, rooms, and storage locations.',
     referenceLabelField: 'locationName',
     columns: [
-      { key: 'id', label: 'ID' },
       { key: 'locationName', label: 'Location' },
       { key: 'locationType', label: 'Type' },
       { key: 'parentLocationId', label: 'Parent location' },
@@ -467,7 +497,6 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     description: 'Track tag identifiers and their current assignment.',
     referenceLabelField: 'tagId',
     columns: [
-      { key: 'id', label: 'ID' },
       { key: 'tagId', label: 'Tag ID' },
       { key: 'assignedEntity', label: 'Assigned to' },
       { key: 'assignedId', label: 'Record ID' },
@@ -487,7 +516,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
         key: 'assignedEntity',
         label: 'Assigned to',
         type: 'select',
-        options: ['Package', 'Plant'],
+        options: tagAssignmentOptions,
         defaultValue: '',
         placeholder: '- Select -',
       },
@@ -496,11 +525,14 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
         label: 'Record ID',
         type: 'select',
         referenceKindField: 'assignedEntity',
-        referenceKindByValue: { Package: 'packages', Plant: 'plants' },
+        referenceKindByValue: {
+          [tagAssignmentKinds.package]: 'packages',
+          [tagAssignmentKinds.plant]: 'plants',
+        },
         defaultValue: '',
         placeholder: '- Select -',
       },
-      { key: 'status', label: 'Status', type: 'select', options: ['Available', 'Assigned', 'Retired'], required: true },
+      { key: 'status', label: 'Status', type: 'select', options: tagStatusOptions, required: true },
     ],
   },
   packages: {
@@ -509,7 +541,6 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     description: 'View package labels, item quantities, and current locations.',
     referenceLabelField: 'packageLabel',
     columns: [
-      { key: 'id', label: 'ID' },
       { key: 'packageLabel', label: 'Package label' },
       { key: 'itemId', label: 'Item' },
       { key: 'strainId', label: 'Strain' },
@@ -532,7 +563,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
         required: true,
       },
       { key: 'locationId', label: 'Location', type: 'select', referenceKind: 'locations', required: true },
-      { key: 'status', label: 'Status', type: 'select', options: ['Active', 'On hold', 'Finished'], required: true },
+      { key: 'status', label: 'Status', type: 'select', options: packageStatusOptions, required: true },
     ],
   },
   transports: {
@@ -541,7 +572,6 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     description: 'Create a transport by selecting its driver and vehicle independently.',
     referenceLabelField: 'transportNumber',
     columns: [
-      { key: 'id', label: 'ID' },
       { key: 'transportNumber', label: 'Transport' },
       { key: 'driverId', label: 'Driver' },
       { key: 'vehicleId', label: 'Vehicle' },
@@ -558,7 +588,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
         referenceOptionDisplay: 'labelWithLicensePlate',
         required: true,
       },
-      { key: 'status', label: 'Status', type: 'select', options: ['Scheduled', 'In progress', 'Completed', 'Cancelled'], required: true },
+      { key: 'status', label: 'Status', type: 'select', options: transportStatusOptions, required: true },
     ],
   },
 };
@@ -606,7 +636,7 @@ export function getEntityReferenceData(
           optionLabel: getReferenceOptionLabel(field, referenceKind, record, label),
           preview: getEntityRecordPreview(referenceKind, record, data),
           kind: referenceKind,
-          ...(record.fields['status'] === 'Inactive' ? { disabled: true } : {}),
+          ...(record.fields['status'] === recordStatuses.inactive ? { disabled: true } : {}),
         };
       }),
     );
@@ -661,12 +691,13 @@ export function getEntityRecordPreview(
         ? field.referenceKindByValue?.[String(record.fields[field.referenceKindField])]
         : undefined);
     if (referenceKind && typeof rawValue === 'string') {
-      return getReferenceIds(field, rawValue).map((referenceId) => {
+      return getReferenceIds(field, rawValue).map((referenceId, index) => {
+        const continuation = index > 0 ? { continuation: true } : {};
         const referencedRecord = data[referenceKind].find(
           (candidate) => candidate.id === referenceId,
         );
         if (!referencedRecord) {
-          return { label: field.label, value: referenceId };
+          return { label: field.label, value: referenceId, ...continuation };
         }
 
         const referenceLabel = getReferenceOptionLabel(
@@ -678,6 +709,7 @@ export function getEntityRecordPreview(
         return {
           label: field.label,
           value: referenceLabel,
+          ...continuation,
           reference: {
             kind: referenceKind,
             recordId: referencedRecord.id,
@@ -697,10 +729,9 @@ export function getEntityRecordPreview(
       value: field.optionLabels?.[String(rawValue)] ?? String(rawValue),
     }];
   });
-  const idField = definition.columns.find((column) => column.key === 'id');
   return {
     label,
-    fields: idField ? [{ label: idField.label, value: record.id }, ...fields] : fields,
+    fields,
   };
 }
 
@@ -820,7 +851,7 @@ export function validateRolePermissionAssignments(
       .filter(
         (permission) =>
           permission.fields['action'] === 'Read' &&
-          permission.fields['status'] === 'Active',
+          permission.fields['status'] === recordStatuses.active,
       )
       .map((permission) => permission.fields['entityKind']),
   );
@@ -829,7 +860,7 @@ export function validateRolePermissionAssignments(
       .filter(
         (permission) =>
           ['Create', 'Update', 'Delete'].includes(String(permission.fields['action'])) &&
-          permission.fields['status'] === 'Active' &&
+          permission.fields['status'] === recordStatuses.active &&
           !readableEntities.has(permission.fields['entityKind']),
       )
       .map((permission) => permission.fields['entityKind']),
@@ -1127,7 +1158,7 @@ export function normalizeFormValues(
 export function validateStrainPercentages(
   fields: Readonly<Record<string, EntityValue>>,
 ): string | null {
-  if (fields['species'] !== 'Hybrid') {
+  if (fields['species'] !== strainSpecies.hybrid) {
     return null;
   }
 

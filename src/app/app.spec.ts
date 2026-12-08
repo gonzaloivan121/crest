@@ -267,7 +267,7 @@ describe('App', () => {
     expect(compiled.querySelector('button')?.textContent).not.toContain('Add Package');
     expect(compiled.querySelector('#record-package-001 button')).toBeNull();
     expect(
-      compiled.querySelector('#record-package-001 td:nth-child(3) app-reference-link'),
+      compiled.querySelector('#record-package-001 td:nth-child(2) app-reference-link'),
     ).toBeNull();
     expect(compiled.querySelector('#main-navigation a[href="/workspace/packages"]')).not.toBeNull();
     expect(compiled.querySelector('#main-navigation a[href="/workspace/employees"]')).toBeNull();
@@ -301,7 +301,7 @@ describe('App', () => {
       Array.from(compiled.querySelectorAll('thead th')).map((header) =>
         header.querySelector('button span')?.textContent?.trim(),
       ).filter(Boolean),
-    ).toEqual(['ID', 'Workspace', 'Action', 'Status']);
+    ).toEqual(['Workspace', 'Action', 'Status']);
 
     const rowsPerPage = compiled.querySelector<HTMLSelectElement>(
       'select[aria-label="Rows per page"]',
@@ -353,7 +353,7 @@ describe('App', () => {
       ? compiled.querySelector<HTMLElement>(`#${permissionPreviewId}`)
       : null;
     expect(permissionPreview?.textContent).toContain('Workspace');
-    expect(permissionPreview?.textContent).toContain('permission-001');
+    expect(permissionPreview?.textContent).not.toContain('permission-001');
     expect(permissionPreview?.textContent).toContain('Create');
 
     Array.from(compiled.querySelectorAll('button')).find(
@@ -403,6 +403,52 @@ describe('App', () => {
       createdRole?.querySelector('a[href="/workspace/permissions/permission-049"]')
         ?.textContent?.trim(),
     ).toBe('Create Packages');
+  });
+
+  it('groups role preview permissions under one label and preserves nested links', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/workspace/employees');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const roleLink = compiled.querySelector<HTMLAnchorElement>(
+      '#record-employee-001 a[href="/workspace/roles/role-001"]',
+    );
+    expect(roleLink).not.toBeNull();
+    roleLink?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    fixture.detectChanges();
+
+    const previewId = roleLink?.getAttribute('aria-controls');
+    const preview = previewId ? compiled.querySelector<HTMLElement>(`#${previewId}`) : null;
+    const details = preview?.querySelector(':scope > dl');
+    const permissionGroups = Array.from(details?.children ?? []).filter(
+      (row) => row.querySelector(':scope > dt')?.textContent?.trim() === 'Permissions',
+    );
+    expect(permissionGroups).toHaveLength(1);
+    const permissionGroup = permissionGroups[0];
+    expect(permissionGroup.querySelectorAll(':scope > dd')).toHaveLength(entityKinds.length * 4);
+    const firstPermission = permissionGroup.querySelector<HTMLAnchorElement>(
+      ':scope > dd > app-reference-link > div > a[href="/workspace/permissions/permission-001"]',
+    );
+    expect(firstPermission?.textContent?.trim()).toBe('Create Employees');
+    expect(permissionGroup.querySelector(
+      ':scope > dd > app-reference-link > div > a[href="/workspace/permissions/permission-002"]',
+    )?.textContent?.trim()).toBe('Read Employees');
+    expect(details?.querySelector(':scope > div > dt')?.textContent).not.toBe('ID');
+
+    firstPermission?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    fixture.detectChanges();
+    const nestedId = firstPermission?.getAttribute('aria-controls');
+    const nestedPreview = nestedId ? compiled.querySelector<HTMLElement>(`#${nestedId}`) : null;
+    expect(nestedPreview?.textContent).toContain('Workspace');
+    expect(nestedPreview?.textContent).not.toContain('permission-001');
+
+    const descriptionId = roleLink?.getAttribute('aria-describedby');
+    const description = descriptionId ? compiled.querySelector(`#${descriptionId}`)?.textContent : '';
+    expect(description).toContain('Permissions: Create Employees, Read Employees');
   });
 
   it('navigates from a transport driver link to that driver record', async () => {
@@ -470,7 +516,7 @@ describe('App', () => {
     expect(itemRows.length).toBeGreaterThan(0);
     expect(
       Array.from(itemRows).every((row) =>
-        row.querySelector('td:nth-child(3)')?.textContent?.includes('Pre-roll - 1 g'),
+        row.querySelector('td:nth-child(2)')?.textContent?.includes('Pre-roll - 1 g'),
       ),
     ).toBe(true);
 
@@ -497,7 +543,7 @@ describe('App', () => {
       expect(quantityRows.length).toBeGreaterThan(0);
       expect(
         Array.from(quantityRows).every((row) => {
-          const quantity = Number(row.querySelector('td:nth-child(5)')?.textContent?.trim());
+          const quantity = Number(row.querySelector('td:nth-child(4)')?.textContent?.trim());
           return quantity >= 200 && quantity <= 250;
         }),
       ).toBe(true);
@@ -527,7 +573,7 @@ describe('App', () => {
     )?.click();
     fixture.detectChanges();
     expect(
-      Number(compiled.querySelector('tbody tr td:nth-child(5)')?.textContent?.trim()),
+      Number(compiled.querySelector('tbody tr td:nth-child(4)')?.textContent?.trim()),
     ).toBeGreaterThanOrEqual(320);
     expect(
       compiled.querySelector('th[aria-sort="descending"] button')?.getAttribute('aria-label'),
@@ -538,7 +584,7 @@ describe('App', () => {
     )?.click();
     fixture.detectChanges();
     expect(compiled.querySelector('tbody tr')?.id).toBe('record-package-001');
-    expect(compiled.querySelector('th:nth-child(2)[aria-sort="none"] button')?.getAttribute('aria-label'))
+    expect(compiled.querySelector('th:nth-child(1)[aria-sort="none"] button')?.getAttribute('aria-label'))
       .toBe('Sort by Package label, ascending');
   });
 
@@ -736,12 +782,11 @@ describe('App', () => {
       Array.from(compiled.querySelectorAll('thead th')).map((header) =>
         header.querySelector('button span')?.textContent?.trim(),
       ).filter(Boolean),
-    ).toEqual(['ID', 'Make', 'Model', 'Description', 'License plate', 'VIN', 'Status']);
+    ).toEqual(['Make', 'Model', 'Description', 'License plate', 'VIN', 'Status']);
     const vehicleCells = Array.from(
       compiled.querySelectorAll('#record-vehicle-001 td'),
     ).map((cell) => cell.textContent?.trim());
-    expect(vehicleCells?.slice(0, 7)).toEqual([
-      'vehicle-001',
+    expect(vehicleCells?.slice(0, 6)).toEqual([
       'Ford',
       'Transit 250',
       'Cargo van',
@@ -811,7 +856,7 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(
-      compiled.querySelector('#record-transport-001 td:nth-child(4) a')?.textContent?.trim(),
+      compiled.querySelector('#record-transport-001 a[href="/workspace/vehicles/vehicle-001"]')?.textContent?.trim(),
     ).toBe('Ford Transit 250 (NJ T82-KLM)');
 
     const addButton = Array.from(compiled.querySelectorAll('button')).find(
@@ -837,7 +882,7 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const categoryLink = compiled.querySelector<HTMLAnchorElement>(
-      '#record-item-001 td:nth-child(3) a[href="/workspace/categories/category-001"]',
+      '#record-item-001 a[href="/workspace/categories/category-001"]',
     );
     expect(categoryLink?.textContent?.trim()).toBe('Usable cannabis');
     expect(categoryLink?.getAttribute('aria-describedby')).toBe(
