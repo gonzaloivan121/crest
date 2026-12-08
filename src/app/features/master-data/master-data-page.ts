@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../auth/auth.service';
@@ -50,6 +51,7 @@ export class MasterDataPage {
   private readonly route = inject(ActivatedRoute);
   private readonly repository = inject(MASTER_DATA_REPOSITORY);
   private readonly auth = inject(AuthService);
+  private readonly document = inject(DOCUMENT);
   private readonly routeParams = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,
   });
@@ -329,6 +331,7 @@ export class MasterDataPage {
       return;
     }
 
+    this.document.getElementById('page-title')?.focus();
     this.repository.remove(kind, record.id);
     this.announcement.set(`${definition.singularLabel} has been deleted.`);
     this.deleteTarget.set(null);

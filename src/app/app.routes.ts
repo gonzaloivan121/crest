@@ -1,5 +1,11 @@
-import { Routes } from '@angular/router';
+import { ResolveFn, Routes } from '@angular/router';
 import { authGuard } from './auth/auth.guard';
+import { entityDefinitions, isEntityKind } from './domain/master-data';
+
+const workspaceTitle: ResolveFn<string> = (route) => {
+  const entity = route.paramMap.get('entity');
+  return `${isEntityKind(entity) ? entityDefinitions[entity].label : 'Master data'} | CREST`;
+};
 
 export const routes: Routes = [
   {
@@ -17,14 +23,14 @@ export const routes: Routes = [
   },
   {
     path: 'workspace/:entity/:recordId',
-    title: 'Master data | CREST',
+    title: workspaceTitle,
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/master-data/master-data-page').then((module) => module.MasterDataPage),
   },
   {
     path: 'workspace/:entity',
-    title: 'Master data | CREST',
+    title: workspaceTitle,
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/master-data/master-data-page').then((module) => module.MasterDataPage),

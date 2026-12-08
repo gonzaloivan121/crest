@@ -1,7 +1,5 @@
-<section
-  class="grid gap-4 rounded-xl border border-[#f1d8bc] bg-[#fff8f1] p-4"
-  aria-label="Confirm record deletion"
->
+<app-modal title="Confirm record deletion" (closed)="onClosed()">
+<section class="grid gap-4" aria-label="Confirm record deletion">
   <div>
     <p class="m-0 text-sm text-[#573d2c]">
       Delete <strong>{{ recordName() }}</strong>? This action cannot be undone.
@@ -33,7 +31,7 @@
     <button
       class="cursor-pointer min-h-10 rounded-lg border border-[#d9e0db] bg-white px-4 py-2 text-sm font-semibold text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
       type="button"
-      (click)="cancel.emit()"
+      (click)="modal().close()"
     >
       Cancel
     </button>
@@ -41,9 +39,10 @@
       class="cursor-pointer min-h-10 rounded-lg bg-[#a33b35] px-4 py-2 text-sm font-semibold text-white hover:bg-[#862c27] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a] disabled:cursor-not-allowed disabled:opacity-50"
       type="button"
       [disabled]="references().length > 0"
-      (click)="confirm.emit()"
+      (click)="requestConfirm()"
     >
       {{ references().length > 0 ? 'Resolve references first' : 'Delete record' }}
     </button>
   </div>
 </section>
+</app-modal>

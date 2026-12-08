@@ -1,4 +1,4 @@
-import { Component, effect, input, output } from '@angular/core';
+import { Component, effect, input, output, viewChild } from '@angular/core';
 import { FormControl, FormRecord, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import {
   EntityDefinition,
@@ -14,9 +14,10 @@ import {
   splitReferenceIds,
 } from '../../domain/master-data';
 import { MultiReferenceSelect } from '../multi-reference-select/multi-reference-select';
+import { Modal } from '../modal/modal';
 
 @Component({
-  imports: [MultiReferenceSelect, ReactiveFormsModule],
+  imports: [Modal, MultiReferenceSelect, ReactiveFormsModule],
   selector: 'app-record-editor',
   templateUrl: './record-editor.html',
 })
@@ -30,18 +31,32 @@ export class RecordEditor {
   readonly cancel = output<void>();
 
   protected readonly form = new FormRecord<FormControl<string>>({});
+  protected readonly modal = viewChild.required(Modal);
+  private pendingSave: Readonly<Record<string, EntityValue>> | null = null;
 
   constructor() {
     effect(() => this.resetForm(this.definition(), this.record(), this.validationData()));
   }
 
   protected submit(): void {
+    if (this.modal().isClosing()) {
+      return;
+    }
     this.form.markAllAsTouched();
     if (this.form.invalid) {
       return;
     }
 
-    this.save.emit(normalizeFormValues(this.definition(), this.form.getRawValue()));
+    this.pendingSave = normalizeFormValues(this.definition(), this.form.getRawValue());
+    this.modal().close();
+  }
+
+  protected onClosed(): void {
+    if (this.pendingSave) {
+      this.save.emit(this.pendingSave);
+    } else {
+      this.cancel.emit();
+    }
   }
 
   protected isInvalid(field: EntityField): boolean {

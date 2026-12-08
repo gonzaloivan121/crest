@@ -14,30 +14,7 @@
       </p>
     }
 
-    @if (editorOpen() && can(editingRecord() ? 'Update' : 'Create')) {
-      <app-record-editor
-        [definition]="entity"
-        [record]="editingRecord()"
-        [referenceOptions]="referenceData().options"
-        [referenceTargets]="referenceData().targets"
-        [validationData]="validationData()"
-        (save)="saveRecord($event)"
-        (cancel)="closeEditor()"
-      />
-    }
-
     @if (can('Read')) {
-      @if (deleteTarget(); as target) {
-        @if (can('Delete')) {
-          <app-delete-confirmation
-            [recordName]="recordLabel(target)"
-            [references]="deleteReferences()"
-            (cancel)="deleteTarget.set(null)"
-            (confirm)="confirmDelete()"
-          />
-        }
-      }
-
       <section class="overflow-hidden rounded-xl border border-[#e5eae6] bg-white shadow-sm" [attr.aria-label]="entity.label + ' records'">
         <app-data-toolbar
           [recordCount]="filteredRecords().length"
@@ -77,4 +54,27 @@
       </p>
     }
   </section>
+
+  @if (editorOpen() && can(editingRecord() ? 'Update' : 'Create')) {
+    <app-record-editor
+      [definition]="entity"
+      [record]="editingRecord()"
+      [referenceOptions]="referenceData().options"
+      [referenceTargets]="referenceData().targets"
+      [validationData]="validationData()"
+      (save)="saveRecord($event)"
+      (cancel)="closeEditor()"
+    />
+  }
+
+  @if (can('Read') && can('Delete')) {
+    @if (deleteTarget(); as target) {
+      <app-delete-confirmation
+        [recordName]="recordLabel(target)"
+        [references]="deleteReferences()"
+        (cancel)="deleteTarget.set(null)"
+        (confirm)="confirmDelete()"
+      />
+    }
+  }
 }

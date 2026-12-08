@@ -3,8 +3,37 @@ import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
 import { AUTH_SESSION_KEY, DEMO_LOGIN_PASSWORD } from './auth/auth.service';
+import { MASTER_DATA_REPOSITORY } from './data/master-data.store';
+import { entityDefinitions, entityKinds } from './domain/master-data';
 
 describe('App', () => {
+  const showModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
+  const close = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'close');
+
+  beforeAll(() => {
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+      configurable: true,
+      value(this: HTMLDialogElement) { this.open = true; },
+    });
+    Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+      configurable: true,
+      value(this: HTMLDialogElement) { this.open = false; },
+    });
+  });
+
+  afterAll(() => {
+    if (showModal) {
+      Object.defineProperty(HTMLDialogElement.prototype, 'showModal', showModal);
+    } else {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+    }
+    if (close) {
+      Object.defineProperty(HTMLDialogElement.prototype, 'close', close);
+    } else {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+    }
+  });
+
   beforeEach(async () => {
     sessionStorage.setItem(AUTH_SESSION_KEY, 'employee-001');
     await TestBed.configureTestingModule({
@@ -33,6 +62,136 @@ describe('App', () => {
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('h1')?.textContent).toContain('Operations overview');
+  });
+
+  it('updates the document title for each workspace and record route', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/');
+    expect(document.title).toBe('Operations overview | CREST');
+
+    for (const entity of entityKinds) {
+      await router.navigateByUrl(`/workspace/${entity}`);
+      expect(document.title).toBe(`${entityDefinitions[entity].label} | CREST`);
+
+      await router.navigateByUrl(`/workspace/${entity}/record-001`);
+      expect(document.title).toBe(`${entityDefinitions[entity].label} | CREST`);
+    }
+
+    await router.navigateByUrl('/workspace/employees');
+    await router.navigateByUrl('/workspace/roles');
+    expect(document.title).toBe('Roles | CREST');
+    await router.navigateByUrl('/workspace/employees/record-001');
+    await router.navigateByUrl('/workspace/roles/record-001');
+    expect(document.title).toBe('Roles | CREST');
+
+    await router.navigateByUrl('/workspace/not-an-entity');
+    expect(document.title).toBe('Master data | CREST');
+
+    await router.navigateByUrl('/login');
+    expect(document.title).toBe('Employee sign in | CREST');
+  });
+
+  it('dismisses both modals after their closing animation without changing records', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/workspace/employees');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    for (const kind of ['editor', 'delete'] as const) {
+      for (const method of ['close', 'cancel', 'escape', 'backdrop'] as const) {
+        const opener = kind === 'editor'
+          ? Array.from(compiled.querySelectorAll('button')).find(
+              (button) => button.textContent?.includes('Add Employee'),
+            )
+          : compiled.querySelector<HTMLButtonElement>('#record-employee-001 button[aria-label^="Delete "]');
+        expect(opener).toBeTruthy();
+        opener?.click();
+        fixture.detectChanges();
+        const dialog = compiled.querySelector<HTMLDialogElement>('dialog');
+        if (!dialog) {
+          throw new Error('Modal dialog is missing.');
+        }
+        expect(dialog.open).toBe(true);
+        expect(compiled.querySelector('section[aria-labelledby="page-title"]')?.contains(dialog))
+          .toBe(false);
+        dialog.dispatchEvent(new MouseEvent('pointerdown', { clientX: 0, clientY: 0, bubbles: true }));
+        dialog.dispatchEvent(new MouseEvent('click', { clientX: 100, clientY: 100, bubbles: true }));
+        fixture.detectChanges();
+        expect(dialog.classList.contains('closing')).toBe(false);
+
+        if (method === 'close') {
+          dialog.querySelector<HTMLButtonElement>('button[aria-label="Close dialog"]')?.click();
+        } else if (method === 'cancel') {
+          Array.from(dialog.querySelectorAll('button')).find(
+            (button) => button.textContent?.trim() === 'Cancel',
+          )?.click();
+        } else if (method === 'escape') {
+          dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        } else {
+          dialog.dispatchEvent(new MouseEvent('pointerdown', { clientX: 100, clientY: 100, bubbles: true }));
+          dialog.dispatchEvent(new MouseEvent('click', { clientX: 100, clientY: 100, bubbles: true }));
+        }
+
+        fixture.detectChanges();
+        expect(dialog.classList.contains('closing')).toBe(true);
+        expect(dialog.open).toBe(true);
+        dialog.dispatchEvent(new Event('animationend'));
+        fixture.detectChanges();
+        expect(compiled.querySelector('dialog')).toBeNull();
+        expect(compiled.querySelector('#record-employee-001')).not.toBeNull();
+      }
+    }
+  });
+
+  it('deletes only after the confirmation closes and moves focus to the page heading', async () => {
+    const repository = TestBed.inject(MASTER_DATA_REPOSITORY);
+    const record = repository.create('categories', {
+      categoryName: 'Temporary category',
+      description: '',
+      status: 'Active',
+    });
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/workspace/categories');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const pageSize = compiled.querySelector<HTMLSelectElement>('select[aria-label="Rows per page"]');
+    if (!pageSize) {
+      throw new Error('Rows per page control is missing.');
+    }
+    pageSize.value = 'all';
+    pageSize.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    const deleteButton = compiled.querySelector<HTMLButtonElement>(
+      `#record-${record.id} button[aria-label^="Delete "]`,
+    );
+    if (!deleteButton) {
+      throw new Error('Delete button is missing.');
+    }
+    deleteButton.focus();
+    deleteButton.click();
+    fixture.detectChanges();
+    const dialog = compiled.querySelector<HTMLDialogElement>('dialog');
+    if (!dialog) {
+      throw new Error('Delete confirmation is missing.');
+    }
+    Array.from(dialog.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Delete record',
+    )?.click();
+    fixture.detectChanges();
+    expect(repository.list('categories').some((item) => item.id === record.id)).toBe(true);
+    dialog.dispatchEvent(new Event('animationend'));
+    fixture.detectChanges();
+    expect(repository.list('categories').some((item) => item.id === record.id)).toBe(false);
+    expect(document.activeElement).toBe(compiled.querySelector('#page-title'));
   });
 
   it('groups related workspaces in collapsible navigation menus', () => {
@@ -77,6 +236,7 @@ describe('App', () => {
     await fixture.whenStable();
 
     expect(router.url).toContain('/login?returnUrl=%2Fworkspace%2Fpackages');
+    expect(document.title).toBe('Employee sign in | CREST');
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('#login-title')?.textContent).toContain('Employee sign in');
 
@@ -102,6 +262,7 @@ describe('App', () => {
     fixture.detectChanges();
 
     expect(router.url).toBe('/workspace/packages');
+    expect(document.title).toBe('Packages | CREST');
     expect(compiled.querySelector('h1')?.textContent).toContain('Packages');
     expect(compiled.querySelector('button')?.textContent).not.toContain('Add Package');
     expect(compiled.querySelector('#record-package-001 button')).toBeNull();
@@ -174,6 +335,8 @@ describe('App', () => {
       'app-record-editor button[type="button"]',
     )?.click();
     fixture.detectChanges();
+    compiled.querySelector('app-record-editor dialog')?.dispatchEvent(new Event('animationend'));
+    fixture.detectChanges();
 
     await router.navigateByUrl('/workspace/roles');
     fixture.detectChanges();
@@ -230,6 +393,8 @@ describe('App', () => {
     expect(readPackagesCheckbox?.parentElement?.textContent).toContain('Read Packages');
     readPackagesCheckbox?.click();
     compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    fixture.detectChanges();
+    compiled.querySelector('app-record-editor dialog')?.dispatchEvent(new Event('animationend'));
     fixture.detectChanges();
 
     const createdRole = compiled.querySelector('#record-role-007');
