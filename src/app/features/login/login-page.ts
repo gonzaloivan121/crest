@@ -1,10 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AuthService, DEMO_LOGIN_PASSWORD } from '../../auth/auth.service';
+import { AuthCodePurpose, AuthService, DEMO_LOGIN_PASSWORD } from '../../auth/auth.service';
+import { AccountRecovery } from './account-recovery';
 
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AccountRecovery],
   selector: 'app-login-page',
   templateUrl: './login-page.html',
 })
@@ -15,6 +16,8 @@ export class LoginPage {
   protected readonly demoPassword = DEMO_LOGIN_PASSWORD;
   protected readonly errorMessage = signal('');
   protected readonly passwordVisible = signal(false);
+  protected readonly recoveryPurpose = signal<AuthCodePurpose | null>(null);
+  protected readonly notice = signal('');
   protected readonly form = new FormGroup({
     email: new FormControl('jordan.lee@example.test', {
       nonNullable: true,
@@ -43,6 +46,20 @@ export class LoginPage {
     const destination =
       returnUrl?.startsWith('/') && !returnUrl.startsWith('//') ? returnUrl : '/';
     await this.router.navigateByUrl(destination);
+  }
+
+  protected startRecovery(purpose: AuthCodePurpose): void {
+    this.notice.set('');
+    this.errorMessage.set('');
+    this.recoveryPurpose.set(purpose);
+  }
+
+  protected finishRecovery(message: string | null): void {
+    this.recoveryPurpose.set(null);
+    this.notice.set(message ?? '');
+    if (message) {
+      this.form.controls.password.reset('');
+    }
   }
 
   protected togglePasswordVisibility(): void {

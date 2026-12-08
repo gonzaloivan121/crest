@@ -1,0 +1,63 @@
+<h2 id="recovery-title" class="mb-2 mt-0 text-lg font-bold text-[#1c3025]">{{ text().title }}</h2>
+<p class="mb-5 mt-0 text-sm text-[#68776e]">{{ text().intro }}</p>
+
+@if (issuedCode() === null) {
+  <form class="grid gap-4" [formGroup]="requestForm" (ngSubmit)="requestCode()">
+    <div class="grid gap-1.5">
+      <label class="text-sm font-semibold text-[#405147]" for="recovery-email">Employee email</label>
+      <input [class]="inputClass" id="recovery-email" type="email" autocomplete="username" formControlName="email"
+        required />
+    </div>
+    @if (errorMessage()) {
+      <p class="m-0 text-sm text-[#a23832]" role="alert">{{ errorMessage() }}</p>
+    }
+    <button
+      class="min-h-11 cursor-pointer rounded-lg bg-[#245c3b] px-4 py-2 text-sm font-semibold text-white hover:bg-[#19482d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367] disabled:cursor-not-allowed disabled:opacity-50"
+      type="submit" [disabled]="requestForm.invalid">{{ text().request }}</button>
+  </form>
+} @else {
+  <p class="mb-4 mt-0 rounded-lg bg-[#f2f6f3] p-3 text-xs leading-5 text-[#52635a]" role="status">
+    <strong>Local demo mailbox</strong><br />
+    No email is sent. Your {{ text().codeLabel.toLowerCase() }} for
+    {{ requestForm.controls.email.value }} is <code class="text-sm font-bold">{{ issuedCode() }}</code>.
+    It works once and expires in 15 minutes.
+  </p>
+  <form class="grid gap-4" [formGroup]="confirmForm" (ngSubmit)="confirm()">
+    <div class="grid gap-1.5">
+      <label class="text-sm font-semibold text-[#405147]" for="recovery-code">{{ text().codeLabel }}</label>
+      <input [class]="inputClass" id="recovery-code" type="text" autocomplete="one-time-code" formControlName="code"
+        required />
+    </div>
+    <div class="grid gap-1.5">
+      <label class="text-sm font-semibold text-[#405147]" for="recovery-password">New password</label>
+      <app-password-field
+        inputId="recovery-password"
+        [control]="confirmForm.controls.password"
+        describedBy="recovery-password-hint"
+        autocomplete="new-password"
+      />
+      <span class="text-xs text-[#68776e]" id="recovery-password-hint">At least 12 characters with a letter and a
+        number.</span>
+    </div>
+    <div class="grid gap-1.5">
+      <label class="text-sm font-semibold text-[#405147]" for="recovery-confirmation">Confirm password</label>
+      <app-password-field
+        inputId="recovery-confirmation"
+        [control]="confirmForm.controls.confirmation"
+        autocomplete="confirm-new-password"
+      />
+    </div>
+    @if (errorMessage()) {
+      <p class="m-0 text-sm text-[#a23832]" role="alert">{{ errorMessage() }}</p>
+    }
+    <button
+      class="min-h-11 cursor-pointer rounded-lg bg-[#245c3b] px-4 py-2 text-sm font-semibold text-white hover:bg-[#19482d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367] disabled:cursor-not-allowed disabled:opacity-50"
+      type="submit" [disabled]="confirmForm.invalid">Set password</button>
+  </form>
+}
+<button
+  class="mt-4 mr-4 cursor-pointer border-0 bg-transparent p-0 text-sm text-[#405147] underline hover:text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
+  type="button" [hidden]="issuedCode() === null" (click)="restart()">Request a new code</button>
+<button
+  class="mt-4 cursor-pointer border-0 bg-transparent p-0 text-sm text-[#405147] underline hover:text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
+  type="button" (click)="cancelled.emit()">Back to sign in</button>

@@ -4,6 +4,12 @@
     <h1 id="login-title" class="mb-2 mt-3 text-2xl font-bold text-[#1c3025]">Employee sign in</h1>
     <p class="mb-7 mt-0 text-sm text-[#68776e]">Sign in with your employee email to access assigned workspaces.</p>
 
+    @if (recoveryPurpose(); as purpose) {
+      <app-account-recovery [purpose]="purpose" (completed)="finishRecovery($event)" (cancelled)="finishRecovery(null)" />
+    } @else {
+    @if (notice()) {
+      <p class="mb-4 mt-0 text-sm text-[#22563b]" role="status">{{ notice() }}</p>
+    }
     <form class="grid gap-4" [formGroup]="form" (ngSubmit)="submit()">
       <div class="grid gap-1.5">
         <label class="text-sm font-semibold text-[#405147]" for="login-email">Employee email</label>
@@ -39,6 +45,8 @@
             </button>
           </div>
         </div>
+        <button class="mt-1 justify-self-end cursor-pointer border-0 bg-transparent p-0 text-xs text-[#52635a] underline hover:text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
+          type="button" (click)="startRecovery('reset')">Forgot password?</button>
       </div>
 
       @if (errorMessage()) {
@@ -54,11 +62,19 @@
       </button>
     </form>
 
+    <div class="mt-6 grid justify-items-center gap-1 text-center text-xs text-[#405147]">
+      <span>First time logging into CREST?</span>
+      <button class="cursor-pointer border-0 bg-transparent p-0 text-xs font-bold underline hover:text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
+        type="button" (click)="startRecovery('activation')">Enter your provided log-in key here</button>
+    </div>
+
     <aside class="mt-6 rounded-lg bg-[#f2f6f3] p-3 text-xs leading-5 text-[#52635a]">
       <strong>Local demo access</strong><br />
       Use any active employee email (for example, <code>jordan.lee@example.test</code>) and password
-      <code>{{ demoPassword }}</code>.
+      <code>{{ demoPassword }}</code> until the employee sets their own password.
+      Reset codes and log-in keys appear on screen because no email is sent.
       This client-only demo authentication is not a production security boundary.
     </aside>
+    }
   </section>
 </main>
