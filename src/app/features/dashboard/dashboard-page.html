@@ -32,7 +32,7 @@
       <div class="px-3 pb-3">
         @for (entity of entityCounts(); track entity.kind) {
           <a
-            class="flex min-h-12 items-center justify-between border-t border-[#eef1ee] px-2.5 py-2 text-sm text-[#35463b] no-underline hover:rounded-lg hover:bg-[#f6f9f7] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#67977a]"
+            class="flex min-h-12 items-center justify-between border-t border-[#eef1ee] px-2.5 py-2 text-sm text-[#35463b] no-underline hover:rounded-lg hover:bg-[#f6f9f7] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#67977a]"
             [routerLink]="['/workspace', entity.kind]"
           >
             <span class="flex items-center gap-3">

@@ -1,6 +1,6 @@
 @if (filterDefinitions().length > 0) {
-  <details class="group border-b border-[#edf0ed] [interpolate-size:allow-keywords] [&::details-content]:[block-size:0] [&::details-content]:overflow-clip [&::details-content]:[transition:block-size_250ms_ease,content-visibility_250ms_allow-discrete] [&[open]::details-content]:[block-size:auto] motion-reduce:[&::details-content]:[transition:none]">
-    <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-[#34443a] marker:hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#538367]">
+  <details class="group border-b border-[#edf0ed] [interpolate-size:allow-keywords] details-content:block-0 details-content:overflow-clip details-content:[transition:block-size_250ms_ease,content-visibility_250ms_allow-discrete] [&[open]::details-content]:block-auto motion-reduce:details-content:[transition:none]">
+    <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-[#34443a] marker:hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#538367]">
       <span class="flex items-center gap-2">
         Filters
         <span class="rounded-full bg-[#edf5ef] px-2 py-0.5 text-xs text-[#285d3b]" aria-live="polite">
@@ -36,7 +36,7 @@
   </details>
 }
 <div class="w-full overflow-x-auto">
-  <table class="w-full min-w-[720px] border-collapse text-left">
+  <table class="w-full min-w-180 border-collapse text-left">
     <caption class="sr-only">{{ caption() }}</caption>
     <thead class="bg-[#f7f9f7]">
       <tr>

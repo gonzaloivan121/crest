@@ -1,6 +1,6 @@
 @if (auth.isAuthenticated()) {
   <div class="h-dvh overflow-hidden max-[760px]:flex max-[760px]:flex-col" (keydown.escape)="closeSidebar()">
-    <header class="z-30 hidden h-[74px] shrink-0 items-center justify-between bg-[#15231d] px-4 text-[#e8eee9] max-[760px]:flex">
+    <header class="z-30 hidden h-18.5 shrink-0 items-center justify-between bg-[#15231d] px-4 text-[#e8eee9] max-[760px]:flex">
       <app-sidebar-brand [compact]="true" />
       <button
         class="cursor-pointer flex size-11 items-center justify-center rounded-lg border border-[#53675b] bg-transparent text-white hover:bg-[#22372c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b7e4c7]"
@@ -33,10 +33,10 @@
         (click)="closeSidebar()"
       ></button>
     }
-    <main [class]="collapsed() ? 'ml-[4.5rem]' : 'ml-64'" class="flex h-full min-h-0 flex-col transition-[margin] duration-300 motion-reduce:transition-none max-[760px]:ml-0 max-[760px]:h-auto max-[760px]:flex-1">
+    <main [class]="collapsed() ? 'ml-18' : 'ml-64'" class="flex h-full min-h-0 flex-col transition-[margin] duration-300 motion-reduce:transition-none max-[760px]:ml-0 max-[760px]:h-auto max-[760px]:flex-1">
       <app-topbar />
       <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div class="mx-auto max-w-[1440px] px-10 py-9 pb-16 max-[760px]:px-4 max-[760px]:py-6">
+        <div class="mx-auto max-w-360 px-10 py-9 pb-16 max-[760px]:px-4 max-[760px]:py-6">
           <router-outlet />
         </div>
       </div>
