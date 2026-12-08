@@ -301,7 +301,11 @@ describe('App', () => {
       Array.from(compiled.querySelectorAll('thead th')).map((header) =>
         header.querySelector('button span')?.textContent?.trim(),
       ).filter(Boolean),
-    ).toEqual(['Workspace', 'Action', 'Status']);
+    ).toEqual(['Workspace', 'Action', 'Status', 'Created at', 'Updated at']);
+    const timestamps = compiled.querySelectorAll('#record-permission-001 time');
+    expect(timestamps).toHaveLength(2);
+    expect(timestamps[0].getAttribute('datetime')).toBe('2024-01-01T00:00:00.000Z');
+    expect(timestamps[0].textContent?.trim()).not.toBe('');
 
     const rowsPerPage = compiled.querySelector<HTMLSelectElement>(
       'select[aria-label="Rows per page"]',
@@ -424,6 +428,15 @@ describe('App', () => {
     const previewId = roleLink?.getAttribute('aria-controls');
     const preview = previewId ? compiled.querySelector<HTMLElement>(`#${previewId}`) : null;
     const details = preview?.querySelector(':scope > dl');
+    const formattedTimestamp = new Intl.DateTimeFormat(undefined, {
+      dateStyle: 'medium', timeStyle: 'medium',
+    }).format(new Date('2024-01-01T00:00:00.000Z'));
+    for (const label of ['Created at', 'Updated at']) {
+      const row = Array.from(details?.children ?? []).find(
+        (child) => child.querySelector(':scope > dt')?.textContent?.trim() === label,
+      );
+      expect(row?.querySelector(':scope > dd')?.textContent?.trim()).toBe(formattedTimestamp);
+    }
     const permissionGroups = Array.from(details?.children ?? []).filter(
       (row) => row.querySelector(':scope > dt')?.textContent?.trim() === 'Permissions',
     );
@@ -445,10 +458,18 @@ describe('App', () => {
     const nestedPreview = nestedId ? compiled.querySelector<HTMLElement>(`#${nestedId}`) : null;
     expect(nestedPreview?.textContent).toContain('Workspace');
     expect(nestedPreview?.textContent).not.toContain('permission-001');
+    const nestedDetails = nestedPreview?.querySelector(':scope > dl');
+    for (const label of ['Created at', 'Updated at']) {
+      const row = Array.from(nestedDetails?.children ?? []).find(
+        (child) => child.querySelector(':scope > dt')?.textContent?.trim() === label,
+      );
+      expect(row?.querySelector(':scope > dd')?.textContent?.trim()).toBe(formattedTimestamp);
+    }
 
     const descriptionId = roleLink?.getAttribute('aria-describedby');
     const description = descriptionId ? compiled.querySelector(`#${descriptionId}`)?.textContent : '';
     expect(description).toContain('Permissions: Create Employees, Read Employees');
+    expect(description).toContain(`Created at: ${formattedTimestamp}`);
   });
 
   it('navigates from a transport driver link to that driver record', async () => {
@@ -782,7 +803,7 @@ describe('App', () => {
       Array.from(compiled.querySelectorAll('thead th')).map((header) =>
         header.querySelector('button span')?.textContent?.trim(),
       ).filter(Boolean),
-    ).toEqual(['Make', 'Model', 'Description', 'License plate', 'VIN', 'Status']);
+    ).toEqual(['Make', 'Model', 'Description', 'License plate', 'VIN', 'Status', 'Created at', 'Updated at']);
     const vehicleCells = Array.from(
       compiled.querySelectorAll('#record-vehicle-001 td'),
     ).map((cell) => cell.textContent?.trim());

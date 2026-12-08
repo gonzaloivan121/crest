@@ -13,6 +13,7 @@ import {
   tablePageSizeOptions,
   fieldDisplayValue,
   isColumnFilterActive,
+  isTimestampField,
   splitReferenceIds,
 } from '../../domain/master-data';
 import { ColumnFilter } from '../column-filter/column-filter';
@@ -51,6 +52,7 @@ export class WorkspaceTable {
   }>();
   readonly sortChange = output<string>();
   protected readonly pageSizeOptions = tablePageSizeOptions;
+  protected readonly isTimestampField = isTimestampField;
 
   protected displayValue(record: MasterDataRecord, key: string): string {
     const rawValue = fieldDisplayValue(record, key);

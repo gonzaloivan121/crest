@@ -22,6 +22,7 @@ import {
   getEntityRecordLabel,
   getEntityReferenceData,
   getEntityColumnFilterDefinitions,
+  getWorkspaceColumns,
   isColumnFilterActive,
   fieldDisplayValue,
   filterRecords,
@@ -133,8 +134,15 @@ export class MasterDataPage {
   protected readonly columnFilterDefinitions = computed<readonly EntityColumnFilterDefinition[]>(() => {
     const definition = this.definition();
     return definition
-      ? getEntityColumnFilterDefinitions(definition, this.referenceData())
+      ? getEntityColumnFilterDefinitions(
+          { ...definition, columns: this.columns() },
+          this.referenceData(),
+        )
       : [];
+  });
+  protected readonly columns = computed(() => {
+    const definition = this.definition();
+    return definition ? getWorkspaceColumns(definition) : [];
   });
   protected readonly query = signal('');
   protected readonly columnFilters = signal<EntityColumnFilters>({});

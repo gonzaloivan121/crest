@@ -5,6 +5,8 @@ import {
   getEntityColumnFilterDefinitions,
   getEntityRecordLabel,
   getEntityRecordPreview,
+  getWorkspaceColumns,
+  fieldDisplayValue,
   findRecordReferences,
   getEntityReferenceData,
   filterRecords,
@@ -53,6 +55,50 @@ describe('mockMasterData', () => {
       expect(getEntityRecordPreview(kind, record, mockMasterData).fields)
         .not.toContainEqual({ label: 'ID', value: record.id });
     }
+  });
+
+  it('adds timestamp columns to every workspace and sorts them chronologically', () => {
+    for (const kind of entityKinds) {
+      expect(getWorkspaceColumns(entityDefinitions[kind]).slice(-2)).toEqual([
+        { key: 'createdAt', label: 'Created at' },
+        { key: 'updatedAt', label: 'Updated at' },
+      ]);
+    }
+
+    const records: MasterDataRecord[] = [
+      { id: 'later', fields: { createdAt: '2025-01-02T00:00:00.000Z' } },
+      { id: 'earlier', fields: { createdAt: '2024-12-31T00:00:00.000Z' } },
+    ];
+    const formatted = fieldDisplayValue(records[0], 'createdAt');
+    expect(formatted).toBe(new Intl.DateTimeFormat(undefined, {
+      dateStyle: 'medium', timeStyle: 'medium',
+    }).format(new Date('2025-01-02T00:00:00.000Z')));
+    expect(sortRecords(records, { key: 'createdAt', direction: 'asc' }).map((record) => record.id))
+      .toEqual(['earlier', 'later']);
+    expect(filterRecordsByColumns(records, {
+      createdAt: { type: 'text', operator: 'equals', value: formatted },
+    }).map((record) => record.id)).toEqual(['later']);
+    expect(filterRecords(records, formatted).map((record) => record.id)).toEqual(['later']);
+  });
+
+  it('includes formatted timestamps in reference previews, including cycle-limited previews', () => {
+    for (const kind of entityKinds) {
+      const record = mockMasterData[kind][0];
+      const timestampFields = [
+        { label: 'Created at', value: fieldDisplayValue(record, 'createdAt') },
+        { label: 'Updated at', value: fieldDisplayValue(record, 'updatedAt') },
+      ];
+      expect(getEntityRecordPreview(kind, record, mockMasterData).fields.slice(-2))
+        .toEqual(timestampFields);
+      expect(getEntityRecordPreview(kind, record, mockMasterData, new Set([`${kind}:${record.id}`])).fields)
+        .toEqual(timestampFields);
+    }
+
+    const record = { id: 'missing-times', fields: { categoryName: 'Test' } };
+    expect(getEntityRecordPreview('categories', record, mockMasterData).fields.slice(-2)).toEqual([
+      { label: 'Created at', value: '—' },
+      { label: 'Updated at', value: '—' },
+    ]);
   });
 
   it('provides package and plant records as linked Tag assignment options', () => {
@@ -109,6 +155,8 @@ describe('mockMasterData', () => {
         { label: 'Workspace', value: 'Employees' },
         { label: 'Action', value: 'Create' },
         { label: 'Status', value: 'Active' },
+        { label: 'Created at', value: fieldDisplayValue(mockMasterData.permissions[0], 'createdAt') },
+        { label: 'Updated at', value: fieldDisplayValue(mockMasterData.permissions[0], 'updatedAt') },
       ],
     });
 
@@ -290,6 +338,8 @@ describe('mockMasterData', () => {
         { label: 'Category name', value: 'Usable cannabis' },
         { label: 'Description', value: 'Finished and packaged cannabis products.' },
         { label: 'Status', value: 'Active' },
+        { label: 'Created at', value: fieldDisplayValue(mockMasterData.categories[0], 'createdAt') },
+        { label: 'Updated at', value: fieldDisplayValue(mockMasterData.categories[0], 'updatedAt') },
       ],
     });
   });

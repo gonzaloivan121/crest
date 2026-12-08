@@ -38,7 +38,11 @@ export class MasterDataStore implements MasterDataRepository {
   }
 
   create(kind: EntityKind, fields: Readonly<Record<string, EntityValue>>): MasterDataRecord {
-    const record = { id: nextRecordId(kind, this.list(kind)), fields: { ...fields } };
+    const now = new Date().toISOString();
+    const record = {
+      id: nextRecordId(kind, this.list(kind)),
+      fields: { ...fields, createdAt: now, updatedAt: now },
+    };
     this.commit({ ...this.data(), [kind]: [...this.list(kind), record] });
     return record;
   }
@@ -54,7 +58,11 @@ export class MasterDataStore implements MasterDataRepository {
       throw new Error(`Cannot update missing ${kind} record: ${id}`);
     }
 
-    const updated = { id, fields: { ...fields } };
+    const createdAt = records[index].fields['createdAt'];
+    if (typeof createdAt !== 'string') {
+      throw new Error(`Missing creation timestamp for ${kind} record: ${id}`);
+    }
+    const updated = { id, fields: { ...fields, createdAt, updatedAt: new Date().toISOString() } };
     this.commit({
       ...this.data(),
       [kind]: this.list(kind).map((record) => (record.id === id ? updated : record)),

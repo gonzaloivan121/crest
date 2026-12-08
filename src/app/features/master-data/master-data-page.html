@@ -24,7 +24,7 @@
         />
         <app-workspace-table
           [caption]="entity.label + ' records'"
-          [columns]="entity.columns"
+          [columns]="columns()"
           [filterDefinitions]="columnFilterDefinitions()"
           [records]="pageRecords()"
           [totalRecords]="filteredRecords().length"

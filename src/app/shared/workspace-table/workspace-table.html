@@ -79,6 +79,8 @@
                 <span class="inline-flex rounded-full bg-[#edf5ef] px-2.5 py-1 text-xs font-semibold text-[#285d3b]">
                   {{ displayValue(record, column.key) }}
                 </span>
+              } @else if (isTimestampField(column.key)) {
+                <time [attr.datetime]="record.fields[column.key]">{{ displayValue(record, column.key) }}</time>
               } @else {
                 @if (referenceLinksFor(record, column.key); as references) {
                   @if (references.length > 0) {

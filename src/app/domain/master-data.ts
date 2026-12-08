@@ -100,6 +100,38 @@ export interface EntityColumn {
   readonly label: string;
 }
 
+export const timestampColumns: readonly EntityColumn[] = [
+  { key: 'createdAt', label: 'Created at' },
+  { key: 'updatedAt', label: 'Updated at' },
+];
+
+export function getWorkspaceColumns(definition: EntityDefinition): readonly EntityColumn[] {
+  return [...definition.columns, ...timestampColumns];
+}
+
+export function isTimestampField(key: string): boolean {
+  return key === 'createdAt' || key === 'updatedAt';
+}
+
+const timestampFormatter = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'medium',
+});
+
+function formatFieldValue(key: string, value: EntityValue): string {
+  if (!isTimestampField(key)) {
+    return String(value);
+  }
+  if (typeof value !== 'string') {
+    throw new Error(`Invalid ${key} timestamp: ${value}`);
+  }
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) {
+    throw new Error(`Invalid ${key} timestamp: ${value}`);
+  }
+  return timestampFormatter.format(date);
+}
+
 export type EntityColumnFilter =
   | {
       readonly type: 'text';
@@ -673,8 +705,12 @@ export function getEntityRecordPreview(
 ): EntityReferencePreview {
   const recordKey = `${kind}:${record.id}`;
   const label = getEntityRecordLabel(kind, record, data);
+  const timestampFields = timestampColumns.map((column) => ({
+    label: column.label,
+    value: fieldDisplayValue(record, column.key),
+  }));
   if (visited.has(recordKey)) {
-    return { label, fields: [] };
+    return { label, fields: timestampFields };
   }
 
   const ancestors = new Set(visited).add(recordKey);
@@ -731,7 +767,7 @@ export function getEntityRecordPreview(
   });
   return {
     label,
-    fields,
+    fields: [...fields, ...timestampFields],
   };
 }
 
@@ -945,9 +981,9 @@ export function filterRecords(
   }
 
   return records.filter((record) =>
-    [record.id, ...Object.values(record.fields)].some((value) =>
-      String(value).toLowerCase().includes(normalizedQuery),
-    ),
+    [record.id, ...Object.entries(record.fields).flatMap(([key, value]) =>
+      isTimestampField(key) ? [String(value), formatFieldValue(key, value)] : [String(value)],
+    )].some((value) => value.toLowerCase().includes(normalizedQuery)),
   );
 }
 
@@ -1077,12 +1113,15 @@ export function sortRecords(
       }
 
       const comparison =
-        typeof leftRawValue === 'number' && typeof rightRawValue === 'number'
-          ? leftRawValue - rightRawValue
-          : leftValue.localeCompare(rightValue, undefined, {
-              numeric: true,
-              sensitivity: 'base',
-            });
+        isTimestampField(sort.key) &&
+        typeof leftRawValue === 'string' && typeof rightRawValue === 'string'
+          ? leftRawValue.localeCompare(rightRawValue)
+          : typeof leftRawValue === 'number' && typeof rightRawValue === 'number'
+            ? leftRawValue - rightRawValue
+            : leftValue.localeCompare(rightValue, undefined, {
+                numeric: true,
+                sensitivity: 'base',
+              });
       return comparison === 0 ? left.index - right.index : comparison * direction;
     })
     .map(({ record }) => record);
@@ -1113,7 +1152,7 @@ function displayRecordField(
   if (value === undefined || value === '') {
     return '';
   }
-  const rawValue = String(value);
+  const rawValue = formatFieldValue(key, value);
   if (labels[key] && (rawValue.includes('|') || rawValue.includes(','))) {
     return splitReferenceIds(rawValue)
       .map((id) => labels[key]?.[id] ?? id)
@@ -1127,7 +1166,7 @@ export function fieldDisplayValue(record: MasterDataRecord, key: string): string
     return record.id;
   }
   const value = record.fields[key];
-  return value === undefined || value === '' ? '—' : String(value);
+  return value === undefined || value === '' ? '—' : formatFieldValue(key, value);
 }
 
 export function splitReferenceIds(value: string): readonly string[] {

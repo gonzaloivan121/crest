@@ -71,6 +71,8 @@ function isMasterDataRecord(value: unknown): value is MasterDataRecord {
   const fields = value['fields'];
   return (
     isObject(fields) &&
+    isTimestamp(fields['createdAt']) &&
+    isTimestamp(fields['updatedAt']) &&
     Object.values(fields).every(
       (field) =>
         typeof field === 'string' ||
@@ -78,6 +80,14 @@ function isMasterDataRecord(value: unknown): value is MasterDataRecord {
         (typeof field === 'number' && Number.isFinite(field)),
     )
   );
+}
+
+function isTimestamp(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) {
+    return false;
+  }
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString() === value;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

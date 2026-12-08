@@ -80,7 +80,7 @@ const historicalTransports: readonly MasterDataRecord[] = Array.from(
   },
 );
 
-export const mockMasterData: Readonly<Record<EntityKind, readonly MasterDataRecord[]>> = {
+const mockRecords: Readonly<Record<EntityKind, readonly MasterDataRecord[]>> = {
   employees: [
     { id: 'employee-001', fields: { fullName: 'Jordan Lee', agentNumber: 'AGNT1042', roleId: 'role-001', email: 'jordan.lee@example.test', phone: '(609) 555-0142', status: recordStatuses.active } },
     { id: 'employee-002', fields: { fullName: 'Morgan Patel', agentNumber: 'AGNT1088', roleId: 'role-002', email: 'morgan.patel@example.test', phone: '(609) 555-0188', status: recordStatuses.active } },
@@ -193,6 +193,7 @@ export const mockMasterData: Readonly<Record<EntityKind, readonly MasterDataReco
         status: sequence % 17 === 0 ? recordStatuses.inactive : recordStatuses.active,
       },
     };
+
   }),
   locations: [
     { id: 'location-001', fields: { locationName: 'Cultivation facility', locationType: 'Facility', parentLocationId: '', status: recordStatuses.active } },
@@ -269,3 +270,16 @@ export const mockMasterData: Readonly<Record<EntityKind, readonly MasterDataReco
     ...historicalTransports,
   ],
 };
+
+const demoTimestamp = '2024-01-01T00:00:00.000Z';
+
+export const mockMasterData = entityKinds.reduce<Readonly<Record<EntityKind, readonly MasterDataRecord[]>>>(
+  (data, kind) => ({
+    ...data,
+    [kind]: mockRecords[kind].map((record) => ({
+      ...record,
+      fields: { ...record.fields, createdAt: demoTimestamp, updatedAt: demoTimestamp },
+    })),
+  }),
+  mockRecords,
+);
