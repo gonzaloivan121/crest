@@ -30,6 +30,7 @@ The application currently runs on persistent browser local storage seeded with l
 - Plant records reference strains and cultivation locations. Tag assignments select a Package or Plant first, then choose and link the corresponding record; referenced records cannot be deleted while assigned.
 - Employee sign-in guards the dashboard and workspaces. Active employees inherit Create, Read, Update, and Delete access from their assigned Role. Navigation and table actions reflect those grants, and Roles cannot receive Create, Update, or Delete access to a workspace without its Read grant.
 - Permission records define one CRUD action for one workspace. The local demo login accepts any active employee email (for example, `jordan.lee@example.test`) with `CrestDemo2026!`; this client-only flow is for development and must be replaced with server-side authentication and authorization before production.
+- First-time password activation and forgotten-password resets use single-use codes that expire after 15 minutes and allow up to five attempts. Without a mail service, codes are displayed in the local demo UI; demo credentials and codes are stored in this browser and are not a production security boundary.
 - Items reference category records, and category deletion is blocked while items still use that category.
 - Record deletion is blocked while other records reference it; the confirmation lists and links to those records.
 - Below 760px, navigation collapses into an accessible, left-sliding sidebar drawer.
