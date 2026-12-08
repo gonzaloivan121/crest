@@ -3,8 +3,8 @@
     <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-[#34443a] marker:hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#538367]">
       <span class="flex items-center gap-2">
         Filters
-        <span class="rounded-full bg-[#edf5ef] px-2 py-0.5 text-xs text-[#285d3b]" aria-live="polite">
-          {{ activeFilterCount() }} active
+        <span aria-live="polite">
+          <app-badge tone="info">{{ activeFilterCount() }} active</app-badge>
         </span>
       </span>
       <span class="text-xs font-medium text-[#68776e]">
@@ -76,9 +76,9 @@
           @for (column of columns(); track column.key) {
             <td class="whitespace-nowrap px-4 py-4 text-sm text-[#34443a]">
               @if (column.key === 'status') {
-                <span class="inline-flex rounded-full bg-[#edf5ef] px-2.5 py-1 text-xs font-semibold text-[#285d3b]">
+                <app-badge [tone]="statusTone(displayValue(record, column.key))">
                   {{ displayValue(record, column.key) }}
-                </span>
+                </app-badge>
               } @else if (isTimestampField(column.key)) {
                 <time [attr.datetime]="record.fields[column.key]">{{ displayValue(record, column.key) }}</time>
               } @else {
@@ -148,12 +148,11 @@
       <span>Rows per page</span>
       <select
         class="min-h-9 rounded-lg border border-[#d6dfd8] bg-white px-2 py-1 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
-        [value]="pageSize()"
         aria-label="Rows per page"
         (change)="onPageSizeChange($event)"
       >
         @for (option of pageSizeOptions; track option) {
-          <option [value]="option">{{ option === 'all' ? 'All' : option }}</option>
+          <option [value]="option" [selected]="option === pageSize()">{{ option === 'all' ? 'All' : option }}</option>
         }
       </select>
     </label>

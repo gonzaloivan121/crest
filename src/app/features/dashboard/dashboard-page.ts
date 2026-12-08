@@ -6,9 +6,10 @@ import { getDashboardMetrics } from '../../domain/dashboard-metrics';
 import { entityKinds, entityLabels } from '../../domain/master-data';
 import { MetricCard } from '../../shared/metric-card/metric-card';
 import { PageHeader } from '../../shared/page-header/page-header';
+import { Badge } from '../../shared/badge/badge';
 
 @Component({
-  imports: [MetricCard, PageHeader, RouterLink],
+  imports: [Badge, MetricCard, PageHeader, RouterLink],
   selector: 'app-dashboard-page',
   templateUrl: './dashboard-page.html',
 })

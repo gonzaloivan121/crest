@@ -25,9 +25,9 @@
           <h2 id="master-data-title" class="m-0 text-base font-semibold text-[#2a3c30]">Master data</h2>
           <p class="mt-1 text-xs text-[#7a877f]">Browse and maintain shared operational records.</p>
         </div>
-        <span class="rounded-full bg-[#f1f5f2] px-2.5 py-1 text-xs text-[#5b6b60]">
+        <app-badge>
           {{ entityCounts().length }} areas
-        </span>
+        </app-badge>
       </div>
       <div class="px-3 pb-3">
         @for (entity of entityCounts(); track entity.kind) {

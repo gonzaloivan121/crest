@@ -64,6 +64,76 @@ describe('App', () => {
     expect(compiled.querySelector('h1')?.textContent).toContain('Operations overview');
   });
 
+  it('keeps the rows-per-page selection in sync with displayed records', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/workspace/packages');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const select = compiled.querySelector<HTMLSelectElement>('select[aria-label="Rows per page"]');
+    if (!select) {
+      throw new Error('Rows per page control is missing.');
+    }
+
+    expect(select.value).toBe('10');
+    expect(compiled.querySelectorAll('tbody tr[id^="record-"]')).toHaveLength(10);
+
+    for (const size of [5, 20, 10]) {
+      select.value = String(size);
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      fixture.detectChanges();
+      expect(select.value).toBe(String(size));
+      expect(compiled.querySelectorAll('tbody tr[id^="record-"]')).toHaveLength(size);
+    }
+    select.value = 'all';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    expect(select.value).toBe('all');
+    expect(compiled.querySelectorAll('tbody tr[id^="record-"]')).toHaveLength(
+      TestBed.inject(MASTER_DATA_REPOSITORY).list('packages').length,
+    );
+  });
+
+  it('renders reusable badges with distinct tones for record statuses', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/workspace/packages');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const badge = (recordId: string) =>
+      compiled.querySelector<HTMLElement>(`#record-${recordId} app-badge span`);
+    expect(badge('package-001')?.textContent?.trim()).toBe('Active');
+    expect(badge('package-001')?.classList.contains('bg-[#dcfce7]')).toBe(true);
+    expect(badge('package-006')?.textContent?.trim()).toBe('On hold');
+    expect(badge('package-006')?.classList.contains('bg-[#fef3c7]')).toBe(true);
+    expect(badge('package-003')?.classList.contains('bg-[#f1f5f9]')).toBe(true);
+
+    const store = TestBed.inject(MASTER_DATA_REPOSITORY);
+    const first = store.list('packages')[0];
+    store.update('packages', first.id, { ...first.fields, status: 'Unrecognized' });
+    fixture.detectChanges();
+    expect(badge('package-001')?.textContent?.trim()).toBe('Unrecognized');
+    expect(badge('package-001')?.classList.contains('bg-[#f1f5f9]')).toBe(true);
+
+    await router.navigateByUrl('/workspace/employees');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const employee = store.list('employees')[1];
+    store.update('employees', employee.id, { ...employee.fields, status: 'Inactive' });
+    fixture.detectChanges();
+    expect(badge('employee-002')?.textContent?.trim()).toBe('Inactive');
+    expect(badge('employee-002')?.classList.contains('bg-[#fee2e2]')).toBe(true);
+    expect(compiled.querySelector('[aria-live="polite"] app-badge')?.textContent).toContain('0 active');
+  });
+
   it('updates the document title for each workspace and record route', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();

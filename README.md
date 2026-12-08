@@ -21,6 +21,7 @@ The application currently runs on persistent browser local storage seeded with l
 - `src/app/layout/` contains the app layout, topbar, and independently composed sidebar, links, separators, dropdown, brand, and footer.
 - `src/app/shared/` contains presentational page-header, metric, toolbar, editor, confirmation, and table components. Components use signal-based `input()` and `output()` APIs for their contracts.
 - Templates use Tailwind utility classes; component-specific stylesheets are not used.
+- Shared badges provide semantic color tones for statuses and informational counts; status text remains visible.
 - Master-data tables support global search, field-aware column filters (text match operators, searchable multi-selects for enumerated and linked values, and numeric ranges), sortable columns, and 5, 10, 20, 50, 100, 500, or all rows per page. Filtering and sorting apply to the complete entity dataset before pagination.
 - Every record has automatically maintained creation and last-update timestamps in tables and reference previews, stored in UTC and displayed in the browser's local time zone. Seed records use a fixed illustrative timestamp, not actual historical event dates.
 - Referenced table values link directly to the corresponding record in its master-data workspace.

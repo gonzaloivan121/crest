@@ -14,13 +14,18 @@ import {
   fieldDisplayValue,
   isColumnFilterActive,
   isTimestampField,
+  packageStatuses,
+  recordStatuses,
   splitReferenceIds,
+  tagStatuses,
+  transportStatuses,
 } from '../../domain/master-data';
+import { Badge, BadgeTone } from '../badge/badge';
 import { ColumnFilter } from '../column-filter/column-filter';
 import { ReferenceLink } from '../reference-link/reference-link';
 
 @Component({
-  imports: [ColumnFilter, ReferenceLink],
+  imports: [Badge, ColumnFilter, ReferenceLink],
   selector: 'app-workspace-table',
   templateUrl: './workspace-table.html',
 })
@@ -53,6 +58,26 @@ export class WorkspaceTable {
   readonly sortChange = output<string>();
   protected readonly pageSizeOptions = tablePageSizeOptions;
   protected readonly isTimestampField = isTimestampField;
+
+  protected statusTone(status: string): BadgeTone {
+    switch (status) {
+      case recordStatuses.active:
+      case tagStatuses.available:
+      case transportStatuses.completed:
+        return 'success';
+      case recordStatuses.inactive:
+      case transportStatuses.cancelled:
+        return 'error';
+      case packageStatuses.onHold:
+        return 'warning';
+      case tagStatuses.assigned:
+      case transportStatuses.scheduled:
+      case transportStatuses.inProgress:
+        return 'info';
+      default:
+        return 'neutral';
+    }
+  }
 
   protected displayValue(record: MasterDataRecord, key: string): string {
     const rawValue = fieldDisplayValue(record, key);
