@@ -1224,6 +1224,9 @@ describe('App', () => {
     expect(
       compiled.querySelector('#record-transport-001 a[href="/workspace/vehicles/vehicle-001"]')?.textContent?.trim(),
     ).toBe('Ford Transit 250 (NJ T82-KLM)');
+    expect(
+      compiled.querySelector('#record-transport-001 a[href="/workspace/addresses/address-001"]')?.textContent?.trim(),
+    ).toBe('Garden State Cultivation');
 
     const addButton = Array.from(compiled.querySelectorAll('button')).find(
       (button) => button.textContent?.includes('Add Transport'),
@@ -1235,6 +1238,31 @@ describe('App', () => {
       '#field-vehicleId option[value="vehicle-001"]',
     );
     expect(vehicleOption?.textContent?.trim()).toBe('Ford Transit 250 (NJ T82-KLM)');
+    const address = compiled.querySelector<HTMLSelectElement>('#field-addressId');
+    expect(address?.required).toBe(true);
+    expect(address?.querySelector('option[value="address-001"]')?.textContent?.trim())
+      .toBe('Garden State Cultivation');
+
+    const number = compiled.querySelector<HTMLInputElement>('#field-transportNumber');
+    const driver = compiled.querySelector<HTMLSelectElement>('#field-driverId');
+    const vehicle = compiled.querySelector<HTMLSelectElement>('#field-vehicleId');
+    if (!number || !driver || !vehicle || !address) throw new Error('Transport editor fields are missing.');
+    number.value = 'TR-ADDRESS-TEST';
+    number.dispatchEvent(new Event('input', { bubbles: true }));
+    for (const [select, value] of [[driver, 'driver-001'], [vehicle, 'vehicle-001'], [address, 'address-002']] as const) {
+      select.value = value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    fixture.detectChanges();
+    compiled.querySelector<HTMLButtonElement>('app-record-editor button[type="submit"]')?.click();
+    fixture.detectChanges();
+    const dialog = compiled.querySelector<HTMLDialogElement>('app-record-editor dialog');
+    if (!dialog) throw new Error('Transport editor is missing.');
+    dialog.dispatchEvent(new Event('animationend'));
+    fixture.detectChanges();
+    const created = TestBed.inject(MASTER_DATA_REPOSITORY).list('transports')
+      .find((record) => record.fields['transportNumber'] === 'TR-ADDRESS-TEST');
+    expect(created?.fields['addressId']).toBe('address-002');
   });
 
   it('links Items to categories and blocks deleting a referenced category', async () => {

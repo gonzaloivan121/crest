@@ -692,6 +692,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'transportNumber', label: 'Transport' },
       { key: 'driverId', label: 'Driver' },
       { key: 'vehicleId', label: 'Vehicle' },
+      { key: 'addressId', label: 'Address' },
       { key: 'status', label: 'Status' },
     ],
     fields: [
@@ -705,6 +706,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
         referenceOptionDisplay: 'labelWithLicensePlate',
         required: true,
       },
+      { key: 'addressId', label: 'Address', type: 'select', referenceKind: 'addresses', required: true },
       { key: 'status', label: 'Status', type: 'select', options: transportStatusOptions, required: true },
     ],
   },

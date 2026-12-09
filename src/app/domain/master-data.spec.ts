@@ -134,6 +134,24 @@ describe('mockMasterData', () => {
     );
   });
 
+  it('excludes assigned tag targets while preserving the edited tag’s own target', () => {
+    const available = getEntityReferenceData('tags', entityDefinitions.tags, mockMasterData);
+    expect(available.options['assignedId'].some((option) => option.value === 'package-001')).toBe(false);
+    expect(available.options['assignedId'].some((option) => option.value === 'plant-001')).toBe(false);
+    expect(available.labels['assignedId']['package-001']).toBe('PKG-2026-0042');
+
+    const editing = getEntityReferenceData('tags', entityDefinitions.tags, mockMasterData, 'tag-001');
+    expect(editing.options['assignedId'].some((option) => option.value === 'package-001')).toBe(true);
+    expect(editing.options['assignedId'].some((option) => option.value === 'plant-001')).toBe(false);
+  });
+
+  it('treats a transport address as a reference', () => {
+    const refs = getEntityReferenceData('transports', entityDefinitions.transports, mockMasterData);
+    expect(refs.labels['addressId']['address-001']).toBe('Garden State Cultivation');
+    expect(findRecordReferences('addresses', 'address-001', mockMasterData))
+      .toContainEqual(expect.objectContaining({ entityKind: 'transports', recordId: 'transport-001' }));
+  });
+
   it('keeps every declared record reference pointed at an existing record', () => {
     for (const kind of entityKinds) {
       for (const field of entityDefinitions[kind].fields) {
@@ -871,10 +889,12 @@ describe('normalizeFormValues', () => {
       transportNumber: 'TR-NEW',
       driverId: 'driver-002',
       vehicleId: 'vehicle-001',
+      addressId: 'address-001',
       status: 'Scheduled',
     })).toMatchObject({
       driverId: 'driver-002',
       vehicleId: 'vehicle-001',
+      addressId: 'address-001',
     });
   });
 });

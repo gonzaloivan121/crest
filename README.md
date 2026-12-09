@@ -46,7 +46,7 @@ The overview screenshot contains an outdated in-app storage notice. The default 
 | Transportation | Drivers, vehicles, and transports |
 | Addresses | Facility and business addresses |
 
-Drivers and vehicles are maintained separately and referenced independently by transports. Plants reference strains and cultivation locations. Tags use identifiers such as `tag-001` and can be assigned to a selected plant or package. Items reference categories.
+Drivers and vehicles are maintained separately and referenced independently by transports, which also reference an address. Plants reference strains and cultivation locations. Tags receive sequential 24-digit demo identifiers and can be assigned to a selected plant or package; each plant or package can have at most one tag. These identifiers are illustrative and are not read from physical RFID tags. Items reference categories.
 
 ### Working with records
 
@@ -86,6 +86,10 @@ First-time activation and password reset use single-use codes that expire after 
 The default repository uses browser local storage seeded with demo records, including multi-year package and transport history. Records persist in that browser until storage is cleared; they do not sync across browsers or devices.
 
 Existing storage created before timestamp fields were added is incompatible. Clear the `crest.master-data` local-storage entry to reload demo data; no migration is performed.
+
+Existing demo tag identifiers in the `tag-001` format are converted to sequential 24-digit identifiers when stored data is loaded. Internal record IDs and assignments remain unchanged.
+
+Transports saved before the address field was added remain without an address until edited. Choose an address when saving a new or edited transport.
 
 ## Architecture
 

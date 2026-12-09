@@ -75,6 +75,7 @@ const historicalTransports: readonly MasterDataRecord[] = Array.from(
         transportNumber: `TR-${year}-${String(1000 + sequence).padStart(4, '0')}`,
         driverId: `driver-${String(((sequence - 1) % 10) + 1).padStart(3, '0')}`,
         vehicleId: `vehicle-${String(((sequence - 1) % 8) + 1).padStart(3, '0')}`,
+        addressId: `address-${String(((sequence - 1) % 8) + 1).padStart(3, '0')}`,
         status,
       },
     };
@@ -264,9 +265,9 @@ const mockRecords: Readonly<Record<EntityKind, readonly MasterDataRecord[]>> = {
     ...historicalPackages,
   ],
   transports: [
-    { id: 'transport-001', fields: { transportNumber: 'TR-2026-001', driverId: 'driver-001', vehicleId: 'vehicle-001', status: transportStatuses.scheduled } },
-    { id: 'transport-002', fields: { transportNumber: 'TR-2026-002', driverId: 'driver-002', vehicleId: 'vehicle-001', status: transportStatuses.scheduled } },
-    { id: 'transport-003', fields: { transportNumber: 'TR-2026-003', driverId: 'driver-001', vehicleId: 'vehicle-002', status: transportStatuses.scheduled } },
+    { id: 'transport-001', fields: { transportNumber: 'TR-2026-001', driverId: 'driver-001', vehicleId: 'vehicle-001', addressId: 'address-001', status: transportStatuses.scheduled } },
+    { id: 'transport-002', fields: { transportNumber: 'TR-2026-002', driverId: 'driver-002', vehicleId: 'vehicle-001', addressId: 'address-002', status: transportStatuses.scheduled } },
+    { id: 'transport-003', fields: { transportNumber: 'TR-2026-003', driverId: 'driver-001', vehicleId: 'vehicle-002', addressId: 'address-003', status: transportStatuses.scheduled } },
     ...historicalTransports,
   ],
 };
