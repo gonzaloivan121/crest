@@ -1,6 +1,91 @@
-<section class="grid gap-5" aria-labelledby="page-title">
+<section class="grid gap-6" aria-labelledby="page-title">
   <app-page-header eyebrow="WORKSPACE / PREFERENCES" title="Help"
-    description="Find answers and guidance for using the CREST workspace effectively." />
+    description="A guide to navigating CREST, working with records, and managing your preferences." />
 
-  
+  <div class="rounded-xl border border-[#c8dfce] bg-[#f1f7f2] p-5 text-sm leading-6 text-[#294b35]">
+    <h2 class="m-0 text-base font-semibold">About this workspace</h2>
+    <p class="mb-0 mt-2">CREST currently runs as a local demo using browser storage and sample data. It is not connected to the New Jersey Cannabis Regulatory Commission, does not submit regulatory events, and is not production-ready. Verify current requirements independently before operational use.</p>
+  </div>
+
+  <div class="grid items-start gap-5 xl:grid-cols-2">
+    <section class="rounded-xl border border-[#e5eae6] bg-white p-5" aria-labelledby="getting-started-title">
+      <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">01 / GET STARTED</p>
+      <h2 id="getting-started-title" class="mb-3 mt-2 text-lg font-semibold text-[#24372b]">Sign in and navigate</h2>
+      <div class="grid gap-3 text-sm leading-6 text-[#425348]">
+        <p class="m-0">Sign in with an active employee email and password. For local demo access, the sign-in screen provides a sample account and password. First-time activation and password reset are also available there.</p>
+        <p class="m-0">For activation, select the first-time log-in key option; for a forgotten password, select <strong>Forgot password?</strong> Enter your employee email and use the code shown on screen. Codes are single-use, expire after 15 minutes, and allow up to five attempts. Set a password of at least 12 characters with a letter and a number. No email is sent in this demo.</p>
+        <p class="m-0">Use the sidebar to open Overview, grouped master-data workspaces, Addresses, Settings, or Help and Support. Expand a group to see its workspaces. On a small screen, use the navigation menu button; on desktop, the sidebar can be collapsed.</p>
+        <p class="m-0">Your employee role controls the workspaces and actions available to you. Sign out from the user area at the bottom of the sidebar.</p>
+      </div>
+    </section>
+
+    <section class="rounded-xl border border-[#e5eae6] bg-white p-5" aria-labelledby="overview-title">
+      <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">02 / OVERVIEW</p>
+      <h2 id="overview-title" class="mb-3 mt-2 text-lg font-semibold text-[#24372b]">Read the dashboard</h2>
+      <div class="grid gap-3 text-sm leading-6 text-[#425348]">
+        <p class="m-0">Overview summarizes records you have permission to read. Its metrics include active packages, active packages with a quantity of 20 or less, available tags, and employees.</p>
+        <p class="m-0">The Master data list shows counts and links to accessible workspaces. Counts and metrics reflect the current local records, not live regulatory reporting.</p>
+      </div>
+    </section>
+
+    <section class="rounded-xl border border-[#e5eae6] bg-white p-5" aria-labelledby="workspaces-title">
+      <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">03 / MASTER DATA</p>
+      <h2 id="workspaces-title" class="mb-3 mt-2 text-lg font-semibold text-[#24372b]">Explore the workspaces</h2>
+      <ul class="list-disc m-0 grid gap-3 pl-5 text-sm leading-6 text-[#425348]">
+        <li><strong class="text-[#24372b]">People &amp; Access:</strong> Employees have roles; roles group permissions, each granting a Create, Read, Update, or Delete action for a workspace.</li>
+        <li><strong class="text-[#24372b]">Product Catalog:</strong> Categories organize items, including their SKU and unit of measure.</li>
+        <li><strong class="text-[#24372b]">Cultivation:</strong> Strains describe species and lineage; plants reference strains and locations. Locations can have a parent location.</li>
+        <li><strong class="text-[#24372b]">Inventory:</strong> Packages record an item, strain, quantity, and location. Tags track identifiers and can reference a plant or package.</li>
+        <li><strong class="text-[#24372b]">Transportation:</strong> Maintain drivers and vehicles separately; transports reference them independently along with their other trip details.</li>
+        <li><strong class="text-[#24372b]">Addresses:</strong> Maintain facility and business address records used across operations.</li>
+      </ul>
+    </section>
+
+    <section class="rounded-xl border border-[#e5eae6] bg-white p-5" aria-labelledby="records-title">
+      <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">04 / RECORDS</p>
+      <h2 id="records-title" class="mb-3 mt-2 text-lg font-semibold text-[#24372b]">Add, edit, and delete</h2>
+      <ol class="list-decimal [&_li]:marker:font-bold m-0 grid gap-3 pl-5 text-sm leading-6 text-[#425348]">
+        <li>Open an accessible workspace and select <strong>Add</strong> to create a record, or <strong>Edit</strong> on an existing row. These actions appear only when your role permits them.</li>
+        <li>Complete required fields and choose related records where needed, then select <strong>Save record</strong>. Forms validate required fields, email addresses, and non-negative quantities. Hybrid strain percentages must total 100%.</li>
+        <li>Select <strong>Delete</strong> and review the confirmation. Deletion is blocked while other records reference the target; follow the listed references and update them first.</li>
+      </ol>
+      <p class="mb-0 mt-3 text-sm leading-6 text-[#425348]">For a tag assignment, select Plant or Package before choosing its record. Create related records first if they are needed by a form.</p>
+    </section>
+
+    <section class="rounded-xl border border-[#e5eae6] bg-white p-5" aria-labelledby="tables-title">
+      <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">05 / TABLES</p>
+      <h2 id="tables-title" class="mb-3 mt-2 text-lg font-semibold text-[#24372b]">Find and inspect records</h2>
+      <ul class="list-disc m-0 grid gap-3 pl-5 text-sm leading-6 text-[#425348]">
+        <li>Use the search box to search the workspace. Open <strong>Filters</strong> for field-specific text, selection, and numeric range filters; clear individual filters or all filters to broaden results.</li>
+        <li>Select a column heading to sort ascending, descending, then clear the sort. Search, filters, and sort apply before pagination.</li>
+        <li>Choose rows per page and use Previous and Next to browse results. Wide tables can be scrolled horizontally.</li>
+        <li>Hover over or focus a linked value to see a preview; select it to open the related record. Available previews and links depend on your Read permissions.</li>
+        <li>Created and updated timestamps are maintained automatically. They are stored in UTC and displayed using your date and time settings; sample timestamps are illustrative.</li>
+      </ul>
+    </section>
+
+    <section class="rounded-xl border border-[#e5eae6] bg-white p-5" aria-labelledby="settings-title">
+      <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">06 / PREFERENCES</p>
+      <h2 id="settings-title" class="mb-3 mt-2 text-lg font-semibold text-[#24372b]">Make the workspace yours</h2>
+      <div class="grid gap-3 text-sm leading-6 text-[#425348]">
+        <p class="m-0">In Settings, choose the default page size, date format and time zone, sidebar width, default filter state, row density, and reduced motion.</p>
+        <p class="m-0">Under Table columns, choose a workspace, show or hide columns, and use Up and Down to reorder them. At least one column must remain visible.</p>
+        <p class="m-0">Changes save automatically for your employee in this browser. <strong>Reset all settings</strong> restores defaults without deleting master data.</p>
+        <a routerLink="/settings" class="w-fit font-semibold text-[#225c39] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]">Open Settings <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+  </div>
+
+  <section class="overflow-hidden rounded-xl border border-[#e5eae6] bg-white" aria-labelledby="faq-title">
+    <div class="border-b border-[#e5eae6] p-5">
+      <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">HELP &amp; SUPPORT</p>
+      <h2 id="faq-title" class="mb-1 mt-2 text-lg font-semibold text-[#24372b]">Frequently asked questions</h2>
+      <p class="m-0 text-sm leading-6 text-[#425348]">Select a question to reveal its answer.</p>
+    </div>
+    @for (item of questions; track item.question) {
+      <app-accordion [title]="item.question">
+        <p class="m-0">{{ item.answer }}</p>
+      </app-accordion>
+    }
+  </section>
 </section>
