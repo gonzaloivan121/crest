@@ -140,14 +140,81 @@ function formatFieldValue(key: string, value: EntityValue, dateZone: DateZone = 
   return timestampFormatters[dateZone][dateFormat].format(date) + (dateZone === 'utc' ? ' UTC' : '');
 }
 
+export type FilterOperator = keyof typeof filterOperators;
+
+export const filterJoins = { and: 'AND', or: 'OR' } as const;
+export type FilterJoin = keyof typeof filterJoins;
+
+export function isFilterOperator(value: string): value is FilterOperator {
+  return Object.hasOwn(filterOperators, value);
+}
+
+export function isFilterJoin(value: string): value is FilterJoin {
+  return Object.hasOwn(filterJoins, value);
+}
+
+export interface TextFilterCondition {
+  readonly operator: FilterOperator;
+  readonly value: string;
+  /** How this condition combines with the previous one; ignored for the first condition. */
+  readonly join: FilterJoin;
+}
+
 export type EntityColumnFilter =
-  | {
-      readonly type: 'text';
-      readonly operator: 'contains' | 'equals' | 'startsWith' | 'endsWith';
-      readonly value: string;
-    }
+  | { readonly type: 'text'; readonly conditions: readonly TextFilterCondition[] }
   | { readonly type: 'multiSelect'; readonly values: readonly string[] }
-  | { readonly type: 'numberRange'; readonly min: number | null; readonly max: number | null };
+  | { readonly type: 'numberRange'; readonly min: number | null; readonly max: number | null }
+  | {
+      readonly type: 'dateRange';
+      /** Inclusive calendar dates (YYYY-MM-DD) in the displayed time zone. */
+      readonly from: string | null;
+      readonly to: string | null;
+    };
+
+export function textFilter(
+  operator: FilterOperator,
+  value: string,
+): Extract<EntityColumnFilter, { type: 'text' }> {
+  return { type: 'text', conditions: [{ operator, value, join: 'and' }] };
+}
+
+/** Date-valued fields that get a date range filter. Add future date fields here. */
+export const dateFilterFieldKeys: readonly string[] = timestampColumns.map((column) => column.key);
+
+export function isDateFilterField(key: string): boolean {
+  return dateFilterFieldKeys.includes(key);
+}
+
+function calendarDate(value: string, zone: DateZone): string | null {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) {
+    return null;
+  }
+  if (zone === 'utc') {
+    return date.toISOString().slice(0, 10);
+  }
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function matchesTextCondition(value: string, condition: TextFilterCondition): boolean {
+  const query = condition.value.trim().toLocaleLowerCase();
+  switch (condition.operator) {
+    case 'equals':
+      return value === query;
+    case 'startsWith':
+      return value.startsWith(query);
+    case 'endsWith':
+      return value.endsWith(query);
+    case 'contains':
+      return value.includes(query);
+  }
+}
+
+export function isDateRangeInvalid(filter: { readonly from: string | null; readonly to: string | null }): boolean {
+  return filter.from !== null && filter.to !== null && filter.from > filter.to;
+}
 
 export type EntityColumnFilters = Readonly<Record<string, EntityColumnFilter>>;
 
@@ -159,7 +226,8 @@ export type EntityColumnFilterDefinition =
       readonly type: 'multiSelect';
       readonly options: readonly EntityReferenceOption[];
     }
-  | { readonly key: string; readonly label: string; readonly type: 'numberRange' };
+  | { readonly key: string; readonly label: string; readonly type: 'numberRange' }
+  | { readonly key: string; readonly label: string; readonly type: 'dateRange' };
 
 export interface EntitySortState {
   readonly key: string;
@@ -251,6 +319,13 @@ export const unitOfMeasures = {
   quarts: 'Quarts',
 } as const;
 export const unitOfMeasureOptions = Object.values(unitOfMeasures);
+export const filterOperators = {
+  contains: 'Contains',
+  equals: 'Equals',
+  startsWith: 'Starts with',
+  endsWith: 'Ends with',
+} as const;
+export const filterOperatorOptions = Object.values(filterOperators);
 
 export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> = {
   employees: {
@@ -1040,18 +1115,27 @@ export function filterRecordsByColumns(
         );
       }
 
-      const value = displayRecordField(record, key, labels, dateZone, dateFormat).trim().toLocaleLowerCase();
-      const query = filter.value.trim().toLocaleLowerCase();
-      switch (filter.operator) {
-        case 'equals':
-          return value === query;
-        case 'startsWith':
-          return value.startsWith(query);
-        case 'endsWith':
-          return value.endsWith(query);
-        default:
-          return value.includes(query);
+      if (filter.type === 'dateRange') {
+        const date = typeof rawValue === 'string' ? calendarDate(rawValue, dateZone) : null;
+        return (
+          date !== null &&
+          !isDateRangeInvalid(filter) &&
+          (filter.from === null || date >= filter.from) &&
+          (filter.to === null || date <= filter.to)
+        );
       }
+
+      const value = displayRecordField(record, key, labels, dateZone, dateFormat).trim().toLocaleLowerCase();
+      return filter.conditions
+        .filter((condition) => condition.value.trim().length > 0)
+        .reduce<boolean | null>(
+          (result, condition) => {
+            const matches = matchesTextCondition(value, condition);
+            if (result === null) return matches;
+            return condition.join === 'or' ? result || matches : result && matches;
+          },
+          null,
+        ) ?? true;
     }),
   );
 }
@@ -1061,6 +1145,10 @@ export function getEntityColumnFilterDefinitions(
   referenceData: EntityReferenceData,
 ): readonly EntityColumnFilterDefinition[] {
   return definition.columns.map((column) => {
+    if (isDateFilterField(column.key)) {
+      return { key: column.key, label: column.label, type: 'dateRange' };
+    }
+
     const field = definition.fields.find((candidate) => candidate.key === column.key);
     if (field?.type === 'number') {
       return { key: column.key, label: column.label, type: 'numberRange' };
@@ -1098,11 +1186,13 @@ export function getEntityColumnFilterDefinitions(
 export function isColumnFilterActive(filter: EntityColumnFilter): boolean {
   switch (filter.type) {
     case 'text':
-      return filter.value.trim().length > 0;
+      return filter.conditions.some((condition) => condition.value.trim().length > 0);
     case 'multiSelect':
       return filter.values.length > 0;
     case 'numberRange':
       return filter.min !== null || filter.max !== null;
+    case 'dateRange':
+      return filter.from !== null || filter.to !== null;
   }
 }
 

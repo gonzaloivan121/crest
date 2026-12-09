@@ -720,6 +720,46 @@ describe('App', () => {
     expect(driverRow?.getAttribute('aria-current')).toBe('true');
   });
 
+  it('combines text filter conditions and filters by date range', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/workspace/packages');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    compiled.querySelector<HTMLDetailsElement>('details summary')?.click();
+    const set = (selector: string, value: string): void => {
+      const control = compiled.querySelector<HTMLInputElement>(selector);
+      if (!control) throw new Error(`Missing ${selector}`);
+      control.value = value;
+      control.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+    };
+    const operatorLabels = Array.from(
+      compiled.querySelectorAll('#filter-operator-packageLabel option'),
+    ).map((option) => option.textContent?.trim());
+    expect(operatorLabels).toEqual(['Contains', 'Equals', 'Starts with', 'Ends with']);
+
+    set('#filter-value-packageLabel', '0060');
+    compiled.querySelector<HTMLButtonElement>('button[aria-label="Add OR condition to Package label"]')?.click();
+    fixture.detectChanges();
+    set('#filter-value-packageLabel-1', '0061');
+    expect(Array.from(compiled.querySelectorAll('tbody tr[id^="record-"]')).map((row) => row.id))
+      .toEqual(['record-package-019', 'record-package-020']);
+
+    compiled.querySelector<HTMLButtonElement>('button[aria-label="Remove Package label condition 2"]')?.click();
+    fixture.detectChanges();
+    expect(compiled.querySelectorAll('tbody tr[id^="record-"]')).toHaveLength(1);
+
+    set('input[aria-label="Created at from"]', '2999-01-01');
+    expect(compiled.querySelectorAll('tbody tr[id^="record-"]')).toHaveLength(0);
+    set('input[aria-label="Created at from"]', '');
+    expect(compiled.querySelectorAll('tbody tr[id^="record-"]')).toHaveLength(1);
+  });
+
   it('filters and sorts records through the table controls', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();

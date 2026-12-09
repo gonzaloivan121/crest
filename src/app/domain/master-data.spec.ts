@@ -1,7 +1,13 @@
 import { getDashboardMetrics } from './dashboard-metrics';
 import {
   entityKinds,
+  EntityColumnFilter,
   entityDefinitions,
+  filterOperators,
+  isColumnFilterActive,
+  isFilterOperator,
+  TextFilterCondition,
+  textFilter,
   getEntityColumnFilterDefinitions,
   getEntityRecordLabel,
   getEntityRecordPreview,
@@ -76,7 +82,7 @@ describe('mockMasterData', () => {
     expect(sortRecords(records, { key: 'createdAt', direction: 'asc' }).map((record) => record.id))
       .toEqual(['earlier', 'later']);
     expect(filterRecordsByColumns(records, {
-      createdAt: { type: 'text', operator: 'equals', value: formatted },
+      createdAt: textFilter('equals', formatted),
     }).map((record) => record.id)).toEqual(['later']);
     expect(filterRecords(records, formatted).map((record) => record.id)).toEqual(['later']);
   });
@@ -111,7 +117,7 @@ describe('mockMasterData', () => {
     });
     expect(filterRecords([category], formatted, 'utc', 'short')).toHaveLength(1);
     expect(filterRecordsByColumns([category], {
-      createdAt: { type: 'text', operator: 'equals', value: formatted },
+      createdAt: textFilter('equals', formatted),
     }, {}, 'utc', 'short')).toHaveLength(1);
   });
 
@@ -451,15 +457,74 @@ describe('record table filtering and sorting', () => {
 
     expect(
       filterRecordsByColumns(records, {
-        label: { type: 'text', operator: 'startsWith', value: ' garden ' },
+        label: textFilter('startsWith', ' garden '),
         quantity: { type: 'numberRange', min: 10, max: 20 },
       }).map((record) => record.id),
     ).toEqual(['one', 'two']);
     expect(
       filterRecordsByColumns(records, {
-        label: { type: 'text', operator: 'equals', value: 'Garden Haze' },
+        label: textFilter('equals', 'Garden Haze'),
       }).map((record) => record.id),
     ).toEqual(['one']);
+  });
+
+  it('combines text conditions with AND and OR from top to bottom, ignoring blank ones', () => {
+    const records: readonly MasterDataRecord[] = [
+      { id: 'one', fields: { label: 'Garden Haze' } },
+      { id: 'two', fields: { label: 'Garden Kush' } },
+      { id: 'three', fields: { label: 'River Haze' } },
+    ];
+    const ids = (conditions: readonly TextFilterCondition[]) =>
+      filterRecordsByColumns(records, { label: { type: 'text', conditions } }).map((record) => record.id);
+
+    expect(ids([
+      { operator: 'startsWith', value: 'garden', join: 'and' },
+      { operator: 'contains', value: 'haze', join: 'and' },
+    ])).toEqual(['one']);
+    expect(ids([
+      { operator: 'startsWith', value: 'garden', join: 'and' },
+      { operator: 'endsWith', value: 'haze', join: 'or' },
+    ])).toEqual(['one', 'two', 'three']);
+    expect(ids([
+      { operator: 'contains', value: 'haze', join: 'and' },
+      { operator: 'contains', value: '', join: 'or' },
+      { operator: 'contains', value: 'river', join: 'and' },
+    ])).toEqual(['three']);
+  });
+
+  it('exposes filter operators as a single source of truth', () => {
+    expect(filterOperators).toEqual({
+      contains: 'Contains',
+      equals: 'Equals',
+      startsWith: 'Starts with',
+      endsWith: 'Ends with',
+    });
+    expect(isFilterOperator('equals')).toBe(true);
+    expect(isFilterOperator('toString')).toBe(false);
+  });
+
+  it('filters timestamp columns by inclusive date range in the displayed zone', () => {
+    const references = getEntityReferenceData('categories', entityDefinitions.categories, mockMasterData);
+    const definitions = getEntityColumnFilterDefinitions(
+      { ...entityDefinitions.categories, columns: getWorkspaceColumns(entityDefinitions.categories) },
+      references,
+    );
+    expect(definitions.filter((definition) => definition.type === 'dateRange').map((definition) => definition.key))
+      .toEqual(['createdAt', 'updatedAt']);
+
+    const records: readonly MasterDataRecord[] = [
+      { id: 'a', fields: { createdAt: '2025-01-01T23:30:00.000Z' } },
+      { id: 'b', fields: { createdAt: '2025-01-02T00:30:00.000Z' } },
+      { id: 'c', fields: { createdAt: '2025-01-04T12:00:00.000Z' } },
+    ];
+    const ids = (filter: EntityColumnFilter) =>
+      filterRecordsByColumns(records, { createdAt: filter }, {}, 'utc').map((record) => record.id);
+
+    expect(ids({ type: 'dateRange', from: '2025-01-02', to: '2025-01-04' })).toEqual(['b', 'c']);
+    expect(ids({ type: 'dateRange', from: null, to: '2025-01-01' })).toEqual(['a']);
+    expect(ids({ type: 'dateRange', from: '2025-01-03', to: null })).toEqual(['c']);
+    expect(ids({ type: 'dateRange', from: '2025-01-05', to: '2025-01-01' })).toEqual([]);
+    expect(isColumnFilterActive({ type: 'dateRange', from: null, to: null })).toBe(false);
   });
 
   it('sorts numeric values numerically and places empty values last', () => {
