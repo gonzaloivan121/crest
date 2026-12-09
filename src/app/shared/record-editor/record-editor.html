@@ -4,7 +4,7 @@
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       @for (field of definition().fields; track field.key) {
         @if (isFieldVisible(field)) {
-          <div class="grid gap-1.5">
+          <div class="grid min-w-0 gap-1.5">
           <label class="text-xs font-semibold text-[#405147]" [for]="'field-' + field.key">
             {{ fieldLabel(field) }} @if (isRequired(field)) { <span class="text-[#b24640]" aria-hidden="true">*</span> }
           </label>
@@ -21,7 +21,7 @@
             }
           } @else if (field.type === 'select') {
             <select
-              class="min-h-10 rounded-lg border border-[#d6dfd8] bg-white px-3 py-2 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+              class="min-h-10 w-full min-w-0 rounded-lg border border-[#d6dfd8] bg-white px-3 py-2 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
               [id]="'field-' + field.key"
               [formControlName]="field.key"
               [required]="isRequired(field)"
@@ -49,10 +49,12 @@
             }
           } @else {
             <input
-              class="min-h-10 rounded-lg border border-[#d6dfd8] bg-white px-3 py-2 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+              class="min-h-10 w-full min-w-0 rounded-lg border border-[#d6dfd8] bg-white px-3 py-2 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
               [id]="'field-' + field.key"
               [type]="field.type"
               [formControlName]="field.key"
+              [readOnly]="field.generated ?? false"
+              [placeholder]="field.generated && !record() ? 'Assigned automatically when saved' : field.placeholder ?? ''"
               [required]="isRequired(field)"
               [attr.pattern]="field.pattern ?? null"
               [min]="field.type === 'number' ? 0 : null"
@@ -61,6 +63,9 @@
               [attr.aria-invalid]="isInvalid(field) || (field.visibleWhen && formValidationError()) ? 'true' : null"
               [attr.aria-describedby]="isInvalid(field) ? 'error-' + field.key : (field.visibleWhen && formValidationError() ? 'form-validation-error' : null)"
             />
+            @if (field.generated && !record()) {
+              <span class="text-xs text-[#68776e]">A demo tag number is generated when the record is saved.</span>
+            }
           }
           @if (isInvalid(field)) {
             <span class="text-xs text-[#a23832]" [id]="'error-' + field.key">

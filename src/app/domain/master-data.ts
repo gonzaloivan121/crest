@@ -27,13 +27,16 @@ export interface MasterDataRecord {
   readonly fields: Readonly<Record<string, EntityValue>>;
 }
 
-export type MasterDataSeed = Readonly<Record<EntityKind, readonly MasterDataRecord[]>>;
+export type MasterDataSeed = Readonly<Record<EntityKind, readonly MasterDataRecord[]>> & {
+  readonly lastDemoTagNumber?: string;
+};
 
 export interface EntityField {
   readonly key: string;
   readonly label: string;
   readonly type: 'text' | 'email' | 'tel' | 'number' | 'select' | 'multiSelect';
   readonly required?: boolean;
+  readonly generated?: boolean;
   readonly pattern?: string;
   readonly patternError?: string;
   readonly options?: readonly string[];
@@ -622,10 +625,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
         key: 'tagId',
         label: 'Tag ID',
         type: 'text',
-        required: true,
-        pattern: '^tag-[0-9]{3,}$',
-        patternError: 'Use the format tag-001.',
-        placeholder: 'tag-040',
+        generated: true,
       },
       {
         key: 'assignedEntity',
@@ -640,6 +640,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
         label: 'Record ID',
         type: 'select',
         referenceKindField: 'assignedEntity',
+        uniqueReference: true,
         referenceKindByValue: {
           [tagAssignmentKinds.package]: 'packages',
           [tagAssignmentKinds.plant]: 'plants',
@@ -649,6 +650,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       },
       { key: 'status', label: 'Status', type: 'select', options: tagStatusOptions, required: true },
     ],
+    validate: validateTagAssignment,
   },
   packages: {
     label: 'Packages',
@@ -740,8 +742,16 @@ export function getEntityReferenceData(
       ? new Set(
           data[kind]
             .filter((record) => record.id !== currentRecordId)
-            .map((record) => record.fields[field.key])
-            .filter((value): value is string => typeof value === 'string'),
+            .flatMap((record) => {
+              const value = record.fields[field.key];
+              const referenceKind = field.referenceKind ??
+                (field.referenceKindField
+                  ? field.referenceKindByValue?.[String(record.fields[field.referenceKindField])]
+                  : undefined);
+              return typeof value === 'string' && value && referenceKind
+                ? [`${referenceKind}:${value}`]
+                : [];
+            }),
         )
       : null;
     const choices = referenceKinds.flatMap((referenceKind) =>
@@ -761,7 +771,14 @@ export function getEntityReferenceData(
       .filter(
         (choice) =>
           !(choice.kind === kind && choice.value === currentRecordId) &&
-          !assignedReferenceIds?.has(choice.value),
+          (!assignedReferenceIds?.has(`${choice.kind}:${choice.value}`) ||
+            (currentRecordId !== undefined &&
+              data[kind].some((record) =>
+                record.id === currentRecordId &&
+                record.fields[field.key] === choice.value &&
+                (!field.referenceKindField ||
+                  field.referenceKindByValue?.[String(record.fields[field.referenceKindField])] === choice.kind),
+              ))),
       )
       .map((choice) => ({
         value: choice.value,
@@ -953,6 +970,24 @@ export function getEntityRecordLabel(
     })
     .filter(Boolean)
     .join(' ');
+}
+
+export function validateTagAssignment(
+  fields: Readonly<Record<string, EntityValue>>,
+  data?: MasterDataSeed,
+  currentRecordId?: string,
+): string | null {
+  const assignedEntity = fields['assignedEntity'];
+  const assignedId = fields['assignedId'];
+  if (!data || !assignedEntity || !assignedId) return null;
+
+  return data.tags.some((tag) =>
+    tag.id !== currentRecordId &&
+    tag.fields['assignedEntity'] === assignedEntity &&
+    tag.fields['assignedId'] === assignedId,
+  )
+    ? 'This record is already assigned to another tag.'
+    : null;
 }
 
 export function validateRolePermissionAssignments(

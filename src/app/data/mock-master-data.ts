@@ -12,6 +12,7 @@ import {
   tagStatuses,
   transportStatuses,
 } from '../domain/master-data';
+import { seededDemoTagNumber } from './demo-tag-number';
 
 const permissionRecords: readonly MasterDataRecord[] = entityKinds.flatMap(
   (entityKind, entityIndex) =>
@@ -213,23 +214,22 @@ const mockRecords: Readonly<Record<EntityKind, readonly MasterDataRecord[]>> = {
     { id: 'location-015', fields: { locationName: 'Retired Storage Bay', locationType: 'Storage', parentLocationId: 'location-004', status: recordStatuses.inactive } },
   ],
   tags: [
-    { id: 'tag-001', fields: { tagId: 'tag-001', assignedEntity: tagAssignmentKinds.package, assignedId: 'package-001', status: tagStatuses.assigned } },
-    { id: 'tag-002', fields: { tagId: 'tag-002', assignedEntity: tagAssignmentKinds.plant, assignedId: 'plant-001', status: tagStatuses.assigned } },
-    { id: 'tag-003', fields: { tagId: 'tag-003', assignedEntity: '', assignedId: '', status: tagStatuses.available } },
+    { id: 'tag-001', fields: { tagId: seededDemoTagNumber(1), assignedEntity: tagAssignmentKinds.package, assignedId: 'package-001', status: tagStatuses.assigned } },
+    { id: 'tag-002', fields: { tagId: seededDemoTagNumber(2), assignedEntity: tagAssignmentKinds.plant, assignedId: 'plant-001', status: tagStatuses.assigned } },
+    { id: 'tag-003', fields: { tagId: seededDemoTagNumber(3), assignedEntity: '', assignedId: '', status: tagStatuses.available } },
     ...Array.from({ length: 36 }, (_, index) => {
       const sequence = index + 4;
       const isAssigned = sequence % 4 !== 0;
       const isPackage = sequence % 3 !== 0;
-      const packageNumber = 42 + (sequence % 23);
 
       return {
         id: `tag-${String(sequence).padStart(3, '0')}`,
         fields: {
-          tagId: `tag-${String(sequence).padStart(3, '0')}`,
+          tagId: seededDemoTagNumber(sequence),
           assignedEntity: isAssigned ? (isPackage ? tagAssignmentKinds.package : tagAssignmentKinds.plant) : '',
           assignedId: isAssigned
             ? isPackage
-              ? `package-${String(packageNumber - 41).padStart(3, '0')}`
+              ? `package-${String(sequence + 1).padStart(3, '0')}`
               : `plant-${String(sequence + 1).padStart(3, '0')}`
             : '',
           status: isAssigned ? tagStatuses.assigned : tagStatuses.available,

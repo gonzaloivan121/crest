@@ -15,6 +15,31 @@ describe('LocalStorageMasterDataStore', () => {
     TestBed.resetTestingModule();
   });
 
+  it('converts legacy tag numbers without changing record IDs or assignments', () => {
+    const initial = createStore().snapshot();
+    const legacy = {
+      ...initial,
+      tags: initial.tags.map((tag) => ({ ...tag, fields: { ...tag.fields, tagId: tag.id } })),
+    };
+    localStorage.setItem(MASTER_DATA_STORAGE_KEY, JSON.stringify(legacy));
+    TestBed.resetTestingModule();
+    const restored = createStore();
+    expect(restored.list('tags').map((tag) => tag.id)).toEqual(initial.tags.map((tag) => tag.id));
+    expect(restored.list('tags').map((tag) => tag.fields['tagId']))
+      .toEqual(initial.tags.map((tag) => tag.fields['tagId']));
+    expect(restored.list('tags')[0].fields['assignedId']).toBe(initial.tags[0].fields['assignedId']);
+    expect(JSON.parse(localStorage.getItem(MASTER_DATA_STORAGE_KEY) ?? 'null')).toEqual(restored.snapshot());
+  });
+
+  it('keeps the last issued tag number across deletion and reload', () => {
+    const store = createStore();
+    const tag = store.create('tags', { status: 'Available' });
+    store.remove('tags', tag.id);
+    TestBed.resetTestingModule();
+    const next = createStore().create('tags', { status: 'Available' });
+    expect(BigInt(String(next.fields['tagId']))).toBe(BigInt(String(tag.fields['tagId'])) + 1n);
+  });
+
   it('persists record creation, updates, and deletion between store instances', () => {
     const firstStore = createStore();
     const initialCount = firstStore.list('addresses').length;

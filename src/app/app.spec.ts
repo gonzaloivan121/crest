@@ -1074,10 +1074,11 @@ describe('App', () => {
     fixture.detectChanges();
 
     expect(compiled.querySelector('label[for="field-assignedId"]')?.textContent).toContain('Plant ID');
-    expect(Array.from(assignedRecord.options).some((option) => option.value === 'plant-001')).toBe(true);
+    expect(Array.from(assignedRecord.options).some((option) => option.value === 'plant-001')).toBe(false);
+    expect(Array.from(assignedRecord.options).some((option) => option.value === 'plant-002')).toBe(true);
     expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-001')).toBe(false);
 
-    assignedRecord.value = 'plant-001';
+    assignedRecord.value = 'plant-002';
     assignedRecord.dispatchEvent(new Event('change', { bubbles: true }));
     assignedTo.value = 'Package';
     assignedTo.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1085,26 +1086,52 @@ describe('App', () => {
 
     expect(assignedRecord.value).toBe('');
     expect(compiled.querySelector('label[for="field-assignedId"]')?.textContent).toContain('Package ID');
-    expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-001')).toBe(true);
+    expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-001')).toBe(false);
+    expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-002')).toBe(true);
 
     const tagId = compiled.querySelector<HTMLInputElement>('#field-tagId');
-    if (tagId) {
-      tagId.value = 'invalid-tag-id';
-      tagId.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
-    fixture.detectChanges();
-
-    expect(compiled.textContent).toContain('Use the format tag-001.');
-
-    if (tagId) {
-      tagId.value = 'tag-040';
-      tagId.dispatchEvent(new Event('input', { bubbles: true }));
-    }
+    expect(tagId?.readOnly).toBe(true);
+    expect(compiled.textContent).toContain('A demo tag number is generated');
     compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
     fixture.detectChanges();
 
     expect(compiled.textContent).toContain('Package ID is required.');
+  });
+
+  it('creates a tag with an automatically assigned demo number', async () => {
+    const repository = TestBed.inject(MASTER_DATA_REPOSITORY);
+    const previous = repository.list('tags').at(-1);
+    if (!previous) throw new Error('Seeded tags are missing.');
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/workspace/tags');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const pageSize = compiled.querySelector<HTMLSelectElement>('select[aria-label="Rows per page"]');
+    if (!pageSize) throw new Error('Rows per page control is missing.');
+    pageSize.value = 'all';
+    pageSize.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    Array.from(compiled.querySelectorAll('button'))
+      .find((button) => button.textContent?.includes('Add Tag'))?.click();
+    fixture.detectChanges();
+    const tagId = compiled.querySelector<HTMLInputElement>('#field-tagId');
+    expect(tagId?.readOnly).toBe(true);
+    expect(tagId?.value).toBe('');
+    compiled.querySelector<HTMLButtonElement>('app-record-editor button[type="submit"]')?.click();
+    fixture.detectChanges();
+    const dialog = compiled.querySelector<HTMLDialogElement>('app-record-editor dialog');
+    if (!dialog) throw new Error('Tag editor is missing.');
+    dialog.dispatchEvent(new Event('animationend'));
+    fixture.detectChanges();
+
+    const created = repository.list('tags').at(-1);
+    expect(BigInt(String(created?.fields['tagId'])))
+      .toBe(BigInt(String(previous.fields['tagId'])) + 1n);
+    expect(compiled.textContent).toContain(String(created?.fields['tagId']));
   });
 
   it('shows referencing transports and blocks deletion of a referenced vehicle', async () => {

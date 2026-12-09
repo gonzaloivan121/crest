@@ -2,6 +2,47 @@ import { MasterDataStore } from './master-data.store';
 import { entityKinds } from '../domain/master-data';
 
 describe('MasterDataStore', () => {
+  it('prevents assigning the same plant or package to more than one tag', () => {
+    const store = new MasterDataStore();
+    for (const [assignedEntity, assignedId] of [['Package', 'package-001'], ['Plant', 'plant-001']]) {
+      expect(() => store.create('tags', { assignedEntity, assignedId }))
+        .toThrow('This record is already assigned to another tag.');
+    }
+
+    const tag = store.create('tags', { assignedEntity: 'Package', assignedId: 'package-002' });
+    expect(() => store.update('tags', tag.id, { assignedEntity: 'Package', assignedId: 'package-001' }))
+      .toThrow('This record is already assigned to another tag.');
+    expect(store.update('tags', tag.id, { assignedEntity: 'Package', assignedId: 'package-002' }).id)
+      .toBe(tag.id);
+    store.update('tags', tag.id, { assignedEntity: '', assignedId: '' });
+    expect(store.create('tags', { assignedEntity: 'Package', assignedId: 'package-002' }).id)
+      .not.toBe(tag.id);
+  });
+
+  it('provides unique assignments in seeded tags', () => {
+    const tags = new MasterDataStore().list('tags');
+    const assignments = tags
+      .filter((tag) => tag.fields['assignedId'])
+      .map((tag) => `${tag.fields['assignedEntity']}:${tag.fields['assignedId']}`);
+    expect(new Set(assignments).size).toBe(assignments.length);
+  });
+  it('assigns sequential 24-digit demo tag numbers and does not reuse a deleted number', () => {
+    const store = new MasterDataStore();
+    const seeded = store.list('tags').map((record) => String(record.fields['tagId']));
+    expect(seeded[0]).toMatch(/^\d{20}0001$/);
+    for (let index = 1; index < seeded.length; index++) {
+      expect(BigInt(seeded[index])).toBe(BigInt(seeded[index - 1]) + 1n);
+    }
+
+    const first = store.create('tags', { tagId: 'forged', status: 'Available' });
+    expect(BigInt(String(first.fields['tagId']))).toBe(BigInt(seeded[seeded.length - 1]) + 1n);
+    const updated = store.update('tags', first.id, { tagId: 'forged', status: 'Assigned' });
+    expect(updated.fields['tagId']).toBe(first.fields['tagId']);
+    store.remove('tags', first.id);
+    const next = store.create('tags', { status: 'Available' });
+    expect(BigInt(String(next.fields['tagId']))).toBe(BigInt(String(first.fields['tagId'])) + 1n);
+  });
+
   it('sets timestamps on creation and preserves creation time on update', () => {
     vi.useFakeTimers();
     try {

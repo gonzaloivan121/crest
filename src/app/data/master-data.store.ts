@@ -5,8 +5,10 @@ import {
   entityDefinitions,
   MasterDataRecord,
   MasterDataSeed,
+  validateTagAssignment,
 } from '../domain/master-data';
 import { mockMasterData } from './mock-master-data';
+import { nextDemoTagNumber } from './demo-tag-number';
 
 export interface MasterDataRepository {
   list(kind: EntityKind): readonly MasterDataRecord[];
@@ -38,12 +40,23 @@ export class MasterDataStore implements MasterDataRepository {
   }
 
   create(kind: EntityKind, fields: Readonly<Record<string, EntityValue>>): MasterDataRecord {
+    if (kind === 'tags') {
+      const error = validateTagAssignment(fields, this.data());
+      if (error) throw new Error(error);
+    }
     const now = new Date().toISOString();
+    const tagNumber = kind === 'tags'
+      ? nextDemoTagNumber(this.list('tags'), this.data().lastDemoTagNumber)
+      : undefined;
     const record = {
       id: nextRecordId(kind, this.list(kind)),
-      fields: { ...fields, createdAt: now, updatedAt: now },
+      fields: { ...fields, ...(tagNumber ? { tagId: tagNumber } : {}), createdAt: now, updatedAt: now },
     };
-    this.commit({ ...this.data(), [kind]: [...this.list(kind), record] });
+    this.commit({
+      ...this.data(),
+      ...(tagNumber ? { lastDemoTagNumber: tagNumber } : {}),
+      [kind]: [...this.list(kind), record],
+    });
     return record;
   }
 
@@ -57,12 +70,25 @@ export class MasterDataStore implements MasterDataRepository {
     if (index < 0) {
       throw new Error(`Cannot update missing ${kind} record: ${id}`);
     }
+    if (kind === 'tags') {
+      const error = validateTagAssignment(fields, this.data(), id);
+      if (error) throw new Error(error);
+    }
 
     const createdAt = records[index].fields['createdAt'];
     if (typeof createdAt !== 'string') {
       throw new Error(`Missing creation timestamp for ${kind} record: ${id}`);
     }
-    const updated = { id, fields: { ...fields, createdAt, updatedAt: new Date().toISOString() } };
+    const tagId = records[index].fields['tagId'];
+    const updated = {
+      id,
+      fields: {
+        ...fields,
+        ...(kind === 'tags' ? { tagId } : {}),
+        createdAt,
+        updatedAt: new Date().toISOString(),
+      },
+    };
     this.commit({
       ...this.data(),
       [kind]: this.list(kind).map((record) => (record.id === id ? updated : record)),

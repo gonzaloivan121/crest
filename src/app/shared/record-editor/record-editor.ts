@@ -154,8 +154,9 @@ export class RecordEditor {
   }
 
   protected referenceEmptyMessage(field: EntityField): string {
-    if (field.uniqueReference && field.referenceKind) {
-      return `No unassigned ${entityLabels[field.referenceKind].toLowerCase()} are available. Add an ${this.referenceEntityName(field)} or change an existing ${this.definition().singularLabel.toLowerCase()} assignment.`;
+    const referenceKind = this.getReferenceKind(field);
+    if (field.uniqueReference && referenceKind) {
+      return `No unassigned ${entityLabels[referenceKind].toLowerCase()} are available. Add a new ${this.referenceEntityName(field)} or change an existing ${this.definition().singularLabel.toLowerCase()} assignment.`;
     }
 
     const referenceEntityName = this.referenceEntityName(field);
