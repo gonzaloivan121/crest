@@ -36,6 +36,7 @@
           [selectable]="true"
           [selectedIds]="selectedIds()"
           (selectionToggle)="toggleSelection($event)"
+          (selectionRangeChange)="toggleRangeSelection($event)"
           (pageSelectionChange)="togglePageSelection($event)"
           [caption]="entity.label + ' records'"
           [columns]="columns()"

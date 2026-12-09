@@ -325,8 +325,7 @@ describe('App', () => {
     for (const id of [first.id, second.id]) {
       const box = compiled.querySelector<HTMLInputElement>(`#record-${id} input[type="checkbox"]`);
       if (!box) throw new Error('Row checkbox is missing.');
-      box.checked = true;
-      box.dispatchEvent(new Event('change', { bubbles: true }));
+      box.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: id === second.id }));
       fixture.detectChanges();
     }
     expect(compiled.textContent).toContain('2 selected');

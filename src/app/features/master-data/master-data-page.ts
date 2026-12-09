@@ -413,6 +413,21 @@ export class MasterDataPage {
     this.selectedIds.set(next);
   }
 
+  protected toggleRangeSelection(change: {
+    readonly ids: readonly string[];
+    readonly selected: boolean;
+  }): void {
+    const next = new Set(this.selectedIds());
+    for (const id of change.ids) {
+      if (change.selected) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+    }
+    this.selectedIds.set(next);
+  }
+
   protected togglePageSelection(selected: boolean): void {
     const next = new Set(this.selectedIds());
     for (const record of this.pageRecords()) {

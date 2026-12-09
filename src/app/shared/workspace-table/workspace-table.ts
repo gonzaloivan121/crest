@@ -26,6 +26,7 @@ import {
 import { Badge, BadgeTone } from '../badge/badge';
 import { ColumnFilter } from '../column-filter/column-filter';
 import { ReferenceLink } from '../reference-link/reference-link';
+import { idsBetween } from './selection-range';
 
 @Component({
   imports: [Badge, ColumnFilter, ReferenceLink],
@@ -37,6 +38,7 @@ export class WorkspaceTable {
   readonly columns = input.required<readonly EntityColumn[]>();
   readonly recordLabel = input<(record: MasterDataRecord) => string>();
   readonly compactRows = input(false);
+  readonly stripedRows = input(true);
   readonly filtersOpen = input(false);
   readonly dateZone = input<DateZone>('local');
   readonly dateFormat = input<DateFormat>('medium');
@@ -58,6 +60,10 @@ export class WorkspaceTable {
   readonly selectable = input(false);
   readonly selectedIds = input<ReadonlySet<string>>(new Set());
   readonly selectionToggle = output<{ readonly id: string; readonly selected: boolean }>();
+  readonly selectionRangeChange = output<{
+    readonly ids: readonly string[];
+    readonly selected: boolean;
+  }>();
   readonly pageSelectionChange = output<boolean>();
   readonly edit = output<MasterDataRecord>();
   readonly remove = output<MasterDataRecord>();
@@ -81,10 +87,36 @@ export class WorkspaceTable {
     () => this.pageSelectedCount() > 0 && !this.allPageSelected(),
   );
 
-  protected onRowSelection(record: MasterDataRecord, event: Event): void {
-    if (event.target instanceof HTMLInputElement) {
-      this.selectionToggle.emit({ id: record.id, selected: event.target.checked });
+  private anchorId: string | null = null;
+
+  protected rowClasses(record: MasterDataRecord): string {
+    const base = 'border-t border-[#edf0ed] transition-colors motion-reduce:transition-none';
+    if (record.id === this.targetRecordId()) {
+      return `${base} bg-[#f0f8f2] odd:bg-[#f0f8f2]`;
     }
+    return this.selectedIds().has(record.id)
+      ? `${base} bg-[#e6f2ea] odd:bg-[#e6f2ea] hover:bg-[#dcece2]`
+      : `${base} bg-white hover:bg-[#edf5ef]${this.stripedRows() ? ' odd:bg-[#fdfefd] odd:hover:bg-[#edf5ef]' : ''}`;
+  }
+
+  protected onRowSelection(record: MasterDataRecord, event: Event): void {
+    if (!(event.target instanceof HTMLInputElement)) {
+      return;
+    }
+
+    const selected = event.target.checked;
+    const anchorId = this.anchorId;
+    this.anchorId = record.id;
+    if (event instanceof MouseEvent && event.shiftKey && anchorId && anchorId !== record.id) {
+      const ids = idsBetween(
+        this.records().map((candidate) => candidate.id),
+        anchorId,
+        record.id,
+      );
+      this.selectionRangeChange.emit({ ids, selected });
+      return;
+    }
+    this.selectionToggle.emit({ id: record.id, selected });
   }
 
   protected onPageSelection(event: Event): void {
