@@ -5,6 +5,7 @@ import { routes } from './app.routes';
 import { AUTH_SESSION_KEY, DEMO_LOGIN_PASSWORD } from './auth/auth.service';
 import { MASTER_DATA_REPOSITORY } from './data/master-data.store';
 import { entityDefinitions, entityKinds } from './domain/master-data';
+import { FILE_DOWNLOADER } from './shared/export/record-export';
 
 describe('App', () => {
   const showModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
@@ -299,6 +300,58 @@ describe('App', () => {
     }
   });
 
+  it('selects rows, shows the selected count, exports them and deletes them in a batch', async () => {
+    const downloads: { name: string; blob: Blob }[] = [];
+    TestBed.overrideProvider(FILE_DOWNLOADER, {
+      useValue: (name: string, blob: Blob) => downloads.push({ name, blob }),
+    });
+    const repository = TestBed.inject(MASTER_DATA_REPOSITORY);
+    const first = repository.create('categories', { categoryName: 'Batch one', description: '', status: 'Active' });
+    const second = repository.create('categories', { categoryName: 'Batch two', description: '', status: 'Active' });
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/workspace/categories');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const pageSize = compiled.querySelector<HTMLSelectElement>('select[aria-label="Rows per page"]');
+    if (!pageSize) throw new Error('Rows per page control is missing.');
+    pageSize.value = 'all';
+    pageSize.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.querySelector('[role="toolbar"]')).toBeNull();
+
+    for (const id of [first.id, second.id]) {
+      const box = compiled.querySelector<HTMLInputElement>(`#record-${id} input[type="checkbox"]`);
+      if (!box) throw new Error('Row checkbox is missing.');
+      box.checked = true;
+      box.dispatchEvent(new Event('change', { bubbles: true }));
+      fixture.detectChanges();
+    }
+    expect(compiled.textContent).toContain('2 selected');
+    const header = compiled.querySelector<HTMLInputElement>('thead input[type="checkbox"]');
+    expect(header?.indeterminate).toBe(true);
+
+    compiled.querySelector<HTMLButtonElement>('button[aria-label="Export selected rows as CSV"]')?.click();
+    fixture.detectChanges();
+    expect(downloads).toHaveLength(1);
+    expect(downloads[0].name).toMatch(/^categories-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(await downloads[0].blob.text()).toContain('Batch two');
+
+    Array.from(compiled.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Delete selected')?.click();
+    fixture.detectChanges();
+    const dialog = compiled.querySelector<HTMLDialogElement>('dialog');
+    if (!dialog) throw new Error('Batch delete confirmation is missing.');
+    expect(dialog.textContent).toContain('2 categories');
+    Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Delete 2 categories')?.click();
+    dialog.dispatchEvent(new Event('animationend'));
+    fixture.detectChanges();
+    expect(repository.list('categories').some((r) => r.id === first.id || r.id === second.id)).toBe(false);
+    expect(compiled.querySelector('[role="toolbar"]')).toBeNull();
+    expect(compiled.textContent).not.toContain('selected');
+  });
+
   it('deletes only after the confirmation closes and moves focus to the page heading', async () => {
     const repository = TestBed.inject(MASTER_DATA_REPOSITORY);
     const record = repository.create('categories', {
@@ -491,7 +544,7 @@ describe('App', () => {
     expect(compiled.querySelector('button')?.textContent).not.toContain('Add Package');
     expect(compiled.querySelector('#record-package-001 button')).toBeNull();
     expect(
-      compiled.querySelector('#record-package-001 td:nth-child(2) app-reference-link'),
+      compiled.querySelector('#record-package-001 td:nth-child(3) app-reference-link'),
     ).toBeNull();
     expect(compiled.querySelector('#main-navigation a[href="/workspace/packages"]')).not.toBeNull();
     expect(compiled.querySelector('#main-navigation a[href="/workspace/employees"]')).toBeNull();
@@ -801,7 +854,7 @@ describe('App', () => {
     expect(itemRows.length).toBeGreaterThan(0);
     expect(
       Array.from(itemRows).every((row) =>
-        row.querySelector('td:nth-child(2)')?.textContent?.includes('Pre-roll - 1 g'),
+        row.querySelector('td:nth-child(3)')?.textContent?.includes('Pre-roll - 1 g'),
       ),
     ).toBe(true);
 
@@ -828,7 +881,7 @@ describe('App', () => {
       expect(quantityRows.length).toBeGreaterThan(0);
       expect(
         Array.from(quantityRows).every((row) => {
-          const quantity = Number(row.querySelector('td:nth-child(4)')?.textContent?.trim());
+          const quantity = Number(row.querySelector('td:nth-child(5)')?.textContent?.trim());
           return quantity >= 200 && quantity <= 250;
         }),
       ).toBe(true);
@@ -858,7 +911,7 @@ describe('App', () => {
     )?.click();
     fixture.detectChanges();
     expect(
-      Number(compiled.querySelector('tbody tr td:nth-child(4)')?.textContent?.trim()),
+      Number(compiled.querySelector('tbody tr td:nth-child(5)')?.textContent?.trim()),
     ).toBeGreaterThanOrEqual(320);
     expect(
       compiled.querySelector('th[aria-sort="descending"] button')?.getAttribute('aria-label'),
@@ -869,7 +922,7 @@ describe('App', () => {
     )?.click();
     fixture.detectChanges();
     expect(compiled.querySelector('tbody tr')?.id).toBe('record-package-001');
-    expect(compiled.querySelector('th:nth-child(1)[aria-sort="none"] button')?.getAttribute('aria-label'))
+    expect(compiled.querySelector('th:nth-child(2)[aria-sort="none"] button')?.getAttribute('aria-label'))
       .toBe('Sort by Package label, ascending');
   });
 
@@ -1071,7 +1124,7 @@ describe('App', () => {
     const vehicleCells = Array.from(
       compiled.querySelectorAll('#record-vehicle-001 td'),
     ).map((cell) => cell.textContent?.trim());
-    expect(vehicleCells?.slice(0, 6)).toEqual([
+    expect(vehicleCells?.slice(1, 7)).toEqual([
       'Ford',
       'Transit 250',
       'Cargo van',

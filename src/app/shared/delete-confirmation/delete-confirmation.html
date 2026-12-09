@@ -41,7 +41,7 @@
       [disabled]="references().length > 0"
       (click)="requestConfirm()"
     >
-      {{ references().length > 0 ? 'Resolve references first' : 'Delete record' }}
+      {{ references().length > 0 ? 'Resolve references first' : confirmLabel() }}
     </button>
   </div>
 </section>

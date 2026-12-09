@@ -10,6 +10,7 @@ import { ReferenceLink } from '../reference-link/reference-link';
 })
 export class DeleteConfirmation {
   readonly recordName = input.required<string>();
+  readonly confirmLabel = input('Delete record');
   readonly references = input<readonly RecordReferenceDetails[]>([]);
   readonly confirm = output<void>();
   readonly cancel = output<void>();

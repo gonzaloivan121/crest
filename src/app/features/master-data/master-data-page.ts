@@ -23,6 +23,7 @@ import {
   getEntityReferenceData,
   getEntityColumnFilterDefinitions,
   getWorkspaceColumns,
+  displayRecordValue,
   isColumnFilterActive,
   fieldDisplayValue,
   filterRecords,
@@ -32,6 +33,8 @@ import {
   sortRecords,
 } from '../../domain/master-data';
 import { DataToolbar } from '../../shared/data-toolbar/data-toolbar';
+import { BatchActions } from '../../shared/batch-actions/batch-actions';
+import { ExportFormat, RecordExporter, buildExportTable } from '../../shared/export/record-export';
 import { DeleteConfirmation } from '../../shared/delete-confirmation/delete-confirmation';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { RecordEditor } from '../../shared/record-editor/record-editor';
@@ -40,6 +43,7 @@ import { resolveColumns, SettingsService } from '../settings/settings.service';
 
 @Component({
   imports: [
+    BatchActions,
     DataToolbar,
     DeleteConfirmation,
     PageHeader,
@@ -55,6 +59,7 @@ export class MasterDataPage {
   private readonly auth = inject(AuthService);
   private readonly document = inject(DOCUMENT);
   protected readonly settings = inject(SettingsService);
+  private readonly exporter = inject(RecordExporter);
   private readonly routeParams = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,
   });
@@ -168,38 +173,71 @@ export class MasterDataPage {
   protected readonly editingRecord = signal<MasterDataRecord | null>(null);
   protected readonly deleteTarget = signal<MasterDataRecord | null>(null);
   protected readonly deleteReferences = computed<readonly RecordReferenceDetails[]>(() => {
-    const kind = this.kind();
     const target = this.deleteTarget();
-    if (!kind || !target) {
-      return [];
-    }
-
-    const data = this.repository.snapshot();
-    return findRecordReferences(kind, target.id, data).map((reference) => {
-      const record = data[reference.entityKind].find(
-        (candidate) => candidate.id === reference.recordId,
-      );
-      if (!record) {
-        throw new Error(
-          `Referenced ${reference.entityKind} record is missing: ${reference.recordId}`,
-        );
-      }
-
-      return {
-        ...reference,
-        recordLabel: this.auth.hasPermission(reference.entityKind, 'Read')
-          ? reference.recordLabel
-          : 'Restricted record',
-        preview: this.auth.hasPermission(reference.entityKind, 'Read')
-          ? this.filterReferencePreview(
-              getEntityRecordPreview(reference.entityKind, record, data, new Set(), this.settings.settings().dateZone, this.settings.settings().dateFormat),
-            )
-          : { label: 'Restricted record', fields: [] },
-      };
-    });
+    return target ? this.blockingReferences([target.id]) : [];
+  });
+  protected readonly selectedIds = signal<ReadonlySet<string>>(new Set());
+  protected readonly selectedRecords = computed(() =>
+    this.filteredRecords().filter((record) => this.selectedIds().has(record.id)),
+  );
+  protected readonly batchDeleteOpen = signal(false);
+  protected readonly batchDeleteReferences = computed<readonly RecordReferenceDetails[]>(() =>
+    this.batchDeleteOpen()
+      ? this.blockingReferences(this.selectedRecords().map((record) => record.id))
+      : [],
+  );
+  protected readonly batchDeleteName = computed(() => {
+    const count = this.selectedRecords().length;
+    const definition = this.definition();
+    return definition
+      ? `${count} ${(count === 1 ? definition.singularLabel : definition.label).toLowerCase()}`
+      : String(count);
   });
   protected readonly announcement = signal('');
   protected readonly fieldDisplayValue = fieldDisplayValue;
+
+  private blockingReferences(ids: readonly string[]): readonly RecordReferenceDetails[] {
+    const kind = this.kind();
+    if (!kind || ids.length === 0) {
+      return [];
+    }
+
+    const removed = new Set(ids);
+    const data = this.repository.snapshot();
+    const seen = new Set<string>();
+    return ids
+      .flatMap((id) => findRecordReferences(kind, id, data))
+      .filter(
+        (reference) => !(reference.entityKind === kind && removed.has(reference.recordId)),
+      )
+      .filter((reference) => {
+        const key = `${reference.entityKind}|${reference.recordId}|${reference.fieldLabel}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .map((reference) => {
+        const record = data[reference.entityKind].find(
+          (candidate) => candidate.id === reference.recordId,
+        );
+        if (!record) {
+          throw new Error(
+            `Referenced ${reference.entityKind} record is missing: ${reference.recordId}`,
+          );
+        }
+
+        const readable = this.auth.hasPermission(reference.entityKind, 'Read');
+        return {
+          ...reference,
+          recordLabel: readable ? reference.recordLabel : 'Restricted record',
+          preview: readable
+            ? this.filterReferencePreview(
+                getEntityRecordPreview(reference.entityKind, record, data, new Set(), this.settings.settings().dateZone, this.settings.settings().dateFormat),
+              )
+            : { label: 'Restricted record', fields: [] },
+        };
+      });
+  }
 
   protected recordLabel(record: MasterDataRecord): string {
     const kind = this.kind();
@@ -250,6 +288,8 @@ export class MasterDataPage {
       this.editorOpen.set(false);
       this.editingRecord.set(null);
       this.deleteTarget.set(null);
+      this.batchDeleteOpen.set(false);
+      this.selectedIds.set(new Set());
       this.announcement.set('');
     });
   }
@@ -360,6 +400,90 @@ export class MasterDataPage {
     this.repository.remove(kind, record.id);
     this.announcement.set(`${definition.singularLabel} has been deleted.`);
     this.deleteTarget.set(null);
+    this.deselect([record.id]);
+  }
+
+  protected toggleSelection(change: { readonly id: string; readonly selected: boolean }): void {
+    const next = new Set(this.selectedIds());
+    if (change.selected) {
+      next.add(change.id);
+    } else {
+      next.delete(change.id);
+    }
+    this.selectedIds.set(next);
+  }
+
+  protected togglePageSelection(selected: boolean): void {
+    const next = new Set(this.selectedIds());
+    for (const record of this.pageRecords()) {
+      if (selected) {
+        next.add(record.id);
+      } else {
+        next.delete(record.id);
+      }
+    }
+    this.selectedIds.set(next);
+  }
+
+  protected clearSelection(): void {
+    this.selectedIds.set(new Set());
+  }
+
+  protected exportSelected(format: ExportFormat): void {
+    const definition = this.definition();
+    const records = this.selectedRecords();
+    if (!definition || records.length === 0) {
+      return;
+    }
+
+    const { labels } = this.referenceData();
+    const { dateZone, dateFormat } = this.settings.settings();
+    const fileName = this.exporter.export(
+      format,
+      definition.label,
+      buildExportTable(this.columns(), records, (record, key) =>
+        displayRecordValue(record, key, labels, dateZone, dateFormat),
+      ),
+    );
+    this.announcement.set(`Exported ${records.length} ${records.length === 1 ? 'row' : 'rows'} to ${fileName}.`);
+  }
+
+  protected openBatchDelete(): void {
+    if (this.can('Delete') && this.selectedRecords().length > 0) {
+      this.deleteTarget.set(null);
+      this.editorOpen.set(false);
+      this.announcement.set('');
+      this.batchDeleteOpen.set(true);
+    }
+  }
+
+  protected confirmBatchDelete(): void {
+    const kind = this.kind();
+    const definition = this.definition();
+    const ids = this.selectedRecords().map((record) => record.id);
+    if (
+      !kind ||
+      !definition ||
+      ids.length === 0 ||
+      !this.can('Delete') ||
+      this.batchDeleteReferences().length > 0
+    ) {
+      return;
+    }
+
+    this.document.getElementById('page-title')?.focus();
+    for (const id of ids) {
+      this.repository.remove(kind, id);
+    }
+    this.announcement.set(`${ids.length} ${(ids.length === 1 ? definition.singularLabel : definition.label).toLowerCase()} deleted.`);
+    this.batchDeleteOpen.set(false);
+    this.deselect(ids);
+  }
+
+  private deselect(ids: readonly string[]): void {
+    const next = new Set(this.selectedIds());
+    ids.forEach((id) => next.delete(id));
+    this.selectedIds.set(next);
   }
 
   private pageIndexForRecord(recordId: string | null, pageSize = this.pageSize()): number {

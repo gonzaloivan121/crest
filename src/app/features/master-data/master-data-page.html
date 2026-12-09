@@ -18,11 +18,25 @@
       <section class="overflow-hidden rounded-xl border border-[#e5eae6] bg-white shadow-sm" [attr.aria-label]="entity.label + ' records'">
         <app-data-toolbar
           [recordCount]="filteredRecords().length"
+          [selectedCount]="selectedRecords().length"
           [entityLabel]="entity.label"
           [query]="query()"
           (queryChange)="updateQuery($event)"
         />
+        @if (selectedRecords().length > 0) {
+          <app-batch-actions
+            [selectedCount]="selectedRecords().length"
+            [canDelete]="can('Delete')"
+            (exportSelected)="exportSelected($event)"
+            (deleteSelected)="openBatchDelete()"
+            (clearSelection)="clearSelection()"
+          />
+        }
         <app-workspace-table
+          [selectable]="true"
+          [selectedIds]="selectedIds()"
+          (selectionToggle)="toggleSelection($event)"
+          (pageSelectionChange)="togglePageSelection($event)"
           [caption]="entity.label + ' records'"
           [columns]="columns()"
           [recordLabel]="recordLabelForTable"
@@ -79,6 +93,15 @@
         [references]="deleteReferences()"
         (cancel)="deleteTarget.set(null)"
         (confirm)="confirmDelete()"
+      />
+    }
+    @if (batchDeleteOpen()) {
+      <app-delete-confirmation
+        [recordName]="batchDeleteName()"
+        [confirmLabel]="'Delete ' + batchDeleteName()"
+        [references]="batchDeleteReferences()"
+        (cancel)="batchDeleteOpen.set(false)"
+        (confirm)="confirmBatchDelete()"
       />
     }
   }
