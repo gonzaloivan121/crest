@@ -35,7 +35,7 @@
     </div>
   </details>
 }
-<div class="w-full overflow-x-auto">
+<div class="relative w-full overflow-x-auto">
   <table class="w-full min-w-180 border-collapse text-left">
     <caption class="sr-only">{{ caption() }}</caption>
     <thead class="bg-[#f7f9f7]">
@@ -147,6 +147,7 @@
     <label class="flex items-center gap-2 text-sm text-[#425348]">
       <span>Rows per page</span>
       <select
+        id="rows-per-page"
         class="min-h-9 rounded-lg border border-[#d6dfd8] bg-white px-2 py-1 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
         aria-label="Rows per page"
         (change)="onPageSizeChange($event)"
