@@ -74,6 +74,11 @@ export class Sidebar {
     icon: 'OV',
     exact: true,
   };
+  protected readonly helpItem: SidebarLinkItem = {
+    label: 'Help and Support',
+    url: '/help',
+    icon: 'HS',
+  };
   protected readonly settingsItem: SidebarLinkItem = {
     label: 'Settings',
     url: '/settings',

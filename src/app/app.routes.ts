@@ -11,8 +11,7 @@ export const routes: Routes = [
   {
     path: 'login',
     title: 'Employee sign in | CREST',
-    loadComponent: () =>
-      import('./features/login/login-page').then((module) => module.LoginPage),
+    loadComponent: () => import('./features/login/login-page').then((module) => module.LoginPage),
   },
   {
     path: '',
@@ -27,6 +26,13 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/settings/settings-page').then((module) => module.SettingsPage),
+  },
+  {
+    path: 'help',
+    title: 'Help | CREST',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/help/help-page').then((module) => module.HelpPage),
   },
   {
     path: 'workspace/:entity/:recordId',
