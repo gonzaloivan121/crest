@@ -1,0 +1,56 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
+import { App } from '../app';
+import { routes } from '../app.routes';
+import { AUTH_SESSION_KEY } from '../auth/auth.service';
+
+export function setupAppTest(): void {
+  const showModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
+  const close = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'close');
+
+  beforeAll(() => {
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+      configurable: true,
+      value(this: HTMLDialogElement) { this.open = true; },
+    });
+    Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+      configurable: true,
+      value(this: HTMLDialogElement) { this.open = false; },
+    });
+  });
+
+  afterAll(() => {
+    if (showModal) {
+      Object.defineProperty(HTMLDialogElement.prototype, 'showModal', showModal);
+    } else {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+    }
+    if (close) {
+      Object.defineProperty(HTMLDialogElement.prototype, 'close', close);
+    } else {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+    }
+  });
+
+  beforeEach(async () => {
+    localStorage.removeItem('crest.credentials');
+    localStorage.removeItem('crest.auth-codes');
+    localStorage.removeItem('crest.settings.employee-001');
+    localStorage.removeItem('crest.settings.employee-002');
+    sessionStorage.setItem(AUTH_SESSION_KEY, 'employee-001');
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter(routes)],
+    }).compileComponents();
+  });
+
+  afterEach(() => {
+    localStorage.removeItem('crest.credentials');
+    localStorage.removeItem('crest.auth-codes');
+    sessionStorage.removeItem(AUTH_SESSION_KEY);
+    localStorage.removeItem('crest.settings.employee-001');
+    localStorage.removeItem('crest.settings.employee-002');
+    TestBed.resetTestingModule();
+  });
+}
