@@ -1279,6 +1279,22 @@ export function fieldDisplayValue(record: MasterDataRecord, key: string, dateZon
   return value === undefined || value === '' ? '—' : formatFieldValue(key, value, dateZone, dateFormat);
 }
 
+export function displayRecordValue(
+  record: MasterDataRecord,
+  key: string,
+  labels: EntityReferenceData['labels'],
+  dateZone: DateZone = 'local',
+  dateFormat: DateFormat = 'medium',
+): string {
+  const rawValue = fieldDisplayValue(record, key, dateZone, dateFormat);
+  if (labels[key] && rawValue.includes(',')) {
+    return splitReferenceIds(rawValue)
+      .map((id) => labels[key]?.[id] ?? id)
+      .join(', ');
+  }
+  return labels[key]?.[rawValue] ?? rawValue;
+}
+
 export function splitReferenceIds(value: string): readonly string[] {
   return value.split(/[|,]/).map((id) => id.trim()).filter(Boolean);
 }

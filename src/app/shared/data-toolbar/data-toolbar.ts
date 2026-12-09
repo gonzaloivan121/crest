@@ -6,6 +6,7 @@ import { Component, input, output } from '@angular/core';
 })
 export class DataToolbar {
   readonly recordCount = input.required<number>();
+  readonly selectedCount = input(0);
   readonly entityLabel = input.required<string>();
   readonly query = input.required<string>();
   readonly queryChange = output<string>();

@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import {
   EntityColumn,
   DateZone,
@@ -14,6 +14,7 @@ import {
   TablePageSize,
   tablePageSizeOptions,
   fieldDisplayValue,
+  displayRecordValue,
   isColumnFilterActive,
   isTimestampField,
   packageStatuses,
@@ -54,6 +55,10 @@ export class WorkspaceTable {
   readonly sort = input<EntitySortState | null>(null);
   readonly canUpdate = input(true);
   readonly canDelete = input(true);
+  readonly selectable = input(false);
+  readonly selectedIds = input<ReadonlySet<string>>(new Set());
+  readonly selectionToggle = output<{ readonly id: string; readonly selected: boolean }>();
+  readonly pageSelectionChange = output<boolean>();
   readonly edit = output<MasterDataRecord>();
   readonly remove = output<MasterDataRecord>();
   readonly pageChange = output<number>();
@@ -65,6 +70,28 @@ export class WorkspaceTable {
   readonly sortChange = output<string>();
   protected readonly pageSizeOptions = tablePageSizeOptions;
   protected readonly isTimestampField = isTimestampField;
+
+  protected readonly pageSelectedCount = computed(
+    () => this.records().filter((record) => this.selectedIds().has(record.id)).length,
+  );
+  protected readonly allPageSelected = computed(
+    () => this.records().length > 0 && this.pageSelectedCount() === this.records().length,
+  );
+  protected readonly somePageSelected = computed(
+    () => this.pageSelectedCount() > 0 && !this.allPageSelected(),
+  );
+
+  protected onRowSelection(record: MasterDataRecord, event: Event): void {
+    if (event.target instanceof HTMLInputElement) {
+      this.selectionToggle.emit({ id: record.id, selected: event.target.checked });
+    }
+  }
+
+  protected onPageSelection(event: Event): void {
+    if (event.target instanceof HTMLInputElement) {
+      this.pageSelectionChange.emit(event.target.checked);
+    }
+  }
 
   protected statusTone(status: string): BadgeTone {
     switch (status) {
@@ -87,13 +114,7 @@ export class WorkspaceTable {
   }
 
   protected displayValue(record: MasterDataRecord, key: string): string {
-    const rawValue = fieldDisplayValue(record, key, this.dateZone(), this.dateFormat());
-    if (this.valueLabels()[key] && rawValue.includes(',')) {
-      return splitReferenceIds(rawValue)
-        .map((id) => this.valueLabels()[key]?.[id] ?? id)
-        .join(', ');
-    }
-    return this.valueLabels()[key]?.[rawValue] ?? rawValue;
+    return displayRecordValue(record, key, this.valueLabels(), this.dateZone(), this.dateFormat());
   }
 
   protected recordActionLabel(record: MasterDataRecord): string {

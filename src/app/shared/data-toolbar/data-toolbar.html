@@ -2,6 +2,12 @@
   <p class="m-0 text-sm text-[#78867d]">
     <strong class="text-[#2b3b31]">{{ recordCount() }} records</strong>
     in this workspace
+    @if (selectedCount() > 0) {
+      <span aria-live="polite">
+        <span aria-hidden="true">· </span>
+        <strong class="text-[#22563b]">{{ selectedCount() }} selected</strong>
+      </span>
+    }
   </p>
   <label class="w-full sm:w-72">
     <span class="sr-only">Search {{ entityLabel().toLowerCase() }}</span>
