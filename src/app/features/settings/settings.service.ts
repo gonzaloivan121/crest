@@ -20,6 +20,7 @@ export interface AppSettings {
   readonly sidebarCollapsed: boolean;
   readonly filtersOpen: boolean;
   readonly compactRows: boolean;
+  readonly stripedRows: boolean;
   readonly dateZone: 'local' | 'utc';
   readonly dateFormat: 'medium' | 'short';
   readonly reduceMotion: boolean;
@@ -31,6 +32,7 @@ export const defaultSettings: AppSettings = {
   sidebarCollapsed: false,
   filtersOpen: false,
   compactRows: false,
+  stripedRows: true,
   dateZone: 'local',
   dateFormat: 'medium',
   reduceMotion: false,
@@ -62,6 +64,7 @@ function parseSettings(value: unknown): AppSettings {
       typeof value['sidebarCollapsed'] !== 'boolean' ||
       typeof value['filtersOpen'] !== 'boolean' ||
       typeof value['compactRows'] !== 'boolean' ||
+      (value['stripedRows'] !== undefined && typeof value['stripedRows'] !== 'boolean') ||
       (value['dateZone'] !== 'local' && value['dateZone'] !== 'utc') ||
       (value['dateFormat'] !== 'medium' && value['dateFormat'] !== 'short') ||
       typeof value['reduceMotion'] !== 'boolean' || !isObject(value['columns'])) {
@@ -88,6 +91,7 @@ function parseSettings(value: unknown): AppSettings {
     sidebarCollapsed: value['sidebarCollapsed'],
     filtersOpen: value['filtersOpen'],
     compactRows: value['compactRows'],
+    stripedRows: value['stripedRows'] ?? defaultSettings.stripedRows,
     dateZone: value['dateZone'],
     dateFormat: value['dateFormat'],
     reduceMotion: value['reduceMotion'],

@@ -37,6 +37,14 @@ describe('SettingsService', () => {
     expect(restored.settings().pageSize).toBe(5);
   });
 
+  it('uses the default striping preference for settings saved before the option existed', () => {
+    const legacySettings: Record<string, unknown> = { ...defaultSettings };
+    delete legacySettings['stripedRows'];
+    localStorage.setItem('crest.settings.one', JSON.stringify(legacySettings));
+
+    expect(TestBed.inject(SettingsService).settings().stripedRows).toBe(true);
+  });
+
   it('retains configured order while adding new and removing obsolete columns', () => {
     expect(resolveColumns([{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }], [
       { key: 'b', visible: false },

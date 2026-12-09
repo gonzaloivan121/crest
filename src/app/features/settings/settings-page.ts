@@ -54,7 +54,7 @@ export class SettingsPage {
     if (value === 'medium' || value === 'short') this.settingsService.update({ dateFormat: value });
   }
 
-  protected setBoolean(key: 'sidebarCollapsed' | 'filtersOpen' | 'compactRows' | 'reduceMotion', event: Event): void {
+  protected setBoolean(key: 'sidebarCollapsed' | 'filtersOpen' | 'compactRows' | 'stripedRows' | 'reduceMotion', event: Event): void {
     if (!(event.target instanceof HTMLInputElement)) return;
     this.settingsService.update({ [key]: event.target.checked } satisfies Partial<AppSettings>);
   }

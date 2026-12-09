@@ -32,6 +32,7 @@
     <label class="flex items-center gap-2 text-sm text-[#25372b]"><input type="checkbox" class="size-4 accent-[#245c3b]" [checked]="settingsService.settings().sidebarCollapsed" (change)="setBoolean('sidebarCollapsed', $event)" /> Compact desktop sidebar</label>
     <label class="flex items-center gap-2 text-sm text-[#25372b]"><input type="checkbox" class="size-4 accent-[#245c3b]" [checked]="settingsService.settings().filtersOpen" (change)="setBoolean('filtersOpen', $event)" /> Open table filters by default</label>
     <label class="flex items-center gap-2 text-sm text-[#25372b]"><input type="checkbox" class="size-4 accent-[#245c3b]" [checked]="settingsService.settings().compactRows" (change)="setBoolean('compactRows', $event)" /> Compact table rows</label>
+    <label class="flex items-center gap-2 text-sm text-[#25372b]"><input type="checkbox" class="size-4 accent-[#245c3b]" [checked]="settingsService.settings().stripedRows" (change)="setBoolean('stripedRows', $event)" /> Alternate table row shading</label>
     <label class="flex items-center gap-2 text-sm text-[#25372b]"><input type="checkbox" class="size-4 accent-[#245c3b]" [checked]="settingsService.settings().reduceMotion" (change)="setBoolean('reduceMotion', $event)" /> Reduce interface animations</label>
   </section>
 
