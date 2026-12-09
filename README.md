@@ -35,6 +35,7 @@ The application currently runs on persistent browser local storage seeded with l
 - Record deletion is blocked while other records reference it; the confirmation lists and links to those records.
 - Below 760px, navigation collapses into an accessible, left-sliding sidebar drawer.
 - Settings let each signed-in employee configure table columns, default page size, sidebar width, filters, row density, date/time format and zone, and reduced motion. Preferences are stored separately per employee in this browser (`crest.settings.<employee-id>`), apply automatically, and can be reset independently of master data; they do not sync across devices.
+- Help and Support provides an in-app guide to navigation, workspaces, records, tables, settings, and common questions.
 
 The master-data forms provide required-field, email, and non-negative quantity validation. Hybrid strains require Sativa and Indica percentages in the 0–100 range that total 100%. These are general UI checks, not regulatory validation.
 
