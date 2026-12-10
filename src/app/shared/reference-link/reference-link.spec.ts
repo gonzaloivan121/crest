@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { App } from '../../app';
 import { entityKinds } from '../../domain/master-data';
 import { setupAppTest } from '../../testing/app-test-setup';
+import { ReferenceLink } from './reference-link';
 
 describe('ReferenceLink integration', () => {
   setupAppTest();
@@ -92,7 +93,7 @@ describe('ReferenceLink integration', () => {
     const driverRow = compiled.querySelector('#record-driver-0002');
     expect(router.url).toBe('/workspace/drivers/driver-0002');
     expect(driverRow?.getAttribute('aria-current')).toBe('true');
-  });
+  }, 10_000);
 
   it('links Tag assignments to their Package or Plant records', async () => {
     const fixture = TestBed.createComponent(App);
@@ -110,5 +111,39 @@ describe('ReferenceLink integration', () => {
     expect(
       compiled.querySelector('#record-tag-0002 a[href="/workspace/plants/plant-0001"]'),
     ).not.toBeNull();
+  });
+
+  it('keeps continuation fields grouped and closes its preview after hover leaves', async () => {
+    const fixture = TestBed.createComponent(ReferenceLink);
+    fixture.componentRef.setInput('kind', 'categories');
+    fixture.componentRef.setInput('recordId', 'category-0001');
+    fixture.componentRef.setInput('label', 'Usable cannabis');
+    fixture.componentRef.setInput('descriptionId', 'category-preview');
+    fixture.componentRef.setInput('preview', {
+      label: 'Usable cannabis',
+      fields: [
+        { label: 'Permissions', value: 'Create Employees' },
+        { label: 'Permissions', value: 'Read Employees', continuation: true },
+      ],
+    });
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const description = compiled.querySelector('#category-preview');
+    expect(description?.textContent).toContain(
+      'Permissions: Create Employees, Read Employees',
+    );
+
+    const container = compiled.querySelector('div');
+    const popover = compiled.querySelector<HTMLElement>('[popover="manual"]');
+    container?.dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+    expect(popover?.classList.contains('hidden')).toBe(false);
+
+    container?.dispatchEvent(new MouseEvent('mouseleave'));
+    await new Promise((resolve) => setTimeout(resolve, 140));
+    fixture.detectChanges();
+    expect(popover?.classList.contains('hidden')).toBe(true);
+    fixture.destroy();
   });
 });

@@ -1,3 +1,4 @@
+import { TestBed } from '@angular/core/testing';
 import {
   buildExportTable,
   columnName,
@@ -6,6 +7,8 @@ import {
   toCsv,
   toJson,
   toXlsx,
+  FILE_DOWNLOADER,
+  RecordExporter,
 } from './record-export';
 
 describe('record export', () => {
@@ -59,5 +62,46 @@ describe('record export', () => {
     expect(exportFileName('Plant Batches', 'xlsx', new Date('2026-03-04T10:00:00Z'))).toBe(
       'plant-batches-2026-03-04.xlsx',
     );
+  });
+
+  it('exports every supported format with its matching MIME type', () => {
+    const downloads: { fileName: string; blob: Blob }[] = [];
+    TestBed.configureTestingModule({
+      providers: [{
+        provide: FILE_DOWNLOADER,
+        useValue: (fileName: string, blob: Blob) => downloads.push({ fileName, blob }),
+      }],
+    });
+    const exporter = TestBed.inject(RecordExporter);
+
+    for (const format of ['csv', 'json', 'xlsx'] as const) {
+      expect(exporter.export(format, 'Plant Batches', table)).toMatch(
+        new RegExp(`^plant-batches-\\d{4}-\\d{2}-\\d{2}\\.${format}$`),
+      );
+    }
+
+    expect(downloads.map(({ blob }) => blob.type)).toEqual([
+      'text/csv;charset=utf-8',
+      'application/json;charset=utf-8',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ]);
+    expect(downloads[1].blob.size).toBeGreaterThan(0);
+    expect(downloads[2].blob.size).toBeGreaterThan(0);
+    TestBed.resetTestingModule();
+  });
+
+  it('downloads a file through a temporary object URL by default', () => {
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test-file');
+    const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    TestBed.configureTestingModule({});
+
+    TestBed.inject(FILE_DOWNLOADER)('test.csv', new Blob(['content']));
+
+    expect(createObjectURL).toHaveBeenCalledOnce();
+    expect(click).toHaveBeenCalledOnce();
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:test-file');
+    vi.restoreAllMocks();
+    TestBed.resetTestingModule();
   });
 });

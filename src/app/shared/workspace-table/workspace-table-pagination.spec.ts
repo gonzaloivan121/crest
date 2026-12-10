@@ -29,6 +29,8 @@ describe('WorkspaceTablePagination', () => {
     if (!pageSize) throw new Error('Rows per page control is missing.');
     pageSize.value = 'all';
     pageSize.dispatchEvent(new Event('change'));
+    pageSize.value = 'invalid';
+    pageSize.dispatchEvent(new Event('change'));
 
     expect(pages).toEqual([0, 2]);
     expect(sizes).toEqual(['all']);

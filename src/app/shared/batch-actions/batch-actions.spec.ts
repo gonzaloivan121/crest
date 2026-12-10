@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { App } from '../../app';
 import { MASTER_DATA_REPOSITORY } from '../../data/master-data.store';
+import { BatchActions } from './batch-actions';
 import { FILE_DOWNLOADER } from '../export/record-export';
 import { setupAppTest } from '../../testing/app-test-setup';
 
@@ -40,11 +41,25 @@ describe('BatchActions integration', () => {
     const header = compiled.querySelector<HTMLInputElement>('thead input[type="checkbox"]');
     expect(header?.indeterminate).toBe(true);
 
-    compiled.querySelector<HTMLButtonElement>('button[aria-label="Export selected rows as CSV"]')?.click();
-    fixture.detectChanges();
-    expect(downloads).toHaveLength(1);
+    for (const format of ['CSV', 'JSON', 'Excel (XLSX)']) {
+      compiled.querySelector<HTMLButtonElement>(
+        `button[aria-label="Export selected rows as ${format}"]`,
+      )?.click();
+      fixture.detectChanges();
+    }
+    expect(downloads).toHaveLength(3);
     expect(downloads[0].name).toMatch(/^categories-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(await downloads[0].blob.text()).toContain('Batch two');
+    expect(await downloads[1].blob.text()).toContain('Batch two');
+
+    Array.from(compiled.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Clear selection')?.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('[role="toolbar"]')).toBeNull();
+    for (const id of [first.id, second.id]) {
+      compiled.querySelector<HTMLInputElement>(`#record-${id} input[type="checkbox"]`)?.click();
+      fixture.detectChanges();
+    }
 
     Array.from(compiled.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Delete selected')?.click();
     fixture.detectChanges();
@@ -57,5 +72,17 @@ describe('BatchActions integration', () => {
     expect(repository.list('categories').some((r) => r.id === first.id || r.id === second.id)).toBe(false);
     expect(compiled.querySelector('[role="toolbar"]')).toBeNull();
     expect(compiled.textContent).not.toContain('selected');
+  });
+
+  it('omits deletion when the caller does not have permission', () => {
+    const fixture = TestBed.createComponent(BatchActions);
+    fixture.componentRef.setInput('selectedCount', 1);
+    fixture.componentRef.setInput('canDelete', false);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="toolbar"]')?.getAttribute('aria-label'))
+      .toBe('Batch actions for 1 selected row');
+    expect(fixture.nativeElement.textContent).not.toContain('Delete selected');
+    expect(fixture.nativeElement.textContent).toContain('Clear selection');
   });
 });

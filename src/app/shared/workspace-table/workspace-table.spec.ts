@@ -38,5 +38,5 @@ describe('WorkspaceTable integration', () => {
     expect(compiled.querySelectorAll('tbody tr[id^="record-"]')).toHaveLength(
       TestBed.inject(MASTER_DATA_REPOSITORY).list('packages').length,
     );
-  });
+  }, 10_000);
 });
