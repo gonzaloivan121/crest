@@ -1,91 +1,206 @@
 <section class="grid gap-5" aria-labelledby="page-title">
   <app-page-header eyebrow="WORKSPACE / PREFERENCES" title="Help"
-    description="A guide to navigating CREST, working with records, and managing your preferences." />
+    description="Documentation and tutorials for navigating CREST and managing operational records." />
 
-  <div class="rounded-xl border border-[#c8dfce] bg-[#f1f7f2] p-5 text-sm leading-6 text-[#294b35]">
-    <h2 class="m-0 text-base font-semibold">About this workspace</h2>
-    <p class="mb-0 mt-2">CREST currently runs as a local demo using browser storage and sample data. It is not connected to the New Jersey Cannabis Regulatory Commission, does not submit regulatory events, and is not production-ready. Verify current requirements independently before operational use.</p>
-  </div>
-
-  <div class="grid items-start gap-5 xl:grid-cols-2">
-    <section class="rounded-xl border border-[#e5eae6] bg-white p-5" aria-labelledby="getting-started-title">
-      <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">01 / GET STARTED</p>
-      <h2 id="getting-started-title" class="mb-3 mt-2 text-lg font-semibold text-[#24372b]">Sign in and navigate</h2>
-      <div class="grid gap-3 text-sm leading-6 text-[#425348]">
-        <p class="m-0">Sign in with an active employee email and password. For local demo access, the sign-in screen provides a sample account and password. First-time activation and password reset are also available there.</p>
-        <p class="m-0">For activation, select the first-time log-in key option; for a forgotten password, select <strong>Forgot password?</strong> Enter your employee email and use the code shown on screen. Codes are single-use, expire after 15 minutes, and allow up to five attempts. Set a password of at least 12 characters with a letter and a number. No email is sent in this demo.</p>
-        <p class="m-0">Use the sidebar to open Overview, grouped master-data workspaces, Addresses, Settings, or Help and Support. Expand a group to see its workspaces. On a small screen, use the navigation menu button; on desktop, the sidebar can be collapsed.</p>
-        <p class="m-0">Your employee role controls the workspaces and actions available to you. Sign out from the user area at the bottom of the sidebar.</p>
-      </div>
-    </section>
-
-    <section class="rounded-xl border border-[#e5eae6] bg-white p-5" aria-labelledby="overview-title">
-      <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">02 / OVERVIEW</p>
-      <h2 id="overview-title" class="mb-3 mt-2 text-lg font-semibold text-[#24372b]">Read the dashboard</h2>
-      <div class="grid gap-3 text-sm leading-6 text-[#425348]">
-        <p class="m-0">Overview summarizes records you have permission to read. Its metrics include active packages, active packages with a quantity of 20 or less, available tags, and employees.</p>
-        <p class="m-0">The Master data list shows counts and links to accessible workspaces. Counts and metrics reflect the current local records, not live regulatory reporting.</p>
-      </div>
-    </section>
-
-    <section class="rounded-xl border border-[#e5eae6] bg-white p-5" aria-labelledby="workspaces-title">
-      <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">03 / MASTER DATA</p>
-      <h2 id="workspaces-title" class="mb-3 mt-2 text-lg font-semibold text-[#24372b]">Explore the workspaces</h2>
-      <ul class="list-disc m-0 grid gap-3 pl-5 text-sm leading-6 text-[#425348]">
-        <li><strong class="text-[#24372b]">People &amp; Access:</strong> Employees have roles; roles group permissions, each granting a Create, Read, Update, or Delete action for a workspace.</li>
-        <li><strong class="text-[#24372b]">Product Catalog:</strong> Categories organize items, including their SKU and unit of measure.</li>
-        <li><strong class="text-[#24372b]">Cultivation:</strong> Strains describe species and lineage; plants reference strains and locations. Locations can have a parent location.</li>
-        <li><strong class="text-[#24372b]">Inventory:</strong> Packages record an item, strain, quantity, and location. Tags track identifiers and can reference a plant or package.</li>
-        <li><strong class="text-[#24372b]">Transportation:</strong> Maintain drivers and vehicles separately; transports reference them independently along with their other trip details.</li>
-        <li><strong class="text-[#24372b]">Addresses:</strong> Maintain facility and business address records used across operations.</li>
-      </ul>
-    </section>
-
-    <section class="rounded-xl border border-[#e5eae6] bg-white p-5" aria-labelledby="records-title">
-      <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">04 / RECORDS</p>
-      <h2 id="records-title" class="mb-3 mt-2 text-lg font-semibold text-[#24372b]">Add, edit, and delete</h2>
-      <ol class="list-decimal [&_li]:marker:font-bold m-0 grid gap-3 pl-5 text-sm leading-6 text-[#425348]">
-        <li>Open an accessible workspace and select <strong>Add</strong> to create a record, or <strong>Edit</strong> on an existing row. These actions appear only when your role permits them.</li>
-        <li>Complete required fields and choose related records where needed, then select <strong>Save record</strong>. Forms validate required fields, email addresses, and non-negative quantities. Hybrid strain percentages must total 100%.</li>
-        <li>Select <strong>Delete</strong> and review the confirmation. Deletion is blocked while other records reference the target; follow the listed references and update them first.</li>
-      </ol>
-      <p class="mb-0 mt-3 text-sm leading-6 text-[#425348]">For a tag assignment, select Plant or Package before choosing its record. Create related records first if they are needed by a form.</p>
-    </section>
-
-    <section class="rounded-xl border border-[#e5eae6] bg-white p-5" aria-labelledby="tables-title">
-      <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">05 / TABLES</p>
-      <h2 id="tables-title" class="mb-3 mt-2 text-lg font-semibold text-[#24372b]">Find and inspect records</h2>
-      <ul class="list-disc m-0 grid gap-3 pl-5 text-sm leading-6 text-[#425348]">
-        <li>Use the search box to search the workspace. Open <strong>Filters</strong> for field-specific text, selection, and numeric range filters; clear individual filters or all filters to broaden results.</li>
-        <li>Select a column heading to sort ascending, descending, then clear the sort. Search, filters, and sort apply before pagination.</li>
-        <li>Choose rows per page and use Previous and Next to browse results. Wide tables can be scrolled horizontally.</li>
-        <li>Hover over or focus a linked value to see a preview; select it to open the related record. Available previews and links depend on your Read permissions.</li>
-        <li>Created and updated timestamps are maintained automatically. They are stored in UTC and displayed using your date and time settings; sample timestamps are illustrative.</li>
-      </ul>
-    </section>
-
-    <section class="rounded-xl border border-[#e5eae6] bg-white p-5" aria-labelledby="settings-title">
-      <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">06 / PREFERENCES</p>
-      <h2 id="settings-title" class="mb-3 mt-2 text-lg font-semibold text-[#24372b]">Make the workspace yours</h2>
-      <div class="grid gap-3 text-sm leading-6 text-[#425348]">
-        <p class="m-0">In Settings, choose the default page size, date format and time zone, sidebar width, default filter state, row density, and reduced motion.</p>
-        <p class="m-0">Under Table columns, choose a workspace, show or hide columns, and use Up and Down to reorder them. At least one column must remain visible.</p>
-        <p class="m-0">Changes save automatically for your employee in this browser. <strong>Reset all settings</strong> restores defaults without deleting master data.</p>
-        <a routerLink="/settings" class="w-fit font-semibold text-[#225c39] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]">Open Settings <span aria-hidden="true">→</span></a>
-      </div>
-    </section>
-  </div>
-
-  <section class="overflow-hidden rounded-xl border border-[#e5eae6] bg-white" aria-labelledby="faq-title">
-    <div class="border-b border-[#e5eae6] p-5">
-      <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">HELP &amp; SUPPORT</p>
-      <h2 id="faq-title" class="mb-1 mt-2 text-lg font-semibold text-[#24372b]">Frequently asked questions</h2>
-      <p class="m-0 text-sm leading-6 text-[#425348]">Select a question to reveal its answer.</p>
+  <div class="rounded-xl border border-[#cfe0d3] bg-[#edf5ef] p-4 sm:p-5">
+    <label for="help-search" class="mb-2 block text-sm font-semibold text-[#294735]">Search this guide</label>
+    <div class="flex gap-2">
+      <input id="help-search" type="search" [value]="searchQuery()" (input)="updateSearch($event, helpContent)"
+        placeholder="Search tutorials, workspaces, settings, and FAQs"
+        class="min-h-11 w-full rounded-lg border border-[#b9ccbf] bg-white px-4 text-sm text-[#24372b] placeholder:text-[#7b897f] focus:border-[#538367] focus:outline-2 focus:outline-offset-0 focus:outline-[#538367]" />
+      @if (searchQuery()) {
+        <button type="button" (click)="clearSearch()"
+          class="min-h-11 shrink-0 cursor-pointer rounded-lg border border-[#b9ccbf] bg-white px-3 text-sm font-semibold text-[#355840] hover:bg-[#f7faf8] focus-visible:outline-2 focus-visible:outline-[#538367]">
+          Clear
+        </button>
+      }
     </div>
-    @for (item of questions; track item.question) {
-      <app-accordion [title]="item.question">
-        <p class="m-0">{{ item.answer }}</p>
-      </app-accordion>
-    }
-  </section>
+  </div>
+
+  @if (searchQuery()) {
+    <section class="rounded-xl border border-[#e5eae6] bg-white p-5" aria-live="polite" aria-labelledby="help-search-results-title">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="help-search-results-title" class="m-0 text-base font-semibold text-[#24372b]">Search results</h2>
+        <span class="text-sm text-[#66766d]">{{ searchResults().length }} found</span>
+      </div>
+      @if (searchResults().length > 0) {
+        <ul class="m-0 mt-3 grid list-none gap-3 p-0">
+          @for (result of highlightedResults(); track result.target + result.title) {
+            <li>
+              <a [routerLink]="['/help']" [fragment]="result.target"
+                class="block rounded-lg border border-[#edf0ed] p-3 text-sm no-underline hover:bg-[#f6f9f7] focus-visible:outline-2 focus-visible:outline-[#538367]">
+                <span class="block font-semibold text-[#285d3b]">
+                  @for (part of result.titleParts; track $index) {
+                    @if (part.match) {<strong class="font-bold">{{ part.text }}</strong>} @else {{{ part.text }}}
+                  }
+                </span>
+                <span class="mt-1 block leading-6 text-[#425348]">
+                  @for (part of result.excerptParts; track $index) {
+                    @if (part.match) {<strong class="font-bold">{{ part.text }}</strong>} @else {{{ part.text }}}
+                  }
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="mb-0 mt-3 text-sm leading-6 text-[#425348]">No matches found. Try another word or clear your search.</p>
+      }
+    </section>
+  }
+
+  <div class="grid items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+    <aside class="lg:sticky lg:top-5">
+      <nav class="rounded-xl border border-[#e5eae6] bg-white p-3" aria-label="Help topics">
+        <p class="m-0 p-2 text-xs font-bold tracking-wider text-[#66766d]">ON THIS PAGE</p>
+        <a [routerLink]="['/help']" fragment="quick-start" class="block rounded-md p-2 text-sm font-medium text-[#425348] no-underline hover:bg-[#f2f6f3]">Quick start</a>
+        <a [routerLink]="['/help']" fragment="tutorials" class="block rounded-md p-2 text-sm font-medium text-[#425348] no-underline hover:bg-[#f2f6f3]">Tutorials</a>
+        <a [routerLink]="['/help']" fragment="workspace-guide" class="block rounded-md p-2 text-sm font-medium text-[#425348] no-underline hover:bg-[#f2f6f3]">Workspace guide</a>
+        <a [routerLink]="['/help']" fragment="record-guide" class="block rounded-md p-2 text-sm font-medium text-[#425348] no-underline hover:bg-[#f2f6f3]">Working with records</a>
+        <a [routerLink]="['/help']" fragment="settings-guide" class="block rounded-md p-2 text-sm font-medium text-[#425348] no-underline hover:bg-[#f2f6f3]">Settings</a>
+        <a [routerLink]="['/help']" fragment="faq-title" class="block rounded-md p-2 text-sm font-medium text-[#425348] no-underline hover:bg-[#f2f6f3]">FAQ</a>
+      </nav>
+    </aside>
+
+    <div #helpContent class="grid min-w-0 gap-6">
+      <section id="quick-start" tabindex="-1" data-help-searchable class="scroll-mt-5" aria-labelledby="quick-start-title">
+        <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">START HERE</p>
+        <h2 id="quick-start-title" class="mb-4 mt-2 text-xl font-semibold text-[#24372b]">Quick start</h2>
+        <div class="grid gap-3 md:grid-cols-3">
+          <article class="rounded-xl border border-[#e5eae6] bg-white p-4">
+            <span class="text-xs font-bold text-[#557b62]">01</span>
+            <h3 class="mb-2 mt-2 text-base font-semibold text-[#24372b]">Sign in</h3>
+            <p class="m-0 text-sm leading-6 text-[#425348]">Use an active employee email and password. The demo account is available on the sign-in screen.</p>
+          </article>
+          <article class="rounded-xl border border-[#e5eae6] bg-white p-4">
+            <span class="text-xs font-bold text-[#557b62]">02</span>
+            <h3 class="mb-2 mt-2 text-base font-semibold text-[#24372b]">Choose a workspace</h3>
+            <p class="m-0 text-sm leading-6 text-[#425348]">Open Overview or expand a master-data group in the sidebar. Available areas follow your role.</p>
+          </article>
+          <article class="rounded-xl border border-[#e5eae6] bg-white p-4">
+            <span class="text-xs font-bold text-[#557b62]">03</span>
+            <h3 class="mb-2 mt-2 text-base font-semibold text-[#24372b]">Work with records</h3>
+            <p class="m-0 text-sm leading-6 text-[#425348]">Search, filter, sort, add, edit, inspect, or delete records based on your assigned permissions.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="tutorials" tabindex="-1" data-help-searchable class="scroll-mt-5" aria-labelledby="tutorials-title">
+        <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">GUIDED WORKFLOWS</p>
+        <h2 id="tutorials-title" class="mb-4 mt-2 text-xl font-semibold text-[#24372b]">Tutorials</h2>
+        <div class="grid gap-3 md:grid-cols-2">
+          <article id="create-first-record" tabindex="-1" data-help-searchable class="rounded-xl border border-[#e5eae6] bg-white p-5">
+            <h3 class="m-0 text-base font-semibold text-[#24372b]">Create your first record</h3>
+            <ol class="mb-4 mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-[#425348] marker:font-semibold">
+              <li>Open an accessible workspace.</li>
+              <li>Select <strong>Add</strong>, complete required fields, and choose linked records.</li>
+              <li>Select <strong>Save record</strong> and verify the new row.</li>
+            </ol>
+            <a routerLink="/" class="text-sm font-semibold text-[#225c39] underline underline-offset-2">Go to Overview →</a>
+          </article>
+          <article id="find-record" tabindex="-1" data-help-searchable class="rounded-xl border border-[#e5eae6] bg-white p-5">
+            <h3 class="m-0 text-base font-semibold text-[#24372b]">Find a specific record</h3>
+            <ol class="mb-4 mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-[#425348] marker:font-semibold">
+              <li>Enter text in the workspace search box.</li>
+              <li>Open <strong>Filters</strong> to narrow a field or add a numeric range.</li>
+              <li>Use sorting and pagination to inspect the remaining results.</li>
+            </ol>
+            <a routerLink="/workspace/packages" class="text-sm font-semibold text-[#225c39] underline underline-offset-2">Try the Packages workspace →</a>
+          </article>
+        </div>
+      </section>
+
+      <section id="workspace-guide" tabindex="-1" data-help-searchable class="scroll-mt-5 rounded-xl border border-[#e5eae6] bg-white p-5" aria-labelledby="workspace-guide-title">
+        <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">REFERENCE</p>
+        <h2 id="workspace-guide-title" class="mb-4 mt-2 text-lg font-semibold text-[#24372b]">Workspace guide</h2>
+        <dl class="m-0 grid gap-4 sm:grid-cols-2">
+          <div class="border-t border-[#edf0ed] pt-3">
+            <dt class="text-sm font-semibold text-[#24372b]">People &amp; Access</dt>
+            <dd class="mt-1 text-sm leading-6 text-[#425348]">Employees have roles; roles contain Create, Read, Update, and Delete permissions.</dd>
+          </div>
+          <div class="border-t border-[#edf0ed] pt-3">
+            <dt class="text-sm font-semibold text-[#24372b]">Product Catalog</dt>
+            <dd class="mt-1 text-sm leading-6 text-[#425348]">Categories organize items, including each item’s SKU and unit of measure.</dd>
+          </div>
+          <div class="border-t border-[#edf0ed] pt-3">
+            <dt class="text-sm font-semibold text-[#24372b]">Cultivation</dt>
+            <dd class="mt-1 text-sm leading-6 text-[#425348]">Strains, plants, and locations describe growing operations and their relationships.</dd>
+          </div>
+          <div class="border-t border-[#edf0ed] pt-3">
+            <dt class="text-sm font-semibold text-[#24372b]">Inventory</dt>
+            <dd class="mt-1 text-sm leading-6 text-[#425348]">Packages hold quantities and tags track identifiers assigned to plants or packages.</dd>
+          </div>
+          <div class="border-t border-[#edf0ed] pt-3">
+            <dt class="text-sm font-semibold text-[#24372b]">Transportation</dt>
+            <dd class="mt-1 text-sm leading-6 text-[#425348]">Drivers and vehicles are maintained separately and referenced by transports.</dd>
+          </div>
+          <div class="border-t border-[#edf0ed] pt-3">
+            <dt class="text-sm font-semibold text-[#24372b]">Addresses</dt>
+            <dd class="mt-1 text-sm leading-6 text-[#425348]">Maintain facility and business addresses used throughout the workspace.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section id="record-guide" tabindex="-1" class="scroll-mt-5 grid gap-5 md:grid-cols-2" aria-label="Working with records">
+        <article id="create-update-record" tabindex="-1" data-help-searchable class="rounded-xl border border-[#e5eae6] bg-white p-5">
+          <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">CREATE &amp; EDIT</p>
+          <h2 class="mb-3 mt-2 text-lg font-semibold text-[#24372b]">Add and update a record</h2>
+          <ul class="m-0 list-disc space-y-2 pl-5 text-sm leading-6 text-[#425348]">
+            <li>Select <strong>Add</strong> or <strong>Edit</strong>; unavailable actions mean the role lacks that permission.</li>
+            <li>Complete required fields and create related records first when needed.</li>
+            <li>Choose <strong>Save record</strong>. Required values, emails, quantities, and hybrid strain percentages are validated.</li>
+          </ul>
+        </article>
+        <article id="inspect-records" tabindex="-1" data-help-searchable class="rounded-xl border border-[#e5eae6] bg-white p-5">
+          <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">SEARCH &amp; INSPECT</p>
+          <h2 class="mb-3 mt-2 text-lg font-semibold text-[#24372b]">Find and open related data</h2>
+          <ul class="m-0 list-disc space-y-2 pl-5 text-sm leading-6 text-[#425348]">
+            <li>Search and filter across fields, then sort and paginate the result set.</li>
+            <li>Hover or focus a linked value to preview it; select it to open the related record.</li>
+            <li>Review timestamps in your configured date, time zone, and format.</li>
+          </ul>
+        </article>
+      </section>
+
+      <section id="settings-guide" tabindex="-1" data-help-searchable class="scroll-mt-5 rounded-xl border border-[#e5eae6] bg-white p-5" aria-labelledby="settings-guide-title">
+        <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+          <div>
+            <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">PREFERENCES</p>
+            <h2 id="settings-guide-title" class="mb-2 mt-2 text-lg font-semibold text-[#24372b]">Customize your workspace</h2>
+            <p class="m-0 max-w-2xl text-sm leading-6 text-[#425348]">Choose page size, date and time format, sidebar width, filters, row density, motion, and visible table columns. Settings save automatically for this employee in this browser.</p>
+          </div>
+          <a routerLink="/settings" class="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-[#d5dfd8] px-4 py-2 text-sm font-semibold text-[#285d3b] no-underline hover:bg-[#f3f7f4]">Open Settings →</a>
+        </div>
+      </section>
+
+      <section class="overflow-hidden rounded-xl border border-[#e5eae6] bg-white" aria-labelledby="faq-title">
+        <div class="border-b border-[#e5eae6] p-5">
+          <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">HELP &amp; SUPPORT</p>
+          <h2 id="faq-title" tabindex="-1" class="mb-1 mt-2 text-lg font-semibold text-[#24372b]">Frequently asked questions</h2>
+          <p class="m-0 text-sm leading-6 text-[#425348]">
+            @if (searchQuery()) {
+              {{ filteredQuestions().length }} result{{ filteredQuestions().length === 1 ? '' : 's' }} for “{{ searchQuery() }}”
+            } @else {
+              Select a question to reveal its answer.
+            }
+          </p>
+        </div>
+        @for (item of filteredQuestions(); track item.question) {
+          <app-accordion [title]="item.question">
+            <p class="m-0">{{ item.answer }}</p>
+          </app-accordion>
+        } @empty {
+          <div class="p-5 text-sm text-[#425348]">
+            No help topics match your search.
+            <button type="button" (click)="clearSearch()" class="ml-1 cursor-pointer font-semibold text-[#225c39] underline underline-offset-2">Clear search</button>
+          </div>
+        }
+      </section>
+
+      <aside id="demo-notice" tabindex="-1" data-help-searchable class="rounded-xl border border-[#c8dfce] bg-[#f1f7f2] p-5 text-sm leading-6 text-[#294b35]" aria-label="Demo notice">
+        <h2 class="m-0 text-base font-semibold">About this workspace</h2>
+        <p class="mb-0 mt-2">CREST is a local demonstration using browser storage and sample data. It is not connected to the New Jersey Cannabis Regulatory Commission and does not submit regulatory events. Verify current requirements independently before operational use.</p>
+      </aside>
+    </div>
+  </div>
 </section>

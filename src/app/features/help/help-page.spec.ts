@@ -23,7 +23,7 @@ describe('HelpPage', () => {
 
   it('renders the workspace guide and expandable FAQ answers', () => {
     const page = fixture.nativeElement as HTMLElement;
-    expect(page.textContent).toContain('Explore the workspaces');
+    expect(page.textContent).toContain('Workspace guide');
     expect(page.textContent).toContain('Frequently asked questions');
     const question = Array.from(page.querySelectorAll('details')).find((details) =>
       details.querySelector('summary')?.textContent?.includes('Why can I not delete a record?'),
@@ -33,5 +33,62 @@ describe('HelpPage', () => {
     question?.querySelector('summary')?.click();
     expect(question?.open).toBe(true);
     expect(question?.textContent).toContain('Another record may reference it');
+  });
+
+  it('filters help questions and can clear the search', () => {
+    const page = fixture.nativeElement as HTMLElement;
+    const search = page.querySelector('#help-search') as HTMLInputElement;
+    const workspaceLink = Array.from(page.querySelectorAll('a')).find((link) =>
+      link.textContent?.includes('Workspace guide'),
+    );
+    expect(workspaceLink?.getAttribute('href')).toBe('/help#workspace-guide');
+
+    search.value = 'timestamps';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(page.textContent).toContain('Find and open related data');
+    expect(page.textContent).toContain('Search results');
+    expect(page.textContent).toContain('0 results for “timestamps”');
+    expect(page.textContent).not.toContain('How do I reset a forgotten password?');
+
+    search.value = 'password';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(page.textContent).toContain('How do I reset a forgotten password?');
+    expect(page.textContent).not.toContain('Does CREST submit information');
+
+    const clear = Array.from(page.querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('Clear'),
+    );
+    clear?.click();
+    fixture.detectChanges();
+
+    expect(search.value).toBe('');
+    expect(page.textContent).toContain('Does CREST submit information');
+  });
+
+  it('bolds every case-insensitive match in result titles and excerpts', () => {
+    const page = fixture.nativeElement as HTMLElement;
+    const search = page.querySelector<HTMLInputElement>('#help-search')!;
+    search.value = ' ReCoRd ';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const result = Array.from(page.querySelectorAll<HTMLAnchorElement>('section[aria-labelledby="help-search-results-title"] a'))
+      .find((link) => link.textContent?.includes('Why is a linked record unavailable in a form?'));
+    expect(result).toBeDefined();
+    const title = result!.querySelector('span:first-child')!;
+    const excerpt = result!.querySelector('span:last-child')!;
+    expect(title.textContent).toBe('Why is a linked record unavailable in a form?');
+    expect(title.querySelector('strong')?.textContent).toBe('record');
+    expect(Array.from(excerpt.querySelectorAll('strong'), (part) => part.textContent))
+      .toEqual(['record', 'record']);
+
+    search.value = '?';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(page.querySelector('section[aria-labelledby="help-search-results-title"] strong')?.textContent).toBe('?');
   });
 });
