@@ -131,4 +131,21 @@ describe('MasterDataStore', () => {
     expect(() => store.update('items', 'missing', {}))
       .toThrow('Cannot update missing items record: missing');
   });
+
+  it('rejects updates without a creation timestamp and removals of missing records', () => {
+    class MissingTimestampStore extends MasterDataStore {
+      protected override loadInitialData() {
+        return {
+          ...super.loadInitialData(),
+          items: [{ id: 'item-0001', fields: { itemName: 'Missing timestamp' } }],
+        };
+      }
+    }
+
+    const store = new MissingTimestampStore();
+    expect(() => store.update('items', 'item-0001', { itemName: 'Updated' }))
+      .toThrow('Missing creation timestamp for items record: item-0001');
+    expect(() => store.remove('items', 'missing'))
+      .toThrow('Cannot remove missing items record: missing');
+  });
 });

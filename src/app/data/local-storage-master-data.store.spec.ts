@@ -15,6 +15,10 @@ describe('LocalStorageMasterDataStore', () => {
     TestBed.resetTestingModule();
   });
 
+  it('uses the browser localStorage as the default storage provider', () => {
+    expect(TestBed.inject(MASTER_DATA_STORAGE)).toBe(localStorage);
+  });
+
   it('rejects stored tags without a 24-digit tag number', () => {
     const initial = createStore().snapshot();
     const invalid = {
@@ -92,6 +96,34 @@ describe('LocalStorageMasterDataStore', () => {
       ],
     };
     localStorage.setItem(MASTER_DATA_STORAGE_KEY, JSON.stringify(malformed));
+    TestBed.resetTestingModule();
+    expect(() => createStore()).toThrow(`Stored CREST data in "${MASTER_DATA_STORAGE_KEY}" is invalid.`);
+  });
+
+  it('rejects malformed record shapes and non-finite field values', () => {
+    const snapshot = createStore().snapshot();
+    const invalidRecord = {
+      ...snapshot,
+      employees: [null, ...snapshot.employees.slice(1)],
+    };
+    localStorage.setItem(MASTER_DATA_STORAGE_KEY, JSON.stringify(invalidRecord));
+    TestBed.resetTestingModule();
+    expect(() => createStore()).toThrow(`Stored CREST data in "${MASTER_DATA_STORAGE_KEY}" is invalid.`);
+
+    TestBed.resetTestingModule();
+    localStorage.removeItem(MASTER_DATA_STORAGE_KEY);
+    const valid = createStore().snapshot();
+    const invalidValue = {
+      ...valid,
+      employees: [
+        {
+          ...valid.employees[0],
+          fields: { ...valid.employees[0].fields, extraValue: Number.POSITIVE_INFINITY },
+        },
+        ...valid.employees.slice(1),
+      ],
+    };
+    localStorage.setItem(MASTER_DATA_STORAGE_KEY, JSON.stringify(invalidValue));
     TestBed.resetTestingModule();
     expect(() => createStore()).toThrow(`Stored CREST data in "${MASTER_DATA_STORAGE_KEY}" is invalid.`);
   });
