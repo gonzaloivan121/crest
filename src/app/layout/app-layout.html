@@ -2,7 +2,7 @@
   <div class="h-dvh overflow-hidden max-[760px]:flex max-[760px]:flex-col"
     [class]="settings.settings().reduceMotion ? '**:duration-0! **:[animation-duration:1ms]! [&_dialog::backdrop]:[animation-duration:1ms]! [&_details::details-content]:transition-none!' : ''"
     (keydown.escape)="closeSidebar()">
-    <header class="z-30 hidden h-18.5 shrink-0 items-center justify-between bg-[#15231d] px-4 text-[#e8eee9] max-[760px]:flex">
+    <header class="z-30 hidden shrink-0 items-center justify-between bg-[#15231d] p-4 text-[#e8eee9] max-[760px]:flex">
       <app-sidebar-brand [compact]="true" />
       <button
         class="cursor-pointer flex size-11 items-center justify-center rounded-lg border border-[#53675b] bg-transparent text-white hover:bg-[#22372c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b7e4c7]"
@@ -16,7 +16,9 @@
           @if (sidebarOpen()) {
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" />
           } @else {
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 12h16" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 18h16" />
           }
         </svg>
       </button>
