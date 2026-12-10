@@ -1128,53 +1128,89 @@ export function filterRecordsByColumns(
   }
 
   return records.filter((record) =>
-    activeFilters.every(([key, filter]) => {
-      const rawValue = record.fields[key];
-      if (filter.type === 'multiSelect') {
-        const value = rawValue === undefined || rawValue === '' ? '' : String(rawValue);
-        const values =
-          value.includes('|') || (labels[key] && value.includes(','))
-            ? splitReferenceIds(value)
-            : [value];
-        return values.some((candidate) => filter.values.includes(candidate));
-      }
-      if (filter.type === 'numberRange') {
-        const numericValue =
-          typeof rawValue === 'number'
-            ? rawValue
-            : typeof rawValue === 'string' && rawValue.trim()
-              ? Number(rawValue)
-              : Number.NaN;
-        return (
-          Number.isFinite(numericValue) &&
-          (filter.min === null || numericValue >= filter.min) &&
-          (filter.max === null || numericValue <= filter.max)
-        );
-      }
-
-      if (filter.type === 'dateRange') {
-        const date = typeof rawValue === 'string' ? calendarDate(rawValue, dateZone) : null;
-        return (
-          date !== null &&
-          !isDateRangeInvalid(filter) &&
-          (filter.from === null || date >= filter.from) &&
-          (filter.to === null || date <= filter.to)
-        );
-      }
-
-      const value = displayRecordField(record, key, labels, dateZone, dateFormat).trim().toLocaleLowerCase();
-      return filter.conditions
-        .filter((condition) => condition.value.trim().length > 0)
-        .reduce<boolean | null>(
-          (result, condition) => {
-            const matches = matchesTextCondition(value, condition);
-            if (result === null) return matches;
-            return condition.join === 'or' ? result || matches : result && matches;
-          },
-          null,
-        ) ?? true;
-    }),
+    activeFilters.every(([key, filter]) =>
+      matchesColumnFilter(record, key, filter, labels, dateZone, dateFormat),
+    ),
   );
+}
+
+function matchesColumnFilter(
+  record: MasterDataRecord,
+  key: string,
+  filter: EntityColumnFilter,
+  labels: EntityReferenceData['labels'],
+  dateZone: DateZone,
+  dateFormat: DateFormat,
+): boolean {
+  const rawValue = record.fields[key];
+  switch (filter.type) {
+    case 'multiSelect':
+      return matchesMultiSelectFilter(rawValue, filter, labels[key]);
+    case 'numberRange':
+      return matchesNumberRangeFilter(rawValue, filter);
+    case 'dateRange':
+      return matchesDateRangeFilter(rawValue, filter, dateZone);
+    case 'text':
+      return matchesTextFilter(record, key, filter.conditions, labels, dateZone, dateFormat);
+  }
+}
+
+function matchesMultiSelectFilter(
+  rawValue: EntityValue | undefined,
+  filter: Extract<EntityColumnFilter, { type: 'multiSelect' }>,
+  labels: EntityReferenceData['labels'][string],
+): boolean {
+  const value = rawValue === undefined || rawValue === '' ? '' : String(rawValue);
+  const values = value.includes('|') || (labels && value.includes(','))
+    ? splitReferenceIds(value)
+    : [value];
+  return values.some((candidate) => filter.values.includes(candidate));
+}
+
+function matchesNumberRangeFilter(
+  rawValue: EntityValue | undefined,
+  filter: Extract<EntityColumnFilter, { type: 'numberRange' }>,
+): boolean {
+  const numericValue = typeof rawValue === 'number'
+    ? rawValue
+    : typeof rawValue === 'string' && rawValue.trim()
+      ? Number(rawValue)
+      : Number.NaN;
+  return Number.isFinite(numericValue) &&
+    (filter.min === null || numericValue >= filter.min) &&
+    (filter.max === null || numericValue <= filter.max);
+}
+
+function matchesDateRangeFilter(
+  rawValue: EntityValue | undefined,
+  filter: Extract<EntityColumnFilter, { type: 'dateRange' }>,
+  dateZone: DateZone,
+): boolean {
+  const date = typeof rawValue === 'string' ? calendarDate(rawValue, dateZone) : null;
+  return date !== null &&
+    !isDateRangeInvalid(filter) &&
+    (filter.from === null || date >= filter.from) &&
+    (filter.to === null || date <= filter.to);
+}
+
+function matchesTextFilter(
+  record: MasterDataRecord,
+  key: string,
+  conditions: readonly TextFilterCondition[],
+  labels: EntityReferenceData['labels'],
+  dateZone: DateZone,
+  dateFormat: DateFormat,
+): boolean {
+  const value = displayRecordField(record, key, labels, dateZone, dateFormat)
+    .trim()
+    .toLocaleLowerCase();
+  return conditions
+    .filter((condition) => condition.value.trim().length > 0)
+    .reduce<boolean | null>((result, condition) => {
+      const matches = matchesTextCondition(value, condition);
+      if (result === null) return matches;
+      return condition.join === 'or' ? result || matches : result && matches;
+    }, null) ?? true;
 }
 
 export function getEntityColumnFilterDefinitions(
@@ -1303,12 +1339,7 @@ function displayRecordField(
     return '';
   }
   const rawValue = formatFieldValue(key, value, dateZone, dateFormat);
-  if (labels[key] && rawValue.includes(',')) {
-    return splitReferenceIds(rawValue)
-      .map((id) => labels[key]?.[id] ?? id)
-      .join(', ');
-  }
-  return labels[key]?.[rawValue] ?? rawValue;
+  return resolveDisplayLabel(key, rawValue, labels);
 }
 
 export function fieldDisplayValue(record: MasterDataRecord, key: string, dateZone: DateZone = 'local', dateFormat: DateFormat = 'medium'): string {
@@ -1327,6 +1358,14 @@ export function displayRecordValue(
   dateFormat: DateFormat = 'medium',
 ): string {
   const rawValue = fieldDisplayValue(record, key, dateZone, dateFormat);
+  return resolveDisplayLabel(key, rawValue, labels);
+}
+
+function resolveDisplayLabel(
+  key: string,
+  rawValue: string,
+  labels: EntityReferenceData['labels'],
+): string {
   if (labels[key] && rawValue.includes(',')) {
     return splitReferenceIds(rawValue)
       .map((id) => labels[key]?.[id] ?? id)
