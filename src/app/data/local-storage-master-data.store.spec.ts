@@ -15,20 +15,16 @@ describe('LocalStorageMasterDataStore', () => {
     TestBed.resetTestingModule();
   });
 
-  it('converts legacy tag numbers without changing record IDs or assignments', () => {
+  it('rejects stored tags without a 24-digit tag number', () => {
     const initial = createStore().snapshot();
-    const legacy = {
+    const invalid = {
       ...initial,
       tags: initial.tags.map((tag) => ({ ...tag, fields: { ...tag.fields, tagId: tag.id } })),
     };
-    localStorage.setItem(MASTER_DATA_STORAGE_KEY, JSON.stringify(legacy));
+    localStorage.setItem(MASTER_DATA_STORAGE_KEY, JSON.stringify(invalid));
     TestBed.resetTestingModule();
-    const restored = createStore();
-    expect(restored.list('tags').map((tag) => tag.id)).toEqual(initial.tags.map((tag) => tag.id));
-    expect(restored.list('tags').map((tag) => tag.fields['tagId']))
-      .toEqual(initial.tags.map((tag) => tag.fields['tagId']));
-    expect(restored.list('tags')[0].fields['assignedId']).toBe(initial.tags[0].fields['assignedId']);
-    expect(JSON.parse(localStorage.getItem(MASTER_DATA_STORAGE_KEY) ?? 'null')).toEqual(restored.snapshot());
+    expect(() => createStore()).toThrow(`Stored CREST data in "${MASTER_DATA_STORAGE_KEY}" is invalid.`);
+    expect(JSON.parse(localStorage.getItem(MASTER_DATA_STORAGE_KEY) ?? 'null')).toEqual(invalid);
   });
 
   it('keeps the last issued tag number across deletion and reload', () => {

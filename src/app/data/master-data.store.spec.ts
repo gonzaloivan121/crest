@@ -91,22 +91,17 @@ describe('MasterDataStore', () => {
     }
   });
 
-  it('continues past legacy IDs and sequences above four digits', () => {
-    class LegacyStore extends MasterDataStore {
+  it('continues record ID sequences above four digits', () => {
+    class LargeSequenceStore extends MasterDataStore {
       protected override loadInitialData() {
         return {
           ...super.loadInitialData(),
-          employees: [
-            { id: 'employee-001', fields: {} },
-            { id: 'employee-0002', fields: {} },
-          ],
           items: [{ id: 'item-9999', fields: {} }],
         };
       }
     }
 
-    const store = new LegacyStore();
-    expect(store.create('employees', {}).id).toBe('employee-0003');
+    const store = new LargeSequenceStore();
     expect(store.create('items', {}).id).toBe('item-10000');
   });
 

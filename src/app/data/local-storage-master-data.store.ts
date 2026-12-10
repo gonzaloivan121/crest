@@ -2,7 +2,6 @@ import { inject, InjectionToken, Service } from '@angular/core';
 import { entityKinds, MasterDataRecord, MasterDataSeed } from '../domain/master-data';
 import { mockMasterData } from './mock-master-data';
 import { MasterDataStore } from './master-data.store';
-import { nextDemoTagNumber } from './demo-tag-number';
 
 export const MASTER_DATA_STORAGE_KEY = 'crest.master-data';
 
@@ -33,23 +32,7 @@ function loadStoredData(storage: Storage): MasterDataSeed {
 
   const parsed: unknown = JSON.parse(serialized);
   if (isMasterDataSeed(parsed)) {
-    const legacyTags = parsed.tags.filter((tag) =>
-      typeof tag.fields['tagId'] === 'string' && /^tag-\d+$/.test(tag.fields['tagId']),
-    );
-    if (legacyTags.length === 0) return parsed;
-
-    const converted = parsed.tags.filter((tag) => !legacyTags.includes(tag));
-    let lastIssued = parsed.lastDemoTagNumber;
-    const tags = parsed.tags.map((tag) => {
-      if (!legacyTags.includes(tag)) return tag;
-      lastIssued = nextDemoTagNumber(converted, lastIssued);
-      const updated = { ...tag, fields: { ...tag.fields, tagId: lastIssued } };
-      converted.push(updated);
-      return updated;
-    });
-    const updated = { ...parsed, tags, lastDemoTagNumber: lastIssued };
-    storage.setItem(MASTER_DATA_STORAGE_KEY, JSON.stringify(updated));
-    return updated;
+    return parsed;
   }
 
   throw new Error(
@@ -62,7 +45,11 @@ function isMasterDataSeed(value: unknown): value is MasterDataSeed {
     isObject(value) &&
     (value['lastDemoTagNumber'] === undefined ||
       (typeof value['lastDemoTagNumber'] === 'string' && /^\d{24}$/.test(value['lastDemoTagNumber']))) &&
-    entityKinds.every((kind) => isRecordCollection(value[kind]))
+    entityKinds.every((kind) => isRecordCollection(value[kind])) &&
+    isRecordCollection(value['tags']) &&
+    value['tags'].every((tag) =>
+      typeof tag.fields['tagId'] === 'string' && /^\d{24}$/.test(tag.fields['tagId']),
+    )
   );
 }
 
