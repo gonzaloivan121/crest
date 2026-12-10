@@ -19,15 +19,15 @@ describe('App routes', () => {
       await router.navigateByUrl(`/workspace/${entity}`);
       expect(document.title).toBe(`${entityDefinitions[entity].label} | CREST`);
 
-      await router.navigateByUrl(`/workspace/${entity}/record-001`);
+      await router.navigateByUrl(`/workspace/${entity}/record-0001`);
       expect(document.title).toBe(`${entityDefinitions[entity].label} | CREST`);
     }
 
     await router.navigateByUrl('/workspace/employees');
     await router.navigateByUrl('/workspace/roles');
     expect(document.title).toBe('Roles | CREST');
-    await router.navigateByUrl('/workspace/employees/record-001');
-    await router.navigateByUrl('/workspace/roles/record-001');
+    await router.navigateByUrl('/workspace/employees/record-0001');
+    await router.navigateByUrl('/workspace/roles/record-0001');
     expect(document.title).toBe('Roles | CREST');
 
     await router.navigateByUrl('/workspace/not-an-entity');

@@ -56,7 +56,7 @@ describe('SettingsPage integration', () => {
       .map((element) => element.textContent?.trim());
     expect(headers[0]).toBe('Item');
     expect(headers).not.toContain('Package label');
-    expect(compiled.querySelector('#record-package-001 button[aria-label="Delete PKG-2026-0042"]')).not.toBeNull();
+    expect(compiled.querySelector('#record-package-0001 button[aria-label="Delete PKG-2026-0042"]')).not.toBeNull();
     expect(compiled.querySelector('tbody tr td')?.classList.contains('py-2')).toBe(true);
     expect(compiled.querySelector('tbody tr')?.classList.contains('odd:bg-[#fdfefd]')).toBe(false);
     expect(compiled.querySelector('tbody tr td:last-child')?.classList.contains('py-2')).toBe(true);
@@ -72,7 +72,7 @@ describe('SettingsPage integration', () => {
     Array.from(compiled.querySelectorAll('button'))
       .find((button) => button.textContent?.trim() === 'Reset all settings')?.click();
     fixture.detectChanges();
-    expect(localStorage.getItem('crest.settings.employee-001')).toBeNull();
+    expect(localStorage.getItem('crest.settings.employee-0001')).toBeNull();
     await router.navigateByUrl('/workspace/packages');
     fixture.detectChanges();
     await fixture.whenStable();

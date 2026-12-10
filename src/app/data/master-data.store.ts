@@ -9,6 +9,7 @@ import {
 } from '../domain/master-data';
 import { mockMasterData } from './mock-master-data';
 import { nextDemoTagNumber } from './demo-tag-number';
+import { recordId } from './record-id';
 
 export interface MasterDataRepository {
   list(kind: EntityKind): readonly MasterDataRecord[];
@@ -128,5 +129,5 @@ function nextRecordId(kind: EntityKind, records: readonly MasterDataRecord[]): s
       return suffix ? Math.max(greatest, Number(suffix)) : greatest;
     }, 0);
 
-  return `${prefix}-${String(greatestSequence + 1).padStart(3, '0')}`;
+  return recordId(prefix, greatestSequence + 1);
 }

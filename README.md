@@ -85,9 +85,11 @@ First-time activation and password reset use single-use codes that expire after 
 
 The default repository uses browser local storage seeded with demo records, including multi-year package and transport history. Records persist in that browser until storage is cleared; they do not sync across browsers or devices.
 
+New record IDs use a minimum of four digits (for example, `employee-0001`). Existing stored IDs and their references are left unchanged.
+
 Existing storage created before timestamp fields were added is incompatible. Clear the `crest.master-data` local-storage entry to reload demo data; no migration is performed.
 
-Existing demo tag identifiers in the `tag-001` format are converted to sequential 24-digit identifiers when stored data is loaded. Internal record IDs and assignments remain unchanged.
+Existing demo tag identifiers in the `tag-0001` format are converted to sequential 24-digit identifiers when stored data is loaded. Internal record IDs and assignments remain unchanged.
 
 Transports saved before the address field was added remain without an address until edited. Choose an address when saving a new or edited transport.
 

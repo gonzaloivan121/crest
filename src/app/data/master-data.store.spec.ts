@@ -4,18 +4,18 @@ import { entityKinds } from '../domain/master-data';
 describe('MasterDataStore', () => {
   it('prevents assigning the same plant or package to more than one tag', () => {
     const store = new MasterDataStore();
-    for (const [assignedEntity, assignedId] of [['Package', 'package-001'], ['Plant', 'plant-001']]) {
+    for (const [assignedEntity, assignedId] of [['Package', 'package-0001'], ['Plant', 'plant-0001']]) {
       expect(() => store.create('tags', { assignedEntity, assignedId }))
         .toThrow('This record is already assigned to another tag.');
     }
 
-    const tag = store.create('tags', { assignedEntity: 'Package', assignedId: 'package-002' });
-    expect(() => store.update('tags', tag.id, { assignedEntity: 'Package', assignedId: 'package-001' }))
+    const tag = store.create('tags', { assignedEntity: 'Package', assignedId: 'package-0002' });
+    expect(() => store.update('tags', tag.id, { assignedEntity: 'Package', assignedId: 'package-0001' }))
       .toThrow('This record is already assigned to another tag.');
-    expect(store.update('tags', tag.id, { assignedEntity: 'Package', assignedId: 'package-002' }).id)
+    expect(store.update('tags', tag.id, { assignedEntity: 'Package', assignedId: 'package-0002' }).id)
       .toBe(tag.id);
     store.update('tags', tag.id, { assignedEntity: '', assignedId: '' });
-    expect(store.create('tags', { assignedEntity: 'Package', assignedId: 'package-002' }).id)
+    expect(store.create('tags', { assignedEntity: 'Package', assignedId: 'package-0002' }).id)
       .not.toBe(tag.id);
   });
 
@@ -79,13 +79,44 @@ describe('MasterDataStore', () => {
     }
   });
 
+  it('uses unique four-digit IDs for seeded and newly created records', () => {
+    const store = new MasterDataStore();
+    for (const kind of entityKinds) {
+      const ids = store.list(kind).map((record) => record.id);
+      expect(ids.every((id) => /^[a-z-]+-\d{4}$/.test(id))).toBe(true);
+      expect(new Set(ids).size).toBe(ids.length);
+      const created = store.create(kind, {});
+      expect(created.id).toMatch(/^[a-z-]+-\d{4}$/);
+      expect(ids).not.toContain(created.id);
+    }
+  });
+
+  it('continues past legacy IDs and sequences above four digits', () => {
+    class LegacyStore extends MasterDataStore {
+      protected override loadInitialData() {
+        return {
+          ...super.loadInitialData(),
+          employees: [
+            { id: 'employee-001', fields: {} },
+            { id: 'employee-0002', fields: {} },
+          ],
+          items: [{ id: 'item-9999', fields: {} }],
+        };
+      }
+    }
+
+    const store = new LegacyStore();
+    expect(store.create('employees', {}).id).toBe('employee-0003');
+    expect(store.create('items', {}).id).toBe('item-10000');
+  });
+
   it('creates, updates, and removes records in the selected collection', () => {
     const store = new MasterDataStore();
     const initialItems = store.list('items').length;
     const record = store.create('items', {
       itemName: 'Test flower',
-      categoryId: 'category-001',
-      sku: 'TEST-001',
+      categoryId: 'category-0001',
+      sku: 'TEST-0001',
       unit: 'Each',
       status: 'Active',
     });

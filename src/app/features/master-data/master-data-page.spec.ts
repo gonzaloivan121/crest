@@ -22,7 +22,7 @@ describe('MasterDataPage integration', () => {
       ).filter(Boolean),
     ).toEqual(['Make', 'Model', 'Description', 'License plate', 'VIN', 'Status', 'Created at', 'Updated at']);
     const vehicleCells = Array.from(
-      compiled.querySelectorAll('#record-vehicle-001 td'),
+      compiled.querySelectorAll('#record-vehicle-0001 td'),
     ).map((cell) => cell.textContent?.trim());
     expect(vehicleCells?.slice(1, 7)).toEqual([
       'Ford',
@@ -40,25 +40,25 @@ describe('MasterDataPage integration', () => {
 
     const confirmation = compiled.querySelector('[aria-label="Confirm record deletion"]');
     expect(confirmation?.textContent).toContain('referenced by');
-    expect(confirmation?.textContent).toContain('TR-2026-001');
-    expect(confirmation?.textContent).toContain('TR-2026-002');
+    expect(confirmation?.textContent).toContain('TR-2026-0001');
+    expect(confirmation?.textContent).toContain('TR-2026-0009');
     expect(
       confirmation?.querySelector<HTMLButtonElement>('button[disabled]')?.textContent,
     ).toContain('Resolve references first');
     const referencedTransport = confirmation?.querySelector<HTMLAnchorElement>(
-      'a[aria-haspopup="dialog"][href="/workspace/transports/transport-001"]',
+      'a[aria-haspopup="dialog"][href="/workspace/transports/transport-0001"]',
     );
     expect(referencedTransport).not.toBeNull();
     referencedTransport?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
     fixture.detectChanges();
     const transportPreview = confirmation?.querySelector<HTMLElement>('[role="dialog"]');
     expect(transportPreview?.textContent).toContain('Referenced record');
-    expect(transportPreview?.textContent).toContain('TR-2026-001');
+    expect(transportPreview?.textContent).toContain('TR-2026-0001');
     const driverReference = transportPreview?.querySelector<HTMLAnchorElement>(
-      'a[aria-haspopup="dialog"][href="/workspace/drivers/driver-001"]',
+      'a[aria-haspopup="dialog"][href="/workspace/drivers/driver-0001"]',
     );
     const vehicleReference = transportPreview?.querySelector<HTMLAnchorElement>(
-      'a[aria-haspopup="dialog"][href="/workspace/vehicles/vehicle-001"]',
+      'a[aria-haspopup="dialog"][href="/workspace/vehicles/vehicle-0001"]',
     );
     expect(driverReference?.textContent?.trim()).toBe('Jordan Lee');
     expect(vehicleReference?.textContent?.trim()).toBe('Ford Transit 250 (NJ T82-KLM)');
@@ -94,11 +94,11 @@ describe('MasterDataPage integration', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const categoryLink = compiled.querySelector<HTMLAnchorElement>(
-      '#record-item-001 a[href="/workspace/categories/category-001"]',
+      '#record-item-0001 a[href="/workspace/categories/category-0001"]',
     );
     expect(categoryLink?.textContent?.trim()).toBe('Usable cannabis');
     expect(categoryLink?.getAttribute('aria-describedby')).toBe(
-      'reference-preview-item-001-categoryId',
+      'reference-preview-item-0001-categoryId',
     );
     categoryLink?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
     fixture.detectChanges();
@@ -112,7 +112,7 @@ describe('MasterDataPage integration', () => {
     expect(categoryPopover?.textContent).toContain('Description');
     expect(categoryPopover?.textContent).toContain('Finished and packaged cannabis products.');
     const viewRecordLink = categoryPopover?.querySelector<HTMLAnchorElement>(
-      'a[href="/workspace/categories/category-001"]',
+      'a[href="/workspace/categories/category-0001"]',
     );
     expect(viewRecordLink?.textContent?.trim()).toBe('View record');
 
@@ -136,7 +136,7 @@ describe('MasterDataPage integration', () => {
     addItemButton?.click();
     fixture.detectChanges();
     expect(
-      compiled.querySelector('#field-categoryId option[value="category-001"]')?.textContent?.trim(),
+      compiled.querySelector('#field-categoryId option[value="category-0001"]')?.textContent?.trim(),
     ).toBe('Usable cannabis');
 
     await router.navigateByUrl('/workspace/categories');
@@ -151,7 +151,7 @@ describe('MasterDataPage integration', () => {
     const confirmation = compiled.querySelector('[aria-label="Confirm record deletion"]');
     expect(confirmation?.textContent).toContain('Item');
     expect(
-      confirmation?.querySelector('a[href="/workspace/items/item-001"]'),
+      confirmation?.querySelector('a[href="/workspace/items/item-0001"]'),
     ).not.toBeNull();
     expect(
       confirmation?.querySelector<HTMLButtonElement>('button[disabled]')?.textContent,

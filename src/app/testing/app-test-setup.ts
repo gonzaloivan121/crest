@@ -36,9 +36,9 @@ export function setupAppTest(): void {
   beforeEach(async () => {
     localStorage.removeItem('crest.credentials');
     localStorage.removeItem('crest.auth-codes');
-    localStorage.removeItem('crest.settings.employee-001');
-    localStorage.removeItem('crest.settings.employee-002');
-    sessionStorage.setItem(AUTH_SESSION_KEY, 'employee-001');
+    localStorage.removeItem('crest.settings.employee-0001');
+    localStorage.removeItem('crest.settings.employee-0002');
+    sessionStorage.setItem(AUTH_SESSION_KEY, 'employee-0001');
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [provideRouter(routes)],
@@ -49,8 +49,8 @@ export function setupAppTest(): void {
     localStorage.removeItem('crest.credentials');
     localStorage.removeItem('crest.auth-codes');
     sessionStorage.removeItem(AUTH_SESSION_KEY);
-    localStorage.removeItem('crest.settings.employee-001');
-    localStorage.removeItem('crest.settings.employee-002');
+    localStorage.removeItem('crest.settings.employee-0001');
+    localStorage.removeItem('crest.settings.employee-0002');
     TestBed.resetTestingModule();
   });
 }

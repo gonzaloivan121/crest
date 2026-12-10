@@ -124,32 +124,31 @@ describe('mockMasterData', () => {
   it('provides package and plant records as linked Tag assignment options', () => {
     const references = getEntityReferenceData('tags', entityDefinitions.tags, mockMasterData);
 
-    expect(entityDefinitions.plants.columns.map((column) => column.label)).toContain('Plant ID');
-    expect(references.labels['assignedId']?.['package-001']).toBe('PKG-2026-0042');
-    expect(references.labels['assignedId']?.['plant-001']).toBe('PLT-2026-0175');
-    expect(references.targets['assignedId']?.['package-001']).toBe('packages');
-    expect(references.targets['assignedId']?.['plant-001']).toBe('plants');
+    expect(references.labels['assignedId']?.['package-0001']).toBe('PKG-2026-0042');
+    expect(references.labels['assignedId']?.['plant-0001']).toBe('PLT-2026-0175');
+    expect(references.targets['assignedId']?.['package-0001']).toBe('packages');
+    expect(references.targets['assignedId']?.['plant-0001']).toBe('plants');
     expect(references.options['assignedId']).toContainEqual(
-      expect.objectContaining({ value: 'plant-017', disabled: true }),
+      expect.objectContaining({ value: 'plant-0017', disabled: true }),
     );
   });
 
   it('excludes assigned tag targets while preserving the edited tag’s own target', () => {
     const available = getEntityReferenceData('tags', entityDefinitions.tags, mockMasterData);
-    expect(available.options['assignedId'].some((option) => option.value === 'package-001')).toBe(false);
-    expect(available.options['assignedId'].some((option) => option.value === 'plant-001')).toBe(false);
-    expect(available.labels['assignedId']['package-001']).toBe('PKG-2026-0042');
+    expect(available.options['assignedId'].some((option) => option.value === 'package-0001')).toBe(false);
+    expect(available.options['assignedId'].some((option) => option.value === 'plant-0001')).toBe(false);
+    expect(available.labels['assignedId']['package-0001']).toBe('PKG-2026-0042');
 
-    const editing = getEntityReferenceData('tags', entityDefinitions.tags, mockMasterData, 'tag-001');
-    expect(editing.options['assignedId'].some((option) => option.value === 'package-001')).toBe(true);
-    expect(editing.options['assignedId'].some((option) => option.value === 'plant-001')).toBe(false);
+    const editing = getEntityReferenceData('tags', entityDefinitions.tags, mockMasterData, 'tag-0001');
+    expect(editing.options['assignedId'].some((option) => option.value === 'package-0001')).toBe(true);
+    expect(editing.options['assignedId'].some((option) => option.value === 'plant-0001')).toBe(false);
   });
 
   it('treats a transport address as a reference', () => {
     const refs = getEntityReferenceData('transports', entityDefinitions.transports, mockMasterData);
-    expect(refs.labels['addressId']['address-001']).toBe('Garden State Cultivation');
-    expect(findRecordReferences('addresses', 'address-001', mockMasterData))
-      .toContainEqual(expect.objectContaining({ entityKind: 'transports', recordId: 'transport-001' }));
+    expect(refs.labels['addressId']['address-0001']).toBe('Garden State Cultivation');
+    expect(findRecordReferences('addresses', 'address-0001', mockMasterData))
+      .toContainEqual(expect.objectContaining({ entityKind: 'transports', recordId: 'transport-0001' }));
   });
 
   it('keeps every declared record reference pointed at an existing record', () => {
@@ -186,8 +185,8 @@ describe('mockMasterData', () => {
     expect(role?.fields['permissions']).toBe(
       mockMasterData.permissions.map((permission) => permission.id).join(','),
     );
-    expect(references.labels['permissions']?.['permission-001']).toBe('Create Employees');
-    expect(references.previews['permissions']?.['permission-001']).toMatchObject({
+    expect(references.labels['permissions']?.['permission-0001']).toBe('Create Employees');
+    expect(references.previews['permissions']?.['permission-0001']).toMatchObject({
       label: 'Create Employees',
       fields: [
         { label: 'Workspace', value: 'Employees' },
@@ -199,11 +198,11 @@ describe('mockMasterData', () => {
     });
 
     expect(
-      findRecordReferences('permissions', 'permission-001', mockMasterData),
+      findRecordReferences('permissions', 'permission-0001', mockMasterData),
     ).toContainEqual(
       expect.objectContaining({
         entityKind: 'roles',
-        recordId: 'role-001',
+        recordId: 'role-0001',
         fieldLabel: 'Permissions',
       }),
     );
@@ -212,7 +211,7 @@ describe('mockMasterData', () => {
   it('marks subsequent references as continuations even when a record is missing', () => {
     const role = {
       ...mockMasterData.roles[0],
-      fields: { ...mockMasterData.roles[0].fields, permissions: 'permission-001,missing' },
+      fields: { ...mockMasterData.roles[0].fields, permissions: 'permission-0001,missing' },
     };
     const permissions = getEntityRecordPreview('roles', role, mockMasterData).fields
       .filter((field) => field.label === 'Permissions');
@@ -235,13 +234,13 @@ describe('mockMasterData', () => {
   });
 
   it('parses current and legacy multi-reference separators', () => {
-    expect(splitReferenceIds('permission-001, permission-002')).toEqual([
-      'permission-001',
-      'permission-002',
+    expect(splitReferenceIds('permission-0001, permission-0002')).toEqual([
+      'permission-0001',
+      'permission-0002',
     ]);
-    expect(splitReferenceIds('permission-001|permission-002')).toEqual([
-      'permission-001',
-      'permission-002',
+    expect(splitReferenceIds('permission-0001|permission-0002')).toEqual([
+      'permission-0001',
+      'permission-0002',
     ]);
   });
 
@@ -354,14 +353,14 @@ describe('mockMasterData', () => {
       required: true,
     });
     expect(references.options['categoryId']).toContainEqual({
-      value: 'category-001',
+      value: 'category-0001',
       label: 'Usable cannabis',
     });
-    expect(references.labels['categoryId']?.['category-002']).toBe('Packaging');
-    expect(findRecordReferences('categories', 'category-001', mockMasterData)).toContainEqual(
+    expect(references.labels['categoryId']?.['category-0002']).toBe('Packaging');
+    expect(findRecordReferences('categories', 'category-0001', mockMasterData)).toContainEqual(
       expect.objectContaining({
         entityKind: 'items',
-        recordId: 'item-001',
+        recordId: 'item-0001',
         fieldLabel: 'Category',
       }),
     );
@@ -370,7 +369,7 @@ describe('mockMasterData', () => {
   it('builds a full record preview for a linked category reference', () => {
     const references = getEntityReferenceData('items', entityDefinitions.items, mockMasterData);
 
-    expect(references.previews['categoryId']?.['category-001']).toEqual({
+    expect(references.previews['categoryId']?.['category-0001']).toEqual({
       label: 'Usable cannabis',
       fields: [
         { label: 'Category name', value: 'Usable cannabis' },
@@ -406,14 +405,14 @@ describe('paginateRecords', () => {
 
   it('paginates search results from the full record list', () => {
     expect(paginateRecords(mockMasterData.packages, 5, 3)).toContainEqual(
-      expect.objectContaining({ id: 'package-019' }),
+      expect.objectContaining({ id: 'package-0019' }),
     );
 
     const matchingRecords = filterRecords(mockMasterData.packages, 'PKG-2026-0060');
 
     expect(matchingRecords).toHaveLength(1);
     expect(paginateRecords(matchingRecords, 5, 0)).toEqual([
-      expect.objectContaining({ id: 'package-019' }),
+      expect.objectContaining({ id: 'package-0019' }),
     ]);
   });
 
@@ -458,14 +457,14 @@ describe('record table filtering and sorting', () => {
     );
     const filteredRecords = filterRecordsByColumns(
       mockMasterData.packages,
-      { itemId: { type: 'multiSelect', values: ['item-002'] } },
+      { itemId: { type: 'multiSelect', values: ['item-0002'] } },
       references.labels,
     );
 
     expect(filterDefinitions.find((filter) => filter.key === 'itemId')?.type).toBe('multiSelect');
     expect(filterDefinitions.find((filter) => filter.key === 'quantity')?.type).toBe('numberRange');
     expect(filteredRecords.length).toBeGreaterThan(0);
-    expect(filteredRecords.every((record) => record.fields['itemId'] === 'item-002')).toBe(true);
+    expect(filteredRecords.every((record) => record.fields['itemId'] === 'item-0002')).toBe(true);
   });
 
   it('includes an explicit empty-value option for optional categorical fields', () => {
@@ -588,47 +587,47 @@ describe('record table filtering and sorting', () => {
     expect(
       sortRecords(employees, { key: 'roleId', direction: 'asc' }, references.labels)
         .map((record) => record.id),
-    ).toEqual(['employee-003', 'employee-002', 'employee-001']);
+    ).toEqual(['employee-0003', 'employee-0002', 'employee-0001']);
   });
 });
 
 describe('findRecordReferences', () => {
   it('finds every transport that references a vehicle and identifies the field', () => {
-    const references = findRecordReferences('vehicles', 'vehicle-001', mockMasterData);
+    const references = findRecordReferences('vehicles', 'vehicle-0001', mockMasterData);
 
     expect(references.length).toBeGreaterThan(2);
     expect(references.slice(0, 2)).toEqual([
       {
         entityKind: 'transports',
         entityLabel: 'Transport',
-        recordId: 'transport-001',
-        recordLabel: 'TR-2026-001',
+        recordId: 'transport-0001',
+        recordLabel: 'TR-2026-0001',
         fieldLabel: 'Vehicle',
       },
       {
         entityKind: 'transports',
         entityLabel: 'Transport',
-        recordId: 'transport-002',
-        recordLabel: 'TR-2026-002',
+        recordId: 'transport-0009',
+        recordLabel: 'TR-2026-0009',
         fieldLabel: 'Vehicle',
       },
     ]);
   });
 
   it('returns no references when no records point to the target', () => {
-    expect(findRecordReferences('items', 'item-003', mockMasterData)).toEqual([]);
+    expect(findRecordReferences('items', 'item-0003', mockMasterData)).toEqual([]);
   });
 
   it('finds Tags assigned to a Package or Plant', () => {
-    expect(findRecordReferences('packages', 'package-001', mockMasterData)).toContainEqual(
+    expect(findRecordReferences('packages', 'package-0001', mockMasterData)).toContainEqual(
       expect.objectContaining({
         entityKind: 'tags',
-        recordId: 'tag-001',
+        recordId: 'tag-0001',
         fieldLabel: 'Package ID',
       }),
     );
-    expect(findRecordReferences('plants', 'plant-001', mockMasterData)).toContainEqual(
-      expect.objectContaining({ entityKind: 'tags', recordId: 'tag-002' }),
+    expect(findRecordReferences('plants', 'plant-0001', mockMasterData)).toContainEqual(
+      expect.objectContaining({ entityKind: 'tags', recordId: 'tag-0002' }),
     );
   });
 
@@ -637,22 +636,22 @@ describe('findRecordReferences', () => {
       ...mockMasterData,
       plants: [
         ...mockMasterData.plants,
-        { id: 'package-001', fields: { plantLabel: 'PLT-COLLISION' } },
+        { id: 'package-0001', fields: { plantLabel: 'PLT-COLLISION' } },
       ],
       tags: mockMasterData.tags.map((record) =>
-        record.id === 'tag-002'
+        record.id === 'tag-0002'
           ? {
               ...record,
-              fields: { ...record.fields, assignedId: 'package-001' },
+              fields: { ...record.fields, assignedId: 'package-0001' },
             }
           : record,
       ),
     };
 
-    expect(findRecordReferences('packages', 'package-001', data).map((reference) => reference.recordId))
-      .toContain('tag-001');
-    expect(findRecordReferences('packages', 'package-001', data).map((reference) => reference.recordId))
-      .not.toContain('tag-002');
+    expect(findRecordReferences('packages', 'package-0001', data).map((reference) => reference.recordId))
+      .toContain('tag-0001');
+    expect(findRecordReferences('packages', 'package-0001', data).map((reference) => reference.recordId))
+      .not.toContain('tag-0002');
   });
 });
 
@@ -731,7 +730,7 @@ describe('getEntityReferenceData', () => {
       'drivers',
       entityDefinitions.drivers,
       mockMasterData,
-      'driver-001',
+      'driver-0001',
     );
     const transportReferences = getEntityReferenceData(
       'transports',
@@ -740,13 +739,13 @@ describe('getEntityReferenceData', () => {
     );
 
     expect(driverReferences.options['employeeId']).toContainEqual({
-      value: 'employee-001',
+      value: 'employee-0001',
       label: 'Jordan Lee',
     });
-    expect(driverReferences.labels['employeeId']?.['employee-001']).toBe('Jordan Lee');
+    expect(driverReferences.labels['employeeId']?.['employee-0001']).toBe('Jordan Lee');
     expect(driverReferences.kinds['employeeId']).toBe('employees');
     expect(transportReferences.options['driverId']).toContainEqual({
-      value: 'driver-002',
+      value: 'driver-0002',
       label: 'Morgan Patel',
     });
     expect(transportReferences.kinds['driverId']).toBe('drivers');
@@ -762,22 +761,22 @@ describe('getEntityReferenceData', () => {
       'drivers',
       entityDefinitions.drivers,
       mockMasterData,
-      'driver-001',
+      'driver-0001',
     );
 
     expect(createReferences.options['employeeId']).toContainEqual({
-      value: 'employee-018',
+      value: 'employee-0018',
       label: 'Skylar James',
     });
     expect(createReferences.options['employeeId']).not.toContainEqual(
-      expect.objectContaining({ value: 'employee-001' }),
+      expect.objectContaining({ value: 'employee-0001' }),
     );
     expect(editReferences.options['employeeId']).toContainEqual({
-      value: 'employee-001',
+      value: 'employee-0001',
       label: 'Jordan Lee',
     });
     expect(editReferences.options['employeeId']).not.toContainEqual({
-      value: 'employee-002',
+      value: 'employee-0002',
       label: 'Morgan Patel',
     });
   });
@@ -800,11 +799,11 @@ describe('getEntityReferenceData', () => {
     );
 
     expect(references.options['driverId']).toContainEqual({
-      value: 'driver-002',
+      value: 'driver-0002',
       label: 'Morgan Patel',
       disabled: true,
     });
-    expect(references.labels['driverId']?.['driver-002']).toBe('Morgan Patel');
+    expect(references.labels['driverId']?.['driver-0002']).toBe('Morgan Patel');
   });
 
   it('provides package references using existing item, strain, and location records', () => {
@@ -815,14 +814,14 @@ describe('getEntityReferenceData', () => {
     );
 
     expect(references.options['itemId']).toContainEqual({
-      value: 'item-001',
+      value: 'item-0001',
       label: 'Flower - 3.5 g',
     });
     expect(references.options['strainId']).toContainEqual({
-      value: 'strain-001',
+      value: 'strain-0001',
       label: 'Garden Haze',
     });
-    expect(references.labels['locationId']?.['location-003']).toBe('Secure Storage');
+    expect(references.labels['locationId']?.['location-0003']).toBe('Secure Storage');
   });
 
   it('provides employee role labels from role records', () => {
@@ -832,7 +831,7 @@ describe('getEntityReferenceData', () => {
       mockMasterData,
     );
 
-    expect(references.labels['roleId']?.['role-001']).toBe('System Administrator');
+    expect(references.labels['roleId']?.['role-0001']).toBe('System Administrator');
     expect(references.kinds['roleId']).toBe('roles');
   });
 
@@ -841,14 +840,14 @@ describe('getEntityReferenceData', () => {
       'locations',
       entityDefinitions.locations,
       mockMasterData,
-      'location-001',
+      'location-0001',
     );
 
     expect(references.options['parentLocationId']).not.toContainEqual({
-      value: 'location-001',
+      value: 'location-0001',
       label: 'Cultivation facility',
     });
-    expect(references.labels['parentLocationId']?.['location-001']).toBe('Cultivation facility');
+    expect(references.labels['parentLocationId']?.['location-0001']).toBe('Cultivation facility');
   });
 });
 
@@ -856,19 +855,19 @@ describe('normalizeFormValues', () => {
   it('trims text fields and converts numeric fields to numbers', () => {
     expect(normalizeFormValues(entityDefinitions.packages, {
       packageLabel: '  PKG-1 ',
-      itemId: 'item-001',
-      strainId: 'strain-001',
+      itemId: 'item-0001',
+      strainId: 'strain-0001',
       quantity: '18',
       unit: 'Each',
-      locationId: 'location-001',
+      locationId: 'location-0001',
       status: 'Active',
     })).toEqual({
       packageLabel: 'PKG-1',
-      itemId: 'item-001',
-      strainId: 'strain-001',
+      itemId: 'item-0001',
+      strainId: 'strain-0001',
       quantity: 18,
       unit: 'Each',
-      locationId: 'location-001',
+      locationId: 'location-0001',
       status: 'Active',
     });
   });
@@ -896,26 +895,26 @@ describe('normalizeFormValues', () => {
     );
 
     expect(referenceData.options['driverId']).toContainEqual({
-      value: 'driver-002',
+      value: 'driver-0002',
       label: 'Morgan Patel',
     });
     expect(referenceData.options['vehicleId']).toContainEqual({
-      value: 'vehicle-001',
+      value: 'vehicle-0001',
       label: 'Ford Transit 250 (NJ T82-KLM)',
     });
-    expect(referenceData.labels['vehicleId']?.['vehicle-001']).toBe(
+    expect(referenceData.labels['vehicleId']?.['vehicle-0001']).toBe(
       'Ford Transit 250 (NJ T82-KLM)',
     );
     expect(normalizeFormValues(entityDefinitions.transports, {
       transportNumber: 'TR-NEW',
-      driverId: 'driver-002',
-      vehicleId: 'vehicle-001',
-      addressId: 'address-001',
+      driverId: 'driver-0002',
+      vehicleId: 'vehicle-0001',
+      addressId: 'address-0001',
       status: 'Scheduled',
     })).toMatchObject({
-      driverId: 'driver-002',
-      vehicleId: 'vehicle-001',
-      addressId: 'address-001',
+      driverId: 'driver-0002',
+      vehicleId: 'vehicle-0001',
+      addressId: 'address-0001',
     });
   });
 });

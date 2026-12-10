@@ -17,7 +17,7 @@ describe('ReferenceLink integration', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const roleLink = compiled.querySelector<HTMLAnchorElement>(
-      '#record-employee-001 a[href="/workspace/roles/role-001"]',
+      '#record-employee-0001 a[href="/workspace/roles/role-0001"]',
     );
     expect(roleLink).not.toBeNull();
     roleLink?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
@@ -42,11 +42,11 @@ describe('ReferenceLink integration', () => {
     const permissionGroup = permissionGroups[0];
     expect(permissionGroup.querySelectorAll(':scope > dd')).toHaveLength(entityKinds.length * 4);
     const firstPermission = permissionGroup.querySelector<HTMLAnchorElement>(
-      ':scope > dd > app-reference-link > div > a[href="/workspace/permissions/permission-001"]',
+      ':scope > dd > app-reference-link > div > a[href="/workspace/permissions/permission-0001"]',
     );
     expect(firstPermission?.textContent?.trim()).toBe('Create Employees');
     expect(permissionGroup.querySelector(
-      ':scope > dd > app-reference-link > div > a[href="/workspace/permissions/permission-002"]',
+      ':scope > dd > app-reference-link > div > a[href="/workspace/permissions/permission-0002"]',
     )?.textContent?.trim()).toBe('Read Employees');
     expect(details?.querySelector(':scope > div > dt')?.textContent).not.toBe('ID');
 
@@ -55,7 +55,7 @@ describe('ReferenceLink integration', () => {
     const nestedId = firstPermission?.getAttribute('aria-controls');
     const nestedPreview = nestedId ? compiled.querySelector<HTMLElement>(`#${nestedId}`) : null;
     expect(nestedPreview?.textContent).toContain('Workspace');
-    expect(nestedPreview?.textContent).not.toContain('permission-001');
+    expect(nestedPreview?.textContent).not.toContain('permission-0001');
     const nestedDetails = nestedPreview?.querySelector(':scope > dl');
     for (const label of ['Created at', 'Updated at']) {
       const row = Array.from(nestedDetails?.children ?? []).find(
@@ -81,16 +81,16 @@ describe('ReferenceLink integration', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const driverLink = compiled.querySelector(
-      '#record-transport-002 a',
+      '#record-transport-0002 a',
     ) as HTMLAnchorElement | null;
-    expect(driverLink?.getAttribute('href')).toBe('/workspace/drivers/driver-002');
+    expect(driverLink?.getAttribute('href')).toBe('/workspace/drivers/driver-0002');
 
     driverLink?.click();
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const driverRow = compiled.querySelector('#record-driver-002');
-    expect(router.url).toBe('/workspace/drivers/driver-002');
+    const driverRow = compiled.querySelector('#record-driver-0002');
+    expect(router.url).toBe('/workspace/drivers/driver-0002');
     expect(driverRow?.getAttribute('aria-current')).toBe('true');
   });
 
@@ -105,10 +105,10 @@ describe('ReferenceLink integration', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(
-      compiled.querySelector('#record-tag-001 a[href="/workspace/packages/package-001"]'),
+      compiled.querySelector('#record-tag-0001 a[href="/workspace/packages/package-0001"]'),
     ).not.toBeNull();
     expect(
-      compiled.querySelector('#record-tag-002 a[href="/workspace/plants/plant-001"]'),
+      compiled.querySelector('#record-tag-0002 a[href="/workspace/plants/plant-0001"]'),
     ).not.toBeNull();
   });
 });

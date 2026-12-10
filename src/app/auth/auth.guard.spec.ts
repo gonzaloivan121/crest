@@ -46,9 +46,9 @@ describe('authGuard integration', () => {
     expect(document.title).toBe('Packages | CREST');
     expect(compiled.querySelector('h1')?.textContent).toContain('Packages');
     expect(compiled.querySelector('button')?.textContent).not.toContain('Add Package');
-    expect(compiled.querySelector('#record-package-001 button')).toBeNull();
+    expect(compiled.querySelector('#record-package-0001 button')).toBeNull();
     expect(
-      compiled.querySelector('#record-package-001 td:nth-child(3) app-reference-link'),
+      compiled.querySelector('#record-package-0001 td:nth-child(3) app-reference-link'),
     ).toBeNull();
     expect(compiled.querySelector('#main-navigation a[href="/workspace/packages"]')).not.toBeNull();
     expect(compiled.querySelector('#main-navigation a[href="/workspace/employees"]')).toBeNull();

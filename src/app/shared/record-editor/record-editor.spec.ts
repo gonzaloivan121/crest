@@ -22,7 +22,7 @@ describe('RecordEditor integration', () => {
         header.querySelector('button span')?.textContent?.trim(),
       ).filter(Boolean),
     ).toEqual(['Workspace', 'Action', 'Status', 'Created at', 'Updated at']);
-    const timestamps = compiled.querySelectorAll('#record-permission-001 time');
+    const timestamps = compiled.querySelectorAll('#record-permission-0001 time');
     expect(timestamps).toHaveLength(2);
     expect(timestamps[0].getAttribute('datetime')).toBe('2024-01-01T00:00:00.000Z');
     expect(timestamps[0].textContent?.trim()).not.toBe('');
@@ -54,7 +54,7 @@ describe('RecordEditor integration', () => {
     fixture.detectChanges();
     expect(compiled.querySelector('[role="alert"]')?.textContent)
       .toContain('A Create permission for Packages already exists.');
-    expect(compiled.querySelector('#record-permission-057')).toBeNull();
+    expect(compiled.querySelector('#record-permission-0057')).toBeNull();
     compiled.querySelector<HTMLButtonElement>(
       'app-record-editor button[type="button"]',
     )?.click();
@@ -67,7 +67,7 @@ describe('RecordEditor integration', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const permissionLink = compiled.querySelector<HTMLAnchorElement>(
-      '#record-role-001 a[href="/workspace/permissions/permission-001"]',
+      '#record-role-0001 a[href="/workspace/permissions/permission-0001"]',
     );
     expect(permissionLink?.textContent?.trim()).toBe('Create Employees');
     permissionLink?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
@@ -77,7 +77,7 @@ describe('RecordEditor integration', () => {
       ? compiled.querySelector<HTMLElement>(`#${permissionPreviewId}`)
       : null;
     expect(permissionPreview?.textContent).toContain('Workspace');
-    expect(permissionPreview?.textContent).not.toContain('permission-001');
+    expect(permissionPreview?.textContent).not.toContain('permission-0001');
     expect(permissionPreview?.textContent).toContain('Create');
 
     Array.from(compiled.querySelectorAll('button')).find(
@@ -121,10 +121,10 @@ describe('RecordEditor integration', () => {
     compiled.querySelector('app-record-editor dialog')?.dispatchEvent(new Event('animationend'));
     fixture.detectChanges();
 
-    const createdRole = compiled.querySelector('#record-role-007');
+    const createdRole = compiled.querySelector('#record-role-0007');
     expect(createdRole?.textContent).toContain('Audit Reviewer');
     expect(
-      createdRole?.querySelector('a[href="/workspace/permissions/permission-049"]')
+      createdRole?.querySelector('a[href="/workspace/permissions/permission-0049"]')
         ?.textContent?.trim(),
     ).toBe('Create Packages');
   });
@@ -258,11 +258,11 @@ describe('RecordEditor integration', () => {
     fixture.detectChanges();
 
     expect(compiled.querySelector('label[for="field-assignedId"]')?.textContent).toContain('Plant ID');
-    expect(Array.from(assignedRecord.options).some((option) => option.value === 'plant-001')).toBe(false);
-    expect(Array.from(assignedRecord.options).some((option) => option.value === 'plant-002')).toBe(true);
-    expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-001')).toBe(false);
+    expect(Array.from(assignedRecord.options).some((option) => option.value === 'plant-0001')).toBe(false);
+    expect(Array.from(assignedRecord.options).some((option) => option.value === 'plant-0002')).toBe(true);
+    expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-0001')).toBe(false);
 
-    assignedRecord.value = 'plant-002';
+    assignedRecord.value = 'plant-0002';
     assignedRecord.dispatchEvent(new Event('change', { bubbles: true }));
     assignedTo.value = 'Package';
     assignedTo.dispatchEvent(new Event('change', { bubbles: true }));
@@ -270,8 +270,8 @@ describe('RecordEditor integration', () => {
 
     expect(assignedRecord.value).toBe('');
     expect(compiled.querySelector('label[for="field-assignedId"]')?.textContent).toContain('Package ID');
-    expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-001')).toBe(false);
-    expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-002')).toBe(true);
+    expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-0001')).toBe(false);
+    expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-0002')).toBe(true);
 
     const tagId = compiled.querySelector<HTMLInputElement>('#field-tagId');
     expect(tagId?.readOnly).toBe(true);
@@ -329,10 +329,10 @@ describe('RecordEditor integration', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(
-      compiled.querySelector('#record-transport-001 a[href="/workspace/vehicles/vehicle-001"]')?.textContent?.trim(),
+      compiled.querySelector('#record-transport-0001 a[href="/workspace/vehicles/vehicle-0001"]')?.textContent?.trim(),
     ).toBe('Ford Transit 250 (NJ T82-KLM)');
     expect(
-      compiled.querySelector('#record-transport-001 a[href="/workspace/addresses/address-001"]')?.textContent?.trim(),
+      compiled.querySelector('#record-transport-0001 a[href="/workspace/addresses/address-0001"]')?.textContent?.trim(),
     ).toBe('Garden State Cultivation');
 
     const addButton = Array.from(compiled.querySelectorAll('button')).find(
@@ -342,12 +342,12 @@ describe('RecordEditor integration', () => {
     fixture.detectChanges();
 
     const vehicleOption = compiled.querySelector<HTMLOptionElement>(
-      '#field-vehicleId option[value="vehicle-001"]',
+      '#field-vehicleId option[value="vehicle-0001"]',
     );
     expect(vehicleOption?.textContent?.trim()).toBe('Ford Transit 250 (NJ T82-KLM)');
     const address = compiled.querySelector<HTMLSelectElement>('#field-addressId');
     expect(address?.required).toBe(true);
-    expect(address?.querySelector('option[value="address-001"]')?.textContent?.trim())
+    expect(address?.querySelector('option[value="address-0001"]')?.textContent?.trim())
       .toBe('Garden State Cultivation');
 
     const number = compiled.querySelector<HTMLInputElement>('#field-transportNumber');
@@ -356,7 +356,7 @@ describe('RecordEditor integration', () => {
     if (!number || !driver || !vehicle || !address) throw new Error('Transport editor fields are missing.');
     number.value = 'TR-ADDRESS-TEST';
     number.dispatchEvent(new Event('input', { bubbles: true }));
-    for (const [select, value] of [[driver, 'driver-001'], [vehicle, 'vehicle-001'], [address, 'address-002']] as const) {
+    for (const [select, value] of [[driver, 'driver-0001'], [vehicle, 'vehicle-0001'], [address, 'address-0002']] as const) {
       select.value = value;
       select.dispatchEvent(new Event('change', { bubbles: true }));
     }
@@ -369,6 +369,6 @@ describe('RecordEditor integration', () => {
     fixture.detectChanges();
     const created = TestBed.inject(MASTER_DATA_REPOSITORY).list('transports')
       .find((record) => record.fields['transportNumber'] === 'TR-ADDRESS-TEST');
-    expect(created?.fields['addressId']).toBe('address-002');
+    expect(created?.fields['addressId']).toBe('address-0002');
   });
 });

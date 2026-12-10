@@ -34,7 +34,7 @@ describe('ColumnFilter integration', () => {
     fixture.detectChanges();
     set('#filter-value-packageLabel-1', '0061');
     expect(Array.from(compiled.querySelectorAll('tbody tr[id^="record-"]')).map((row) => row.id))
-      .toEqual(['record-package-019', 'record-package-020']);
+      .toEqual(['record-package-0019', 'record-package-0020']);
 
     compiled.querySelector<HTMLButtonElement>('button[aria-label="Remove Package label condition 2"]')?.click();
     fixture.detectChanges();
@@ -66,7 +66,7 @@ describe('ColumnFilter integration', () => {
     fixture.detectChanges();
 
     expect(compiled.querySelectorAll('tbody tr')).toHaveLength(1);
-    expect(compiled.querySelector('tbody tr')?.id).toBe('record-package-019');
+    expect(compiled.querySelector('tbody tr')?.id).toBe('record-package-0019');
 
     packageFilter.value = '';
     packageFilter.dispatchEvent(new Event('input', { bubbles: true }));
@@ -137,7 +137,7 @@ describe('ColumnFilter integration', () => {
     );
     fixture.detectChanges();
 
-    expect(compiled.querySelector('tbody tr')?.id).toBe('record-package-003');
+    expect(compiled.querySelector('tbody tr')?.id).toBe('record-package-0003');
 
     compiled.querySelector<HTMLButtonElement>(
       'button[aria-label="Sort by Quantity, descending"]',
@@ -154,7 +154,7 @@ describe('ColumnFilter integration', () => {
       'button[aria-label="Remove sorting by Quantity"]',
     )?.click();
     fixture.detectChanges();
-    expect(compiled.querySelector('tbody tr')?.id).toBe('record-package-001');
+    expect(compiled.querySelector('tbody tr')?.id).toBe('record-package-0001');
     expect(compiled.querySelector('th:nth-child(2)[aria-sort="none"] button')?.getAttribute('aria-label'))
       .toBe('Sort by Package label, ascending');
   });

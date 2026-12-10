@@ -21,7 +21,7 @@ describe('Modal integration', () => {
           ? Array.from(compiled.querySelectorAll('button')).find(
               (button) => button.textContent?.includes('Add Employee'),
             )
-          : compiled.querySelector<HTMLButtonElement>('#record-employee-001 button[aria-label^="Delete "]');
+          : compiled.querySelector<HTMLButtonElement>('#record-employee-0001 button[aria-label^="Delete "]');
         expect(opener).toBeTruthy();
         opener?.click();
         fixture.detectChanges();
@@ -56,7 +56,7 @@ describe('Modal integration', () => {
         dialog.dispatchEvent(new Event('animationend'));
         fixture.detectChanges();
         expect(compiled.querySelector('dialog')).toBeNull();
-        expect(compiled.querySelector('#record-employee-001')).not.toBeNull();
+        expect(compiled.querySelector('#record-employee-0001')).not.toBeNull();
       }
     }
   });
