@@ -1,6 +1,7 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterOutlet, Scroll } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { Sidebar } from './sidebar/sidebar';
@@ -20,6 +21,7 @@ function isDesktopViewport(): boolean {
 })
 export class AppLayout {
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
   protected readonly auth = inject(AuthService);
   protected readonly sidebarOpen = signal(false);
   protected readonly settings = inject(SettingsService);
@@ -33,6 +35,19 @@ export class AppLayout {
         takeUntilDestroyed(),
       )
       .subscribe(() => this.closeSidebar());
+    this.router.events
+      .pipe(
+        filter((event): event is Scroll => event instanceof Scroll),
+        takeUntilDestroyed(),
+      )
+      .subscribe((event) => {
+        if (!event.anchor || event.scrollBehavior === 'manual') return;
+        const target = this.document.getElementById(event.anchor);
+        if (target && this.document.querySelector('main')?.contains(target)) {
+          target.scrollIntoView();
+          target.focus({ preventScroll: true });
+        }
+      });
     if (typeof matchMedia === 'function') {
       const query = matchMedia('(min-width: 761px)');
       const update = () => this.desktop.set(query.matches);

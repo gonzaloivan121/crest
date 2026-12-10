@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 import { App } from '../app';
 import { routes } from '../app.routes';
@@ -41,7 +41,7 @@ export function setupAppTest(): void {
     sessionStorage.setItem(AUTH_SESSION_KEY, 'employee-0001');
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter(routes)],
+      providers: [provideRouter(routes, withInMemoryScrolling())],
     }).compileComponents();
   });
 

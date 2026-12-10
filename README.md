@@ -65,6 +65,8 @@ Active employees inherit Create, Read, Update, and Delete grants from their role
 
 Settings are stored separately per employee in this browser (`crest.settings.<employee-id>`). Employees can configure table columns and order, default page size, sidebar width, filter visibility, row density, date/time format and time zone, and reduced motion. Settings apply automatically, can be reset without deleting master data, and do not sync across devices.
 
+Programmatic scrolling is smooth by default, but respects both the system reduced-motion preference and the workspace's reduced-motion setting.
+
 The responsive navigation becomes a left-sliding drawer below 760px. Help and Support includes an in-app guide and answers to common questions. Semantic badges use visible text alongside color for statuses and informational counts.
 
 ## Demo access
