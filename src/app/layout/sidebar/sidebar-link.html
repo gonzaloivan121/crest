@@ -9,13 +9,13 @@
 >
   @if (item().icon; as icon) {
     <span
-      class="flex h-6 w-7 items-center justify-center rounded-md border border-[#53675b] text-[0.6rem] font-bold text-[#b7d3c2]"
+      class="flex shrink-0 h-6 w-7 items-center justify-center rounded-md border border-[#53675b] text-[0.6rem] font-bold text-[#b7d3c2]"
       aria-hidden="true"
     >
       {{ icon }}
     </span>
   }
   @if (!collapsed()) {
-    <span>{{ item().label }}</span>
+    <span class="block truncate">{{ item().label }}</span>
   }
 </a>
