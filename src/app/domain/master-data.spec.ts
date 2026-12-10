@@ -620,7 +620,7 @@ describe('findRecordReferences', () => {
       expect.objectContaining({
         entityKind: 'tags',
         recordId: 'tag-0001',
-        fieldLabel: 'Package ID',
+        fieldLabel: 'Package',
       }),
     );
     expect(findRecordReferences('plants', 'plant-0001', mockMasterData)).toContainEqual(
@@ -628,7 +628,7 @@ describe('findRecordReferences', () => {
     );
   });
 
-  it('resolves dynamic references using both the ID and assignment type', () => {
+  it('resolves dynamic references using both the record and assignment type', () => {
     const data = {
       ...mockMasterData,
       plants: [

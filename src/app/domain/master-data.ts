@@ -617,7 +617,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     columns: [
       { key: 'tagId', label: 'Tag' },
       { key: 'assignedEntity', label: 'Assigned to' },
-      { key: 'assignedId', label: 'Record ID' },
+      { key: 'assignedId', label: 'Record' },
       { key: 'status', label: 'Status' },
     ],
     fields: [
@@ -637,7 +637,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       },
       {
         key: 'assignedId',
-        label: 'Record ID',
+        label: 'Record',
         type: 'select',
         referenceKindField: 'assignedEntity',
         uniqueReference: true,
@@ -925,7 +925,7 @@ export function findRecordReferences(
             recordId: record.id,
             recordLabel: getEntityRecordLabel(sourceKind, record, data),
             fieldLabel: field.referenceKindField
-              ? `${entityDefinitions[kind].singularLabel} ID`
+              ? entityDefinitions[kind].singularLabel
               : field.label,
           };
         }),

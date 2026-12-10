@@ -279,7 +279,7 @@ describe('RecordEditor integration', () => {
     compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
     fixture.detectChanges();
 
-    expect(compiled.textContent).toContain('Package ID is required.');
+    expect(compiled.textContent).toContain('Package is required.');
   });
 
   it('creates a tag with an automatically assigned demo number', async () => {

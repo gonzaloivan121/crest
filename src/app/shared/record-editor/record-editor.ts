@@ -84,7 +84,7 @@ export class RecordEditor {
     if (!field.referenceKindField || !referenceKind) {
       return field.label;
     }
-    return `${entityDefinitions[referenceKind].singularLabel} ID`;
+    return entityDefinitions[referenceKind].singularLabel;
   }
 
   protected validationMessage(field: EntityField): string {
