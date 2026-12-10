@@ -1,0 +1,76 @@
+<app-modal [title]="'Transport ' + packages().length + (packages().length === 1 ? ' package' : ' packages')" (closed)="onClosed()">
+  <p class="mb-4 mt-0 text-sm text-[#68776e]">
+    Creates a scheduled transport for the selected packages. They become Transported once the transport is completed.
+  </p>
+  <form class="grid gap-4" novalidate (submit)="$event.preventDefault(); submit()">
+    <ul class="m-0 flex max-h-32 list-none flex-wrap gap-2 overflow-y-auto p-0" aria-label="Packages to transport">
+      @for (record of packages(); track record.id) {
+        <li class="rounded-full bg-[#e1efe5] px-3 py-1 text-xs font-semibold text-[#22563b]">{{ packageLabel(record) }}</li>
+      }
+    </ul>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      @for (select of selects; track select.key) {
+        <div class="grid min-w-0 gap-1.5">
+          <label class="text-xs font-semibold text-[#405147]" [for]="'transport-' + select.key">
+            {{ select.label }} <span class="text-[#b24640]" aria-hidden="true">*</span>
+          </label>
+          <select
+            class="min-h-10 w-full min-w-0 rounded-lg border border-[#d6dfd8] bg-white px-3 py-2 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+            required
+            [id]="'transport-' + select.key"
+            [attr.aria-invalid]="error(select.key) ? 'true' : null"
+            [attr.aria-describedby]="error(select.key) ? 'transport-error-' + select.key : null"
+            #control
+            (change)="select.value.set(control.value)"
+          >
+            <option value="" [selected]="select.value() === ''">Select {{ select.label.toLowerCase() }}</option>
+            @for (option of optionsFor(select.key); track option.value) {
+              <option [value]="option.value" [disabled]="option.disabled" [selected]="option.value === select.value()">{{ option.label }}</option>
+            }
+          </select>
+          @if (error(select.key); as message) {
+            <span class="text-xs text-[#a23832]" [id]="'transport-error-' + select.key" role="alert">{{ message }}</span>
+          }
+        </div>
+      }
+      @for (field of dateTimes; track field.key) {
+        <div class="grid min-w-0 gap-1.5">
+          <label class="text-xs font-semibold text-[#405147]" [for]="'transport-' + field.key">
+            {{ field.label }} <span class="text-[#b24640]" aria-hidden="true">*</span>
+          </label>
+          <input
+            class="min-h-10 w-full min-w-0 rounded-lg border border-[#d6dfd8] bg-white px-3 py-2 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+            type="datetime-local"
+            required
+            [id]="'transport-' + field.key"
+            [value]="field.value()"
+            [attr.aria-invalid]="error(field.key) ? 'true' : null"
+            [attr.aria-describedby]="error(field.key) ? 'transport-error-' + field.key : null"
+            #input
+            (input)="field.value.set(input.value)"
+          />
+          @if (error(field.key); as message) {
+            <span class="text-xs text-[#a23832]" [id]="'transport-error-' + field.key" role="alert">{{ message }}</span>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="flex justify-end gap-4 border-t border-[#e9edea] pt-4">
+      <button
+        class="cursor-pointer min-h-10 rounded-lg border border-[#d9e0db] bg-white px-4 py-2 text-sm font-semibold text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+        type="button"
+        (click)="modal().close()"
+      >
+        Cancel
+      </button>
+      <button
+        class="cursor-pointer min-h-10 rounded-lg bg-[#245c3b] px-4 py-2 text-sm font-semibold text-white hover:bg-[#19482d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+        type="submit"
+      >
+        Create transport
+      </button>
+    </div>
+  </form>
+</app-modal>
