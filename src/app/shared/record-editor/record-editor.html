@@ -4,75 +4,25 @@
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       @for (field of definition().fields; track field.key) {
         @if (isFieldVisible(field)) {
-          <div class="grid min-w-0 gap-1.5">
-          <label class="text-xs font-semibold text-[#405147]" [for]="'field-' + field.key">
-            {{ fieldLabel(field) }} @if (isRequired(field)) { <span class="text-[#b24640]" aria-hidden="true">*</span> }
-          </label>
-          @if (field.type === 'multiSelect' && field.multipleReference) {
-            <app-multi-reference-select
-              [id]="'field-' + field.key"
-              [label]="fieldLabel(field)"
-              [options]="availableReferenceOptions(field)"
-              [selectedValues]="selectedReferenceIds(field)"
-              (selectedValuesChange)="onReferenceSelectionChange(field, $event)"
-            />
-            @if (!hasReferenceOptions(field)) {
-              <span class="text-xs text-[#68776e]">{{ referenceEmptyMessage(field) }}</span>
-            }
-          } @else if (field.type === 'select') {
-            <select
-              class="min-h-10 w-full min-w-0 rounded-lg border border-[#d6dfd8] bg-white px-3 py-2 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
-              [id]="'field-' + field.key"
-              [formControlName]="field.key"
-              [required]="isRequired(field)"
-              [attr.aria-invalid]="isInvalid(field) ? 'true' : null"
-              [attr.aria-describedby]="isInvalid(field) ? 'error-' + field.key : null"
-              (change)="onFieldChange(field)"
-            >
-              <option value="" [disabled]="isRequired(field)">
-                {{ field.placeholder ?? (isRequired(field) ? 'Select ' + fieldLabel(field).toLowerCase() : 'No ' + fieldLabel(field).toLowerCase()) }}
-              </option>
-              @if (isReferenceField(field)) {
-                @for (option of availableReferenceOptions(field); track option.value) {
-                  <option [value]="option.value" [disabled]="option.disabled ?? false">
-                    {{ option.label }}{{ option.disabled ? ' (Inactive)' : '' }}
-                  </option>
-                }
-              } @else {
-                @for (option of field.options ?? []; track option) {
-                  <option [value]="option">{{ field.optionLabels?.[option] ?? option }}</option>
-                }
-              }
-            </select>
-            @if (isReferenceField(field) && !hasReferenceOptions(field)) {
-              <span class="text-xs text-[#68776e]">{{ referenceEmptyMessage(field) }}</span>
-            }
-          } @else {
-            <input
-              class="min-h-10 w-full min-w-0 rounded-lg border border-[#d6dfd8] bg-white px-3 py-2 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
-              [id]="'field-' + field.key"
-              [type]="field.type"
-              [formControlName]="field.key"
-              [readOnly]="field.generated ?? false"
-              [placeholder]="field.generated && !record() ? 'Assigned automatically when saved' : field.placeholder ?? ''"
-              [required]="isRequired(field)"
-              [attr.pattern]="field.pattern ?? null"
-              [min]="field.type === 'number' ? 0 : null"
-              [max]="field.type === 'number' ? field.max ?? null : null"
-              [step]="field.type === 'number' ? field.step ?? null : null"
-              [attr.aria-invalid]="isInvalid(field) || (field.visibleWhen && formValidationError()) ? 'true' : null"
-              [attr.aria-describedby]="isInvalid(field) ? 'error-' + field.key : (field.visibleWhen && formValidationError() ? 'form-validation-error' : null)"
-            />
-            @if (field.generated && !record()) {
-              <span class="text-xs text-[#68776e]">A demo tag number is generated when the record is saved.</span>
-            }
-          }
-          @if (isInvalid(field)) {
-            <span class="text-xs text-[#a23832]" [id]="'error-' + field.key">
-              {{ validationMessage(field) }}
-            </span>
-          }
-          </div>
+          <app-record-editor-field
+            [field]="field"
+            [control]="form.controls[field.key]"
+            [label]="fieldLabel(field)"
+            [required]="isRequired(field)"
+            [invalid]="isInvalid(field)"
+            [validationMessage]="validationMessage(field)"
+            [referenceField]="isReferenceField(field)"
+            [multipleReference]="field.type === 'multiSelect' && field.multipleReference === true"
+            [selectField]="field.type === 'select'"
+            [hasReferenceOptions]="hasReferenceOptions(field)"
+            [referenceOptions]="availableReferenceOptions(field)"
+            [selectedReferenceIds]="selectedReferenceIds(field)"
+            [emptyMessage]="referenceEmptyMessage(field)"
+            [isNew]="!record()"
+            [hasFormValidationError]="formValidationError() !== null"
+            (fieldChange)="onFieldChange(field)"
+            (referenceSelectionChange)="onReferenceSelectionChange(field, $event)"
+          />
         }
       }
     </div>

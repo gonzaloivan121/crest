@@ -1,0 +1,50 @@
+<div class="grid min-w-0 gap-1.5">
+  <label class="text-xs font-semibold text-[#405147]" [for]="'field-' + field().key">
+    {{ label() }} @if (required()) { <span class="text-[#b24640]" aria-hidden="true">*</span> }
+  </label>
+  @if (multipleReference()) {
+    <app-record-editor-reference-control
+      [id]="'field-' + field().key"
+      [label]="label()"
+      [options]="referenceOptions()"
+      [selectedValues]="selectedReferenceIds()"
+      [hasOptions]="hasReferenceOptions()"
+      [emptyMessage]="emptyMessage()"
+      (selectionChange)="referenceSelectionChange.emit($event)"
+    />
+  } @else if (selectField()) {
+    <app-record-editor-select-control
+      [id]="'field-' + field().key"
+      [control]="control()"
+      [required]="required()"
+      [invalid]="invalid()"
+      [errorId]="'error-' + field().key"
+      [placeholder]="selectPlaceholder()"
+      [options]="selectOptions()"
+      [showEmptyMessage]="referenceField() && !hasReferenceOptions()"
+      [emptyMessage]="emptyMessage()"
+      (fieldChange)="fieldChange.emit()"
+    />
+  } @else {
+    <app-record-editor-input-control
+      [id]="'field-' + field().key"
+      [type]="field().type"
+      [control]="control()"
+      [readOnly]="field().generated ?? false"
+      [placeholder]="inputPlaceholder()"
+      [required]="required()"
+      [pattern]="field().pattern ?? null"
+      [min]="field().type === 'number' ? 0 : null"
+      [max]="field().type === 'number' ? field().max ?? null : null"
+      [step]="field().type === 'number' ? field().step ?? null : null"
+      [ariaInvalid]="inputAriaInvalid()"
+      [describedBy]="inputDescribedBy()"
+      [generatedNote]="field().generated === true && isNew()"
+    />
+  }
+  @if (invalid()) {
+    <span class="text-xs text-[#a23832]" [id]="'error-' + field().key">
+      {{ validationMessage() }}
+    </span>
+  }
+</div>

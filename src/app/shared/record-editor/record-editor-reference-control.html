@@ -1,0 +1,10 @@
+<app-multi-reference-select
+  [id]="id()"
+  [label]="label()"
+  [options]="options()"
+  [selectedValues]="selectedValues()"
+  (selectedValuesChange)="selectionChange.emit($event)"
+/>
+@if (!hasOptions()) {
+  <span class="text-xs text-[#68776e]">{{ emptyMessage() }}</span>
+}

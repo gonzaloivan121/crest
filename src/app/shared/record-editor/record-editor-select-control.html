@@ -1,0 +1,19 @@
+<select
+  class="min-h-10 w-full min-w-0 rounded-lg border border-[#d6dfd8] bg-white px-3 py-2 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+  [id]="id()"
+  [formControl]="control()"
+  [required]="required()"
+  [attr.aria-invalid]="invalid() ? 'true' : null"
+  [attr.aria-describedby]="invalid() ? errorId() : null"
+  (change)="fieldChange.emit()"
+>
+  <option value="" [disabled]="required()">{{ placeholder() }}</option>
+  @for (option of options(); track option.value) {
+    <option [value]="option.value" [disabled]="option.disabled ?? false">
+      {{ option.label }}{{ option.disabled ? ' (Inactive)' : '' }}
+    </option>
+  }
+</select>
+@if (showEmptyMessage()) {
+  <span class="text-xs text-[#68776e]">{{ emptyMessage() }}</span>
+}

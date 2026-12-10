@@ -13,11 +13,11 @@ import {
   normalizeFormValues,
   splitReferenceIds,
 } from '../../domain/master-data';
-import { MultiReferenceSelect } from '../multi-reference-select/multi-reference-select';
 import { Modal } from '../modal/modal';
+import { RecordEditorField } from './record-editor-field';
 
 @Component({
-  imports: [Modal, MultiReferenceSelect, ReactiveFormsModule],
+  imports: [Modal, RecordEditorField, ReactiveFormsModule],
   selector: 'app-record-editor',
   templateUrl: './record-editor.html',
 })
