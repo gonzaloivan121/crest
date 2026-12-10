@@ -1,7 +1,13 @@
-import { MasterDataRecord, MasterDataSeed, packageStatuses } from './master-data';
+import {
+  MasterDataRecord,
+  MasterDataSeed,
+  packageStatuses,
+} from './master-data';
 
 export interface TransportEntry {
   readonly packageIds: readonly string[];
+  readonly type: string;
+  readonly price: string;
   readonly driverId: string;
   readonly vehicleId: string;
   readonly addressId: string;
@@ -20,6 +26,9 @@ export function validateTransportEntry(
   data: MasterDataSeed,
 ): TransportEntryErrors {
   const errors: Record<string, string> = {};
+  if (!entry.type) {
+    errors['type'] = 'Select a transport type.';
+  }
   const required = [
     ['driverId', 'drivers', 'Select a driver.'],
     ['vehicleId', 'vehicles', 'Select a vehicle.'],

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { packageStatuses, transportStatuses } from '../domain/master-data';
 import {
   LocalStorageMasterDataStore,
   MASTER_DATA_STORAGE,
@@ -39,6 +40,7 @@ describe('LocalStorageMasterDataStore', () => {
       city: 'Trenton',
       state: 'NJ',
     });
+
     expect(JSON.parse(localStorage.getItem(MASTER_DATA_STORAGE_KEY) ?? 'null'))
       .toEqual(firstStore.snapshot());
     const updated = firstStore.update('addresses', record.id, {
@@ -57,6 +59,37 @@ describe('LocalStorageMasterDataStore', () => {
     TestBed.resetTestingModule();
 
     expect(createStore().list('addresses')).toHaveLength(initialCount);
+  });
+
+  it('persists transport and package lifecycle changes together', () => {
+    const store = createStore();
+    const transport = store.create('transports', {
+      packageIds: 'package-0001',
+      status: transportStatuses.scheduled,
+    });
+    expect(store.list('packages').find((record) => record.id === 'package-0001')?.fields['status'])
+      .toBe(packageStatuses.transporting);
+    store.update('transports', transport.id, { ...transport.fields, status: transportStatuses.cancelled });
+    TestBed.resetTestingModule();
+
+    const restored = createStore();
+    expect(restored.list('transports').find((record) => record.id === transport.id)?.fields['status'])
+      .toBe(transportStatuses.cancelled);
+    expect(restored.list('packages').find((record) => record.id === 'package-0001')?.fields['status'])
+      .toBe(packageStatuses.onHold);
+  });
+
+  it('persists a package finish date and status', () => {
+    const store = createStore();
+    const record = store.list('packages').find((item) => item.id === 'package-0001');
+    if (!record) throw new Error('Seed package is missing.');
+    store.update('packages', record.id, { ...record.fields, quantity: 0 });
+    store.finishPackages([record.id]);
+    const finished = store.list('packages').find((item) => item.id === record.id);
+    TestBed.resetTestingModule();
+
+    expect(createStore().list('packages').find((item) => item.id === record.id)?.fields)
+      .toMatchObject({ status: packageStatuses.finished, finishDate: finished?.fields['finishDate'] });
   });
 
   it('rejects invalid stored data instead of silently replacing it with fixtures', () => {

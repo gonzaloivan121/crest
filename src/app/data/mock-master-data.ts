@@ -11,6 +11,7 @@ import {
   tagAssignmentKinds,
   tagStatuses,
   transportStatuses,
+  transportTypes,
 } from '../domain/master-data';
 import { recordId } from './record-id';
 
@@ -68,6 +69,7 @@ const transports: readonly MasterDataRecord[] = Array.from({ length: 36 }, (_, i
   const sequence = index + 1;
   const year = 2026 + Math.floor(index / 12);
   const departure = new Date(Date.UTC(year, index % 12, 10 + (index % 15), 8 + (index % 6)));
+  const type = Object.values(transportTypes)[(sequence - 1) % Object.values(transportTypes).length];
   const status =
     sequence % 13 === 0
       ? transportStatuses.cancelled
@@ -79,6 +81,8 @@ const transports: readonly MasterDataRecord[] = Array.from({ length: 36 }, (_, i
     id: recordId('transport', sequence),
     fields: {
       transportNumber: `TRA-${year}-${String(sequence).padStart(4, '0')}`,
+      type,
+      price: type === transportTypes.wholesale ? 0 : 0,
       driverId: recordId('driver', ((sequence - 1) % 10) + 1),
       vehicleId: recordId('vehicle', ((sequence - 1) % 8) + 1),
       addressId: recordId('address', ((sequence - 1) % 8) + 1),
@@ -164,16 +168,16 @@ const mockRecords: Readonly<Record<EntityKind, readonly MasterDataRecord[]>> = {
     { categoryName: 'Capsule', description: 'Capsule-form cannabis products.', status: recordStatuses.active },
   ]),
   items: records('item', [
-    { itemName: 'Flower - 3.5 g', categoryId: recordId('category', 1), sku: 'FLW-0035', unit: 'Each', status: recordStatuses.active },
-    { itemName: 'Pre-roll - 1 g', categoryId: recordId('category', 1), sku: 'PRL-0001', unit: 'Each', status: recordStatuses.active },
-    { itemName: 'Child-resistant pouch', categoryId: recordId('category', 2), sku: 'PKG-CRP1', unit: 'Each', status: recordStatuses.active },
-    { itemName: 'Flower - 7 g', categoryId: recordId('category', 1), sku: 'FLW-0070', unit: 'Each', status: recordStatuses.active },
-    { itemName: 'Pre-roll 5-pack - 0.5 g', categoryId: recordId('category', 1), sku: 'PRL-0525', unit: 'Each', status: recordStatuses.active },
-    { itemName: 'Live resin cartridge - 0.5 g', categoryId: recordId('category', 3), sku: 'LRC-0050', unit: 'Each', status: recordStatuses.active },
-    { itemName: 'Gummies - 10 x 10 mg', categoryId: recordId('category', 4), sku: 'EDB-1010', unit: 'Each', status: recordStatuses.active },
-    { itemName: 'Tincture - 30 ml', categoryId: recordId('category', 5), sku: 'TNC-0030', unit: 'Milliliters', status: recordStatuses.active },
-    { itemName: 'Infused pre-roll - 1 g', categoryId: recordId('category', 1), sku: 'IPR-0001', unit: 'Each', status: recordStatuses.active },
-    { itemName: 'Glass jar - 7 g', categoryId: recordId('category', 2), sku: 'PKG-GJ70', unit: 'Each', status: recordStatuses.inactive },
+    { itemName: 'Flower - 3.5 g', categoryId: recordId('category', 1), sku: 'FLW-0035', price: 35, unit: 'Each', status: recordStatuses.active },
+    { itemName: 'Pre-roll - 1 g', categoryId: recordId('category', 1), sku: 'PRL-0001', price: 12, unit: 'Each', status: recordStatuses.active },
+    { itemName: 'Child-resistant pouch', categoryId: recordId('category', 2), sku: 'PKG-CRP1', price: 1.25, unit: 'Each', status: recordStatuses.active },
+    { itemName: 'Flower - 7 g', categoryId: recordId('category', 1), sku: 'FLW-0070', price: 55, unit: 'Each', status: recordStatuses.active },
+    { itemName: 'Pre-roll 5-pack - 0.5 g', categoryId: recordId('category', 1), sku: 'PRL-0525', price: 30, unit: 'Each', status: recordStatuses.active },
+    { itemName: 'Live resin cartridge - 0.5 g', categoryId: recordId('category', 3), sku: 'LRC-0050', price: 45, unit: 'Each', status: recordStatuses.active },
+    { itemName: 'Gummies - 10 x 10 mg', categoryId: recordId('category', 4), sku: 'EDB-1010', price: 18, unit: 'Each', status: recordStatuses.active },
+    { itemName: 'Tincture - 30 ml', categoryId: recordId('category', 5), sku: 'TNC-0030', price: 24, unit: 'Milliliters', status: recordStatuses.active },
+    { itemName: 'Infused pre-roll - 1 g', categoryId: recordId('category', 1), sku: 'IPR-0001', price: 16, unit: 'Each', status: recordStatuses.active },
+    { itemName: 'Glass jar - 7 g', categoryId: recordId('category', 2), sku: 'PKG-GJ70', price: 3.5, unit: 'Each', status: recordStatuses.inactive },
     { itemName: 'Topical balm - 50 g', categoryId: recordId('category', 6), sku: 'TOP-0050', unit: 'Grams', status: recordStatuses.active },
     { itemName: 'Capsules - 30 count', categoryId: recordId('category', 7), sku: 'CAP-0030', unit: 'Each', status: recordStatuses.active },
   ]),
@@ -290,7 +294,13 @@ export const mockMasterData = entityKinds.reduce<Readonly<Record<EntityKind, rea
     ...data,
     [kind]: mockRecords[kind].map((record) => ({
       ...record,
-      fields: { ...record.fields, createdAt: demoTimestamp, updatedAt: demoTimestamp },
+      fields: {
+        ...record.fields,
+        ...(kind === 'packages' && record.fields['status'] === packageStatuses.finished
+          ? { finishDate: demoTimestamp } : {}),
+        createdAt: demoTimestamp,
+        updatedAt: demoTimestamp,
+      },
     })),
   }),
   mockRecords,

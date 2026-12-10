@@ -905,6 +905,7 @@ describe('normalizeFormValues', () => {
     );
     expect(normalizeFormValues(entityDefinitions.transports, {
       transportNumber: 'TR-NEW',
+      type: 'Affiliated',
       driverId: 'driver-0002',
       vehicleId: 'vehicle-0001',
       addressId: 'address-0001',

@@ -38,6 +38,7 @@ export interface EntityField {
   readonly label: string;
   readonly type: 'text' | 'email' | 'tel' | 'number' | 'select' | 'multiSelect' | 'datetime';
   readonly autoLabelPrefix?: string;
+  readonly readOnly?: boolean;
   readonly required?: boolean;
   readonly pattern?: string;
   readonly patternError?: string;
@@ -114,7 +115,7 @@ export function getWorkspaceColumns(definition: EntityDefinition): readonly Enti
   return [...definition.columns, ...timestampColumns];
 }
 
-const timestampKeys: ReadonlySet<string> = new Set(['createdAt', 'updatedAt', 'estimatedDeparture', 'estimatedArrival']);
+const timestampKeys: ReadonlySet<string> = new Set(['createdAt', 'updatedAt', 'estimatedDeparture', 'estimatedArrival', 'finishDate']);
 
 export function isTimestampField(key: string): boolean {
   return timestampKeys.has(key);
@@ -186,7 +187,7 @@ export function textFilter(
 }
 
 /** Date-valued fields that get a date range filter. Add future date fields here. */
-const dateFilterFieldKeys: readonly string[] = timestampColumns.map((column) => column.key);
+const dateFilterFieldKeys: readonly string[] = [...timestampColumns.map((column) => column.key), 'finishDate'];
 
 function isDateFilterField(key: string): boolean {
   return dateFilterFieldKeys.includes(key);
@@ -304,6 +305,7 @@ export const packageStatuses = {
   active: recordStatuses.active,
   onHold: 'On hold',
   finished: 'Finished',
+  transporting: 'Transporting',
   transported: 'Transported',
 } as const;
 const packageStatusOptions = Object.values(packageStatuses);
@@ -314,6 +316,13 @@ export const transportStatuses = {
   cancelled: 'Cancelled',
 } as const;
 const transportStatusOptions = Object.values(transportStatuses);
+export const transportTypes = {
+  affiliated: 'Affiliated',
+  compliance: 'Compliance',
+  lab: 'Lab',
+  wholesale: 'Wholesale',
+} as const;
+const transportTypeOptions = Object.values(transportTypes);
 const unitOfMeasures = {
   each: 'Each',
   fluidOunces: 'Fluid Ounces',
@@ -510,6 +519,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'itemName', label: 'Item' },
       { key: 'categoryId', label: 'Category' },
       { key: 'sku', label: 'SKU' },
+      { key: 'price', label: 'Price' },
       { key: 'unit', label: 'Unit of measure' },
       { key: 'status', label: 'Status' },
     ],
@@ -517,6 +527,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'itemName', label: 'Item name', type: 'text', required: true },
       { key: 'categoryId', label: 'Category', type: 'select', referenceKind: 'categories', required: true },
       { key: 'sku', label: 'SKU', type: 'text', required: true },
+      { key: 'price', label: 'Price', type: 'number', step: 'any', required: true },
       {
         key: 'unit',
         label: 'Unit of measure',
@@ -667,6 +678,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'unit', label: 'Unit of measure' },
       { key: 'locationId', label: 'Location' },
       { key: 'status', label: 'Status' },
+      { key: 'finishDate', label: 'Finish date' },
     ],
     fields: [
       { key: 'packageLabel', label: 'Package', type: 'text', autoLabelPrefix: 'PKG' },
@@ -684,7 +696,9 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       },
       { key: 'locationId', label: 'Location', type: 'select', referenceKind: 'locations', required: true },
       { key: 'status', label: 'Status', type: 'select', options: packageStatusOptions, required: true },
+      { key: 'finishDate', label: 'Finish date', type: 'datetime', readOnly: true },
     ],
+    validate: validatePackage,
   },
   transports: {
     label: 'Transports',
@@ -693,6 +707,8 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     referenceLabelField: 'transportNumber',
     columns: [
       { key: 'transportNumber', label: 'Transport' },
+      { key: 'type', label: 'Type' },
+      { key: 'price', label: 'Price' },
       { key: 'driverId', label: 'Driver' },
       { key: 'vehicleId', label: 'Vehicle' },
       { key: 'addressId', label: 'Address' },
@@ -703,6 +719,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     ],
     fields: [
       { key: 'transportNumber', label: 'Transport number', type: 'text', autoLabelPrefix: 'TRA' },
+      { key: 'type', label: 'Type', type: 'select', options: transportTypeOptions, defaultValue: transportTypes.affiliated, required: true },
       { key: 'driverId', label: 'Driver', type: 'select', referenceKind: 'drivers', required: true },
       {
         key: 'vehicleId',
@@ -1041,6 +1058,61 @@ export function validateTagAssignment(
     : null;
 }
 
+function hasZeroPackageQuantity(value: EntityValue | undefined): boolean {
+  return (typeof value === 'number' && value === 0) ||
+    (typeof value === 'string' && value.trim() !== '' && Number(value) === 0);
+}
+
+export function isPackageFinishable(record: MasterDataRecord): boolean {
+  const status = record.fields['status'];
+  return typeof status === 'string' && status !== '' &&
+    status !== packageStatuses.finished &&
+    status !== packageStatuses.transporting &&
+    status !== packageStatuses.transported &&
+    hasZeroPackageQuantity(record.fields['quantity']);
+}
+
+export function validatePackage(
+  fields: Readonly<Record<string, EntityValue>>,
+  data?: MasterDataSeed,
+  currentRecordId?: string,
+): string | null {
+  if (fields['status'] !== packageStatuses.finished) return null;
+  if (!hasZeroPackageQuantity(fields['quantity'])) {
+    return 'Only packages with zero quantity can be finished.';
+  }
+  const previous = data?.packages.find((record) => record.id === currentRecordId);
+  if (previous && (previous.fields['status'] === packageStatuses.transporting ||
+    previous.fields['status'] === packageStatuses.transported)) {
+    return 'Transporting or transported packages cannot be finished.';
+  }
+  return null;
+}
+
+export function calculateTransportPrice(
+  fields: Readonly<Record<string, EntityValue>>,
+  data: MasterDataSeed,
+): number {
+  if (fields['type'] !== transportTypes.wholesale) {
+    return 0;
+  }
+
+  const packageIds = typeof fields['packageIds'] === 'string'
+    ? splitReferenceIds(fields['packageIds'])
+    : [];
+  return packageIds.reduce((total, packageId) => {
+    const packageRecord = data.packages.find((record) => record.id === packageId);
+    const itemId = packageRecord?.fields['itemId'];
+    const item = typeof itemId === 'string'
+      ? data.items.find((record) => record.id === itemId)
+      : undefined;
+    const itemPrice = Number(item?.fields['price'] ?? 0);
+    const quantity = Number(packageRecord?.fields['quantity'] ?? 0);
+    return total + (Number.isFinite(itemPrice) ? itemPrice : 0) *
+      (Number.isFinite(quantity) ? quantity : 0);
+  }, 0);
+}
+
 export function validateTransport(
   fields: Readonly<Record<string, EntityValue>>,
   data?: MasterDataSeed,
@@ -1057,9 +1129,8 @@ export function validateTransport(
 
   const idsOf = (value: EntityValue | undefined) =>
     typeof value === 'string' ? splitReferenceIds(value) : [];
-  const alreadyIncluded = new Set(
-    idsOf(data.transports.find((transport) => transport.id === currentRecordId)?.fields['packageIds']),
-  );
+  const currentTransport = data.transports.find((transport) => transport.id === currentRecordId);
+  const alreadyIncluded = new Set(idsOf(currentTransport?.fields['packageIds']));
   const claimed = new Set(
     data.transports
       .filter((transport) =>
@@ -1070,15 +1141,20 @@ export function validateTransport(
       .flatMap((transport) => idsOf(transport.fields['packageIds'])),
   );
   for (const id of idsOf(fields['packageIds'])) {
-    if (alreadyIncluded.has(id)) {
+    if (alreadyIncluded.has(id) && currentTransport?.fields['status'] === fields['status']) {
+      continue;
+    }
+    if (claimed.has(id)) {
+      return 'A selected package is already part of another open transport.';
+    }
+    if (alreadyIncluded.has(id) &&
+      (currentTransport?.fields['status'] === transportStatuses.scheduled ||
+        currentTransport?.fields['status'] === transportStatuses.inProgress)) {
       continue;
     }
     const record = data.packages.find((candidate) => candidate.id === id);
     if (record?.fields['status'] !== packageStatuses.active) {
       return 'Only active packages can be transported.';
-    }
-    if (claimed.has(id)) {
-      return 'A selected package is already part of another open transport.';
     }
   }
   return null;
@@ -1478,7 +1554,7 @@ function getReferenceIds(field: EntityField, value: EntityValue | undefined): re
 }
 
 export function getEditableFields(definition: EntityDefinition): readonly EntityField[] {
-  return definition.fields.filter((field) => !field.autoLabelPrefix);
+  return definition.fields.filter((field) => !field.autoLabelPrefix && !field.readOnly);
 }
 
 export function normalizeFormValues(

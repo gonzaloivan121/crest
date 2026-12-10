@@ -3,13 +3,16 @@ import {
   EntityKind,
   EntityValue,
   entityDefinitions,
+  isPackageFinishable,
   MasterDataRecord,
   MasterDataSeed,
   packageStatuses,
   recordStatuses,
   splitReferenceIds,
   transportStatuses,
+  calculateTransportPrice,
   validateTagAssignment,
+  validatePackage,
   validateTransport,
 } from '../domain/master-data';
 import {
@@ -32,6 +35,11 @@ interface MasterDataRepository {
     id: string,
     fields: Readonly<Record<string, EntityValue>>,
   ): MasterDataRecord;
+  transitionTransports(
+    ids: readonly string[],
+    status: typeof transportStatuses.completed | typeof transportStatuses.cancelled,
+  ): void;
+  finishPackages(ids: readonly string[]): void;
   remove(kind: EntityKind, id: string): void;
   harvest(entries: readonly HarvestEntry[]): readonly MasterDataRecord[];
 }
@@ -59,10 +67,18 @@ export class MasterDataStore implements MasterDataRepository {
       if (error) throw new Error(error);
     }
     if (kind === 'transports') {
+      fields = kind === 'transports'
+        ? { ...fields, price: calculateTransportPrice(fields, this.data()) }
+        : fields;
       const error = validateTransport(fields, this.data());
       if (error) throw new Error(error);
     }
     const now = new Date().toISOString();
+    if (kind === 'packages') {
+      const error = validatePackage(fields, this.data());
+      if (error) throw new Error(error);
+      fields = packageFinishFields(fields, undefined, now);
+    }
     const record = {
       id: nextRecordId(kind, this.list(kind)),
       fields: {
@@ -72,7 +88,7 @@ export class MasterDataStore implements MasterDataRepository {
         updatedAt: now,
       },
     };
-    this.commit(completeTransport({
+    this.commit(updateTransportPackages({
       ...this.data(),
       [kind]: [...this.list(kind), record],
     }, kind, record));
@@ -84,38 +100,51 @@ export class MasterDataStore implements MasterDataRepository {
     id: string,
     fields: Readonly<Record<string, EntityValue>>,
   ): MasterDataRecord {
-    const records = this.list(kind);
-    const index = records.findIndex((record) => record.id === id);
-    if (index < 0) {
-      throw new Error(`Cannot update missing ${kind} record: ${id}`);
-    }
-    if (kind === 'tags') {
-      const error = validateTagAssignment(fields, this.data(), id);
-      if (error) throw new Error(error);
-    }
-    if (kind === 'transports') {
-      const error = validateTransport(fields, this.data(), id);
-      if (error) throw new Error(error);
+    const result = updateRecord(this.data(), kind, id, fields);
+    this.commit(result.data);
+    return result.record;
+  }
+
+  transitionTransports(
+    ids: readonly string[],
+    status: typeof transportStatuses.completed | typeof transportStatuses.cancelled,
+  ): void {
+    const expected = status === transportStatuses.completed
+      ? transportStatuses.inProgress
+      : transportStatuses.scheduled;
+    const data = this.data();
+    const selected = new Set(ids);
+    if (ids.length === 0 || selected.size !== ids.length ||
+      data.transports.filter((record) => selected.has(record.id) && record.fields['status'] === expected).length !== ids.length) {
+      throw new Error('Cannot update transports: the selection or status has changed.');
     }
 
-    const createdAt = records[index].fields['createdAt'];
-    if (typeof createdAt !== 'string') {
-      throw new Error(`Missing creation timestamp for ${kind} record: ${id}`);
+    let updated = data;
+    for (const id of ids) {
+      const record = data.transports.find((item) => item.id === id);
+      if (!record) throw new Error(`Cannot update missing transports record: ${id}`);
+      updated = updateRecord(updated, 'transports', id, { ...record.fields, status }).data;
     }
-    const updated = {
-      id,
-      fields: {
-        ...fields,
-        ...preservedLabels(kind, records[index]),
-        createdAt,
-        updatedAt: new Date().toISOString(),
-      },
-    };
-    this.commit(completeTransport({
-      ...this.data(),
-      [kind]: this.list(kind).map((record) => (record.id === id ? updated : record)),
-    }, kind, updated));
-    return updated;
+    this.commit(updated);
+  }
+
+  finishPackages(ids: readonly string[]): void {
+    const data = this.data();
+    const selected = new Set(ids);
+    const packages = data.packages.filter((record) => selected.has(record.id));
+    if (ids.length === 0 || selected.size !== ids.length ||
+      packages.length !== ids.length || !packages.every(isPackageFinishable)) {
+      throw new Error('Cannot finish packages: the selection or package details have changed.');
+    }
+    const now = new Date().toISOString();
+    let updated = data;
+    for (const record of packages) {
+      updated = updateRecord(updated, 'packages', record.id, {
+        ...record.fields,
+        status: packageStatuses.finished,
+      }, now).data;
+    }
+    this.commit(updated);
   }
 
   private generatedLabels(kind: EntityKind, now: string): Record<string, string> {
@@ -223,30 +252,95 @@ export class MasterDataStore implements MasterDataRepository {
   }
 }
 
-// Completing a transport moves its packages to the Transported status.
-function completeTransport(
+function updateRecord(
+  data: MasterDataSeed,
+  kind: EntityKind,
+  id: string,
+  fields: Readonly<Record<string, EntityValue>>,
+  now = new Date().toISOString(),
+): { data: MasterDataSeed; record: MasterDataRecord } {
+  const records = data[kind];
+  const previous = records.find((record) => record.id === id);
+  if (!previous) throw new Error(`Cannot update missing ${kind} record: ${id}`);
+  if (kind === 'tags') {
+    const error = validateTagAssignment(fields, data, id);
+    if (error) throw new Error(error);
+  }
+  if (kind === 'transports') {
+    fields = { ...fields, price: calculateTransportPrice(fields, data) };
+    const error = validateTransport(fields, data, id);
+    if (error) throw new Error(error);
+  }
+  if (kind === 'packages') {
+    const error = validatePackage(fields, data, id);
+    if (error) throw new Error(error);
+    fields = packageFinishFields(fields, previous, now);
+  }
+  const createdAt = previous.fields['createdAt'];
+  if (typeof createdAt !== 'string') {
+    throw new Error(`Missing creation timestamp for ${kind} record: ${id}`);
+  }
+  const record = {
+    id,
+    fields: {
+      ...fields,
+      ...preservedLabels(kind, previous),
+      createdAt,
+      updatedAt: now,
+    },
+  };
+  return {
+    data: updateTransportPackages({
+      ...data,
+      [kind]: records.map((item) => item.id === id ? record : item),
+    }, kind, record, previous),
+    record,
+  };
+}
+
+function packageFinishFields(
+  fields: Readonly<Record<string, EntityValue>>,
+  previous: MasterDataRecord | undefined,
+  now: string,
+): Readonly<Record<string, EntityValue>> {
+  const { finishDate: _finishDate, ...rest } = fields;
+  if (fields['status'] !== packageStatuses.finished) return rest;
+  if (previous?.fields['status'] === packageStatuses.finished) {
+    const finishDate = previous.fields['finishDate'];
+    return finishDate === undefined ? rest : { ...rest, finishDate };
+  }
+  return { ...rest, finishDate: now };
+}
+
+function updateTransportPackages(
   data: MasterDataSeed,
   kind: EntityKind,
   record: MasterDataRecord,
+  previous?: MasterDataRecord,
 ): MasterDataSeed {
-  if (kind !== 'transports' || record.fields['status'] !== transportStatuses.completed) {
+  if (kind !== 'transports') {
     return data;
   }
+  const status = record.fields['status'];
+  const previousStatus = previous?.fields['status'];
+  const open = status === transportStatuses.scheduled || status === transportStatuses.inProgress;
+  const wasOpen = previousStatus === transportStatuses.scheduled || previousStatus === transportStatuses.inProgress;
+  const packageStatus = open ? packageStatuses.transporting
+    : status === transportStatuses.completed ? packageStatuses.transported
+      : status === transportStatuses.cancelled ? packageStatuses.onHold : undefined;
   const packageIds = new Set(splitReferenceIds(String(record.fields['packageIds'] ?? '')));
+  const previousIds = new Set(splitReferenceIds(String(previous?.fields['packageIds'] ?? '')));
   return {
     ...data,
-    packages: data.packages.map((item) =>
-      packageIds.has(item.id)
-        ? {
-            ...item,
-            fields: {
-              ...item.fields,
-              status: packageStatuses.transported,
-              updatedAt: String(record.fields['updatedAt']),
-            },
-          }
-        : item,
-    ),
+    packages: data.packages.map((item) => {
+      const released = wasOpen && previousIds.has(item.id) && !packageIds.has(item.id);
+      const changed = packageIds.has(item.id) &&
+        (!previousIds.has(item.id) || status !== previousStatus);
+      const nextStatus = released ? packageStatuses.onHold : changed ? packageStatus : undefined;
+      return nextStatus
+        ? { ...item, fields: { ...item.fields, status: nextStatus, updatedAt: record.fields['updatedAt'] } }
+        : item;
+    }),
   };
 }
 
