@@ -37,12 +37,12 @@ describe('SettingsService', () => {
     expect(restored.settings().pageSize).toBe(5);
   });
 
-  it('uses the default striping preference for settings saved before the option existed', () => {
-    const legacySettings: Record<string, unknown> = { ...defaultSettings };
-    delete legacySettings['stripedRows'];
-    localStorage.setItem('crest.settings.one', JSON.stringify(legacySettings));
+  it('rejects stored settings without a striping preference', () => {
+    const incompleteSettings: Record<string, unknown> = { ...defaultSettings };
+    delete incompleteSettings['stripedRows'];
+    localStorage.setItem('crest.settings.one', JSON.stringify(incompleteSettings));
 
-    expect(TestBed.inject(SettingsService).settings().stripedRows).toBe(true);
+    expect(() => TestBed.inject(SettingsService).settings()).toThrow('Stored application settings are invalid.');
   });
 
   it('retains configured order while adding new and removing obsolete columns', () => {

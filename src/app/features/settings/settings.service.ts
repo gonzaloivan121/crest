@@ -64,7 +64,7 @@ function parseSettings(value: unknown): AppSettings {
       typeof value['sidebarCollapsed'] !== 'boolean' ||
       typeof value['filtersOpen'] !== 'boolean' ||
       typeof value['compactRows'] !== 'boolean' ||
-      (value['stripedRows'] !== undefined && typeof value['stripedRows'] !== 'boolean') ||
+      typeof value['stripedRows'] !== 'boolean' ||
       (value['dateZone'] !== 'local' && value['dateZone'] !== 'utc') ||
       (value['dateFormat'] !== 'medium' && value['dateFormat'] !== 'short') ||
       typeof value['reduceMotion'] !== 'boolean' || !isObject(value['columns'])) {
@@ -91,7 +91,7 @@ function parseSettings(value: unknown): AppSettings {
     sidebarCollapsed: value['sidebarCollapsed'],
     filtersOpen: value['filtersOpen'],
     compactRows: value['compactRows'],
-    stripedRows: value['stripedRows'] ?? defaultSettings.stripedRows,
+    stripedRows: value['stripedRows'],
     dateZone: value['dateZone'],
     dateFormat: value['dateFormat'],
     reduceMotion: value['reduceMotion'],
