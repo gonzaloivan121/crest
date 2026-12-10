@@ -1,6 +1,12 @@
 @if (filterDefinitions().length > 0) {
-  <details [open]="filtersOpen()" class="group border-b border-[#edf0ed] [interpolate-size:allow-keywords] details-content:block-0 details-content:overflow-clip details-content:[transition:block-size_250ms_ease,content-visibility_250ms_allow-discrete] [&[open]::details-content]:block-auto motion-reduce:details-content:[transition:none]">
-    <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-[#34443a] marker:hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#538367]">
+  <div class="border-b border-[#edf0ed]">
+    <button
+      type="button"
+      class="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 border-0 bg-transparent px-4 py-3 text-left text-sm font-semibold text-[#34443a] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#538367]"
+      aria-controls="workspace-filters-panel"
+      [attr.aria-expanded]="filtersExpanded()"
+      (click)="filtersExpanded.set(!filtersExpanded())"
+    >
       <span class="flex items-center gap-2">
         Filters
         <span aria-live="polite">
@@ -8,11 +14,16 @@
         </span>
       </span>
       <span class="text-xs font-medium text-[#68776e]">
-        <span class="group-open:hidden">Show</span>
-        <span class="hidden group-open:inline">Hide</span>
-        filter controls
+        {{ filtersExpanded() ? 'Hide' : 'Show' }} filter controls
       </span>
-    </summary>
+    </button>
+    <div
+      id="workspace-filters-panel"
+      class="grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none"
+      [class]="filtersExpanded() ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'"
+      [attr.inert]="filtersExpanded() ? null : ''"
+    >
+    <div class="min-h-0 overflow-hidden">
     <div class="grid gap-4 border-t border-[#edf0ed] bg-[#fbfcfb] p-4 sm:grid-cols-2 xl:grid-cols-4">
       @for (filterDefinition of filterDefinitions(); track filterDefinition.key) {
         <app-column-filter
@@ -33,7 +44,9 @@
         </div>
       }
     </div>
-  </details>
+    </div>
+    </div>
+  </div>
 }
 <div class="relative w-full overflow-x-auto">
   <table class="w-full min-w-180 border-collapse text-left">

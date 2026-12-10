@@ -16,7 +16,8 @@ describe('ColumnFilter integration', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    compiled.querySelector<HTMLDetailsElement>('details summary')?.click();
+    compiled.querySelector<HTMLButtonElement>('button[aria-controls="workspace-filters-panel"]')?.click();
+    fixture.detectChanges();
     const set = (selector: string, value: string): void => {
       const control = compiled.querySelector<HTMLInputElement>(selector);
       if (!control) throw new Error(`Missing ${selector}`);
@@ -56,7 +57,7 @@ describe('ColumnFilter integration', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    compiled.querySelector<HTMLDetailsElement>('details summary')?.click();
+    compiled.querySelector<HTMLButtonElement>('button[aria-controls="workspace-filters-panel"]')?.click();
     fixture.detectChanges();
     const packageFilter = compiled.querySelector(
       '#filter-value-packageLabel',

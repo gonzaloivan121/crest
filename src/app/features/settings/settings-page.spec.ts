@@ -51,7 +51,9 @@ describe('SettingsPage integration', () => {
     fixture.detectChanges();
     expect(compiled.querySelector<HTMLSelectElement>('select[aria-label="Rows per page"]')?.value).toBe('5');
     expect(compiled.querySelectorAll('tbody tr[id^="record-"]')).toHaveLength(5);
-    expect(compiled.querySelector<HTMLDetailsElement>('app-workspace-table details')?.open).toBe(true);
+    expect(
+      compiled.querySelector('app-workspace-table button[aria-controls="workspace-filters-panel"]')?.getAttribute('aria-expanded'),
+    ).toBe('true');
     const headers = Array.from(compiled.querySelectorAll('thead th button span:first-child'))
       .map((element) => element.textContent?.trim());
     expect(headers[0]).toBe('Item');

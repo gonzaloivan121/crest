@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, linkedSignal, output } from '@angular/core';
 import {
   EntityColumn,
   DateZone,
@@ -40,6 +40,7 @@ export class WorkspaceTable {
   readonly compactRows = input(false);
   readonly stripedRows = input(true);
   readonly filtersOpen = input(false);
+  protected readonly filtersExpanded = linkedSignal(() => this.filtersOpen());
   readonly dateZone = input<DateZone>('local');
   readonly dateFormat = input<DateFormat>('medium');
   readonly filterDefinitions = input<readonly EntityColumnFilterDefinition[]>([]);
