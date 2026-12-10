@@ -66,7 +66,7 @@ export function matchesCredential(password: string, credential: StoredCredential
   return createCredential(password, credential.salt).hash === credential.hash;
 }
 
-export const minimumPasswordLength = 12;
+const minimumPasswordLength = 12;
 
 export function validateNewPassword(password: string, confirmation: string): string | null {
   if (password.length < minimumPasswordLength) {

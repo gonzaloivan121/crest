@@ -86,7 +86,7 @@ export interface EntityReferencePreviewField {
   };
 }
 
-export interface RecordReference {
+interface RecordReference {
   readonly entityKind: EntityKind;
   readonly entityLabel: string;
   readonly recordId: string;
@@ -103,7 +103,7 @@ export interface EntityColumn {
   readonly label: string;
 }
 
-export const timestampColumns: readonly EntityColumn[] = [
+const timestampColumns: readonly EntityColumn[] = [
   { key: 'createdAt', label: 'Created at' },
   { key: 'updatedAt', label: 'Updated at' },
 ];
@@ -143,7 +143,7 @@ function formatFieldValue(key: string, value: EntityValue, dateZone: DateZone = 
   return timestampFormatters[dateZone][dateFormat].format(date) + (dateZone === 'utc' ? ' UTC' : '');
 }
 
-export type FilterOperator = keyof typeof filterOperators;
+type FilterOperator = keyof typeof filterOperators;
 
 export const filterJoins = { and: 'AND', or: 'OR' } as const;
 export type FilterJoin = keyof typeof filterJoins;
@@ -182,9 +182,9 @@ export function textFilter(
 }
 
 /** Date-valued fields that get a date range filter. Add future date fields here. */
-export const dateFilterFieldKeys: readonly string[] = timestampColumns.map((column) => column.key);
+const dateFilterFieldKeys: readonly string[] = timestampColumns.map((column) => column.key);
 
-export function isDateFilterField(key: string): boolean {
+function isDateFilterField(key: string): boolean {
   return dateFilterFieldKeys.includes(key);
 }
 
@@ -286,28 +286,28 @@ export const entityIcons: Readonly<Record<EntityKind, string>> = {
 };
 
 export const recordStatuses = { active: 'Active', inactive: 'Inactive' } as const;
-export const activeOptions = Object.values(recordStatuses);
+const activeOptions = Object.values(recordStatuses);
 export const growthStageOptions = ['Seedling', 'Vegetative', 'Flowering', 'Harvested'] as const;
 export const strainSpecies = { sativa: 'Sativa', indica: 'Indica', hybrid: 'Hybrid' } as const;
-export const strainOptions = Object.values(strainSpecies);
+const strainOptions = Object.values(strainSpecies);
 export const tagAssignmentKinds = { package: 'Package', plant: 'Plant' } as const;
-export const tagAssignmentOptions = Object.values(tagAssignmentKinds);
+const tagAssignmentOptions = Object.values(tagAssignmentKinds);
 export const tagStatuses = { available: 'Available', assigned: 'Assigned', retired: 'Retired' } as const;
-export const tagStatusOptions = Object.values(tagStatuses);
+const tagStatusOptions = Object.values(tagStatuses);
 export const packageStatuses = {
   active: recordStatuses.active,
   onHold: 'On hold',
   finished: 'Finished',
 } as const;
-export const packageStatusOptions = Object.values(packageStatuses);
+const packageStatusOptions = Object.values(packageStatuses);
 export const transportStatuses = {
   scheduled: 'Scheduled',
   inProgress: 'In progress',
   completed: 'Completed',
   cancelled: 'Cancelled',
 } as const;
-export const transportStatusOptions = Object.values(transportStatuses);
-export const unitOfMeasures = {
+const transportStatusOptions = Object.values(transportStatuses);
+const unitOfMeasures = {
   each: 'Each',
   fluidOunces: 'Fluid Ounces',
   gallons: 'Gallons',
@@ -321,14 +321,14 @@ export const unitOfMeasures = {
   pounds: 'Pounds',
   quarts: 'Quarts',
 } as const;
-export const unitOfMeasureOptions = Object.values(unitOfMeasures);
+const unitOfMeasureOptions = Object.values(unitOfMeasures);
 export const filterOperators = {
   contains: 'Contains',
   equals: 'Equals',
   startsWith: 'Starts with',
   endsWith: 'Ends with',
 } as const;
-export const filterOperatorOptions = Object.values(filterOperators);
+const filterOperatorOptions = Object.values(filterOperators);
 
 export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> = {
   employees: {

@@ -50,6 +50,7 @@ export class Modal {
     this.closeTimer = setTimeout(() => this.finishClosing(), 250);
   }
 
+  // fallow-ignore-next-line unused-class-member
   isClosing(): boolean {
     return this.closing();
   }

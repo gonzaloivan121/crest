@@ -11,7 +11,7 @@ import { mockMasterData } from './mock-master-data';
 import { nextDemoTagNumber } from './demo-tag-number';
 import { recordId } from './record-id';
 
-export interface MasterDataRepository {
+interface MasterDataRepository {
   list(kind: EntityKind): readonly MasterDataRecord[];
   snapshot(): MasterDataSeed;
   create(kind: EntityKind, fields: Readonly<Record<string, EntityValue>>): MasterDataRecord;

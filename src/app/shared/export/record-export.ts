@@ -14,7 +14,7 @@ export const exportFormats = {
 export type ExportFormat = keyof typeof exportFormats;
 export const exportFormatKeys = Object.keys(exportFormats) as readonly ExportFormat[];
 
-export interface ExportTable {
+interface ExportTable {
   readonly headers: readonly string[];
   readonly rows: readonly (readonly string[])[];
 }
@@ -178,7 +178,7 @@ export function exportFileName(label: string, format: ExportFormat, date: Date):
   return `${slug}-${date.toISOString().slice(0, 10)}.${exportFormats[format].extension}`;
 }
 
-export function serializeExport(
+function serializeExport(
   format: ExportFormat,
   table: ExportTable,
   sheetName?: string,
@@ -193,7 +193,7 @@ export function serializeExport(
   }
 }
 
-export type FileDownloader = (fileName: string, blob: Blob) => void;
+type FileDownloader = (fileName: string, blob: Blob) => void;
 
 export const FILE_DOWNLOADER = new InjectionToken<FileDownloader>('FILE_DOWNLOADER', {
   providedIn: 'root',

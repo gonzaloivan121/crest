@@ -1,6 +1,6 @@
 import { EntityValue, MasterDataSeed, packageStatuses, tagStatuses } from './master-data';
 
-export interface DashboardMetric {
+interface DashboardMetric {
   readonly label: string;
   readonly value: number;
   readonly detail: string;
