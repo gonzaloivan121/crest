@@ -35,9 +35,15 @@
               [canDelete]="can('Delete')"
               [canHarvest]="batchCanHarvest()"
               [canTransport]="batchCanTransport()"
+              [canFinishPackages]="batchCanFinishPackages()"
+              [canCompleteTransports]="batchCanCompleteTransports()"
+              [canCancelTransports]="batchCanCancelTransports()"
               (exportSelected)="exportSelected($event)"
               (harvestSelected)="openHarvest()"
               (transportSelected)="openTransport()"
+              (finishPackages)="openFinishPackages(selectedRecords())"
+              (completeTransports)="openTransportAction(selectedRecords(), transportStatuses.completed)"
+              (cancelTransports)="openTransportAction(selectedRecords(), transportStatuses.cancelled)"
               (deleteSelected)="openBatchDelete()"
               (clearSelection)="clearSelection()"
             />
@@ -72,12 +78,17 @@
           [sort]="sort()"
           [canUpdate]="can('Update')"
           [canDelete]="can('Delete')"
+          [transportActions]="canManageTransport()"
+          [packageActions]="kind() === 'packages' && can('Update')"
           (pageChange)="updatePageIndex($event)"
           (pageSizeChange)="updatePageSize($event)"
           (filterChange)="updateColumnFilter($event)"
           (sortChange)="updateSort($event)"
           (edit)="openEdit($event)"
           (remove)="deleteTarget.set($event)"
+          (completeTransport)="openTransportAction([$event], transportStatuses.completed)"
+          (cancelTransport)="openTransportAction([$event], transportStatuses.cancelled)"
+          (finishPackage)="openFinishPackages([$event])"
         />
       </section>
     } @else {
@@ -114,6 +125,23 @@
       [data]="validationData()"
       (confirm)="confirmTransport($event)"
       (cancel)="transportOpen.set(false)"
+    />
+  }
+
+  @if (pendingTransportAction(); as action) {
+    <app-transport-status-confirmation
+      [labels]="transportActionLabels()"
+      [status]="action.status"
+      (confirm)="confirmTransportAction()"
+      (cancel)="pendingTransportAction.set(null)"
+    />
+  }
+
+  @if (pendingPackageFinish()) {
+    <app-package-finish-confirmation
+      [labels]="packageFinishLabels()"
+      (confirm)="confirmFinishPackages()"
+      (cancel)="pendingPackageFinish.set(null)"
     />
   }
 

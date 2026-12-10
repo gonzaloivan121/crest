@@ -107,6 +107,8 @@
           [selectedIds]="selectedIds()"
           [canUpdate]="canUpdate()"
           [canDelete]="canDelete()"
+          [transportActions]="transportActions()"
+          [packageActions]="packageActions()"
           [dateZone]="dateZone()"
           [dateFormat]="dateFormat()"
           [referenceKinds]="referenceKinds()"
@@ -116,6 +118,9 @@
           (rowSelection)="onRowSelection($event.record, $event.event)"
           (edit)="edit.emit($event)"
           (remove)="remove.emit($event)"
+          (completeTransport)="completeTransport.emit($event)"
+          (cancelTransport)="cancelTransport.emit($event)"
+          (finishPackage)="finishPackage.emit($event)"
         >
         </tr>
       } @empty {

@@ -18,6 +18,12 @@
       </app-badge>
     } @else if (isTimestampField(column.key)) {
       <time [attr.datetime]="record().fields[column.key]">{{ displayValue(column.key) }}</time>
+    } @else if (column.key === 'price') {
+      @if (record().fields['type'] && !isWholesaleTransport()) {
+        —
+      } @else {
+        {{ currencyValue(column.key) | currency:'USD':'symbol':'1.2-2' }}
+      }
     } @else {
       @if (referenceLinksFor(column.key); as references) {
         @if (references.length > 0) {
@@ -43,8 +49,13 @@
       [recordLabel]="recordActionLabel()"
       [canUpdate]="canUpdate()"
       [canDelete]="canDelete()"
+      [transportActions]="transportActions()"
+      [packageActions]="packageActions()"
       (edit)="edit.emit($event)"
       (remove)="remove.emit($event)"
+      (completeTransport)="completeTransport.emit($event)"
+      (cancelTransport)="cancelTransport.emit($event)"
+      (finishPackage)="finishPackage.emit($event)"
     />
   </td>
 }

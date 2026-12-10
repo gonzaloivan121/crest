@@ -1,0 +1,47 @@
+import { Component, input, output, viewChild } from '@angular/core';
+import { Modal } from '../../shared/modal/modal';
+
+@Component({
+  imports: [Modal],
+  selector: 'app-package-finish-confirmation',
+  template: `
+    <app-modal title="Confirm package finish" (closed)="onClosed()">
+      <p class="m-0 text-sm text-[#405147]">
+        @if (labels().length === 1) {
+          Finish package <strong>{{ labels()[0] }}</strong>?
+        } @else {
+          Finish <strong>{{ labels().length }} packages</strong>?
+        }
+        The finish date will be recorded.
+      </p>
+      <div class="mt-4 flex justify-end gap-4">
+        <button
+          class="cursor-pointer min-h-10 rounded-lg border border-[#d9e0db] bg-white px-4 py-2 text-sm font-semibold text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+          type="button" (click)="modal().close()"
+        >Cancel</button>
+        <button
+          class="cursor-pointer min-h-10 rounded-lg bg-[#245c3b] px-4 py-2 text-sm font-semibold text-white hover:bg-[#19482d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+          type="button" (click)="requestConfirm()"
+        >{{ labels().length === 1 ? 'Finish package' : 'Finish packages' }}</button>
+      </div>
+    </app-modal>
+  `,
+})
+export class PackageFinishConfirmation {
+  readonly labels = input.required<readonly string[]>();
+  readonly confirm = output<void>();
+  readonly cancel = output<void>();
+  protected readonly modal = viewChild.required(Modal);
+  private confirmed = false;
+
+  protected requestConfirm(): void {
+    if (this.modal().isClosing()) return;
+    this.confirmed = true;
+    this.modal().close();
+  }
+
+  protected onClosed(): void {
+    if (this.confirmed) this.confirm.emit();
+    else this.cancel.emit();
+  }
+}

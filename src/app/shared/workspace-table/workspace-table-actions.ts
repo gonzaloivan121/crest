@@ -1,5 +1,5 @@
 import { Component, input, output } from '@angular/core';
-import { MasterDataRecord } from '../../domain/master-data';
+import { isPackageFinishable, MasterDataRecord, transportStatuses } from '../../domain/master-data';
 
 @Component({
   selector: 'app-workspace-table-actions',
@@ -10,6 +10,13 @@ export class WorkspaceTableActions {
   readonly recordLabel = input.required<string>();
   readonly canUpdate = input(true);
   readonly canDelete = input(true);
+  readonly transportActions = input(false);
+  readonly packageActions = input(false);
   readonly edit = output<MasterDataRecord>();
   readonly remove = output<MasterDataRecord>();
+  readonly completeTransport = output<MasterDataRecord>();
+  readonly cancelTransport = output<MasterDataRecord>();
+  readonly finishPackage = output<MasterDataRecord>();
+  protected readonly isPackageFinishable = isPackageFinishable;
+  protected readonly transportStatuses = transportStatuses;
 }

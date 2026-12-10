@@ -12,12 +12,14 @@ describe('WorkspaceTableRow', () => {
         make: 'Ford',
         model: 'Transit 250',
         status: 'Active',
+        price: 35.5,
         createdAt: '2024-01-01T00:00:00.000Z',
       },
     };
     fixture.componentRef.setInput('record', record);
     fixture.componentRef.setInput('columns', [
       { key: 'status', label: 'Status' },
+      { key: 'price', label: 'Price' },
       { key: 'createdAt', label: 'Created at' },
     ]);
     fixture.componentRef.setInput('selectable', true);
@@ -32,6 +34,7 @@ describe('WorkspaceTableRow', () => {
     expect(fixture.nativeElement.querySelector('app-badge')?.textContent?.trim()).toBe('Active');
     expect(fixture.nativeElement.querySelector('time')?.getAttribute('datetime'))
       .toBe('2024-01-01T00:00:00.000Z');
+    expect(fixture.nativeElement.textContent).toContain('$35.50');
     expect(fixture.nativeElement.querySelector('input[aria-label="Select Ford Transit 250"]'))
       .not.toBeNull();
     expect(fixture.nativeElement.querySelector('button[aria-label="Delete Ford Transit 250"]'))
@@ -43,5 +46,18 @@ describe('WorkspaceTableRow', () => {
     expect(selections[0].record).toBe(record);
     fixture.nativeElement.querySelector('button[aria-label="Delete Ford Transit 250"]')?.click();
     expect(removals).toEqual([record]);
+  });
+
+  it('shows a dash for non-Wholesale transport prices', async () => {
+    await TestBed.configureTestingModule({ imports: [WorkspaceTableRow] }).compileComponents();
+    const fixture = TestBed.createComponent(WorkspaceTableRow);
+    fixture.componentRef.setInput('record', {
+      id: 'transport-1',
+      fields: { type: 'Affiliated', price: 0 },
+    });
+    fixture.componentRef.setInput('columns', [{ key: 'type', label: 'Type' }, { key: 'price', label: 'Price' }]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('—');
   });
 });

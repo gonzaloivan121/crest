@@ -25,6 +25,7 @@ import {
   getWorkspaceColumns,
   displayRecordValue,
   isColumnFilterActive,
+  isPackageFinishable,
   fieldDisplayValue,
   filterRecords,
   filterRecordsByColumns,
@@ -38,6 +39,8 @@ import { HarvestEntry, isHarvestable } from '../../domain/harvest';
 import { TransportEntry, isTransportable } from '../../domain/transport';
 import { HarvestDialog } from './harvest-dialog/harvest-dialog';
 import { TransportDialog } from './transport-dialog/transport-dialog';
+import { TransportStatusConfirmation } from './transport-dialog/transport-status-confirmation';
+import { PackageFinishConfirmation } from './package-finish-confirmation';
 import { BatchActions } from '../../shared/batch-actions/batch-actions';
 import { ExportFormat, RecordExporter, buildExportTable } from '../../shared/export/record-export';
 import { DeleteConfirmation } from '../../shared/delete-confirmation/delete-confirmation';
@@ -53,6 +56,8 @@ import { resolveColumns, SettingsService } from '../settings/settings.service';
     DeleteConfirmation,
     HarvestDialog,
     TransportDialog,
+    TransportStatusConfirmation,
+    PackageFinishConfirmation,
     PageHeader,
     RecordEditor,
     WorkspaceTable,
@@ -202,8 +207,37 @@ export class MasterDataPage {
   protected readonly canTransport = computed(() =>
     this.kind() === 'packages' &&
     this.auth.hasPermission('transports', 'Create') &&
+    this.auth.hasPermission('packages', 'Update') &&
     this.selectedRecords().length > 0 &&
     this.selectedRecords().every(isTransportable),
+  );
+  protected readonly canManageTransport = computed(() =>
+    this.kind() === 'transports' &&
+    this.auth.hasPermission('transports', 'Update') &&
+    this.auth.hasPermission('packages', 'Update'),
+  );
+  protected readonly pendingPackageFinish = signal<readonly MasterDataRecord[] | null>(null);
+  protected readonly packageFinishLabels = computed(() =>
+    (this.pendingPackageFinish() ?? []).map((record) => this.recordLabel(record)),
+  );
+  protected readonly canFinishPackages = computed(() =>
+    this.kind() === 'packages' && this.can('Update') &&
+    this.selectedRecords().length > 0 && this.selectedRecords().every(isPackageFinishable),
+  );
+  protected readonly pendingTransportAction = signal<{
+    readonly records: readonly MasterDataRecord[];
+    readonly status: typeof transportStatuses.completed | typeof transportStatuses.cancelled;
+  } | null>(null);
+  protected readonly transportActionLabels = computed(() =>
+    (this.pendingTransportAction()?.records ?? []).map((record) => this.recordLabel(record)),
+  );
+  protected readonly canCompleteTransports = computed(() =>
+    this.canManageTransport() && this.selectedRecords().length > 0 &&
+    this.selectedRecords().every((record) => record.fields['status'] === transportStatuses.inProgress),
+  );
+  protected readonly canCancelTransports = computed(() =>
+    this.canManageTransport() && this.selectedRecords().length > 0 &&
+    this.selectedRecords().every((record) => record.fields['status'] === transportStatuses.scheduled),
   );
   // Keep the last non-empty values so the toolbar content stays stable while it collapses.
   protected readonly batchVisible = computed(() => this.selectedRecords().length > 0);
@@ -217,6 +251,18 @@ export class MasterDataPage {
   });
   protected readonly batchCanTransport = linkedSignal<boolean, boolean>({
     source: () => this.canTransport(),
+    computation: (value, previous) => (this.batchVisible() ? value : (previous?.value ?? false)),
+  });
+  protected readonly batchCanFinishPackages = linkedSignal<boolean, boolean>({
+    source: () => this.canFinishPackages(),
+    computation: (value, previous) => (this.batchVisible() ? value : (previous?.value ?? false)),
+  });
+  protected readonly batchCanCompleteTransports = linkedSignal<boolean, boolean>({
+    source: () => this.canCompleteTransports(),
+    computation: (value, previous) => (this.batchVisible() ? value : (previous?.value ?? false)),
+  });
+  protected readonly batchCanCancelTransports = linkedSignal<boolean, boolean>({
+    source: () => this.canCancelTransports(),
     computation: (value, previous) => (this.batchVisible() ? value : (previous?.value ?? false)),
   });
   protected readonly batchDeleteReferences = computed<readonly RecordReferenceDetails[]>(() =>
@@ -329,6 +375,8 @@ export class MasterDataPage {
       this.batchDeleteOpen.set(false);
       this.harvestOpen.set(false);
       this.transportOpen.set(false);
+      this.pendingTransportAction.set(null);
+      this.pendingPackageFinish.set(null);
       this.selectedIds.set(new Set());
       this.announcement.set('');
     });
@@ -553,6 +601,75 @@ export class MasterDataPage {
     );
     this.deselect(packageIds);
   }
+
+  protected openFinishPackages(records: readonly MasterDataRecord[]): void {
+    if (this.kind() !== 'packages' || !this.can('Update') || records.length === 0 ||
+      !records.every(isPackageFinishable)) return;
+    this.announcement.set('');
+    this.pendingPackageFinish.set([...records]);
+  }
+
+  protected confirmFinishPackages(): void {
+    const records = this.pendingPackageFinish();
+    this.pendingPackageFinish.set(null);
+    this.document.getElementById('page-title')?.focus();
+    if (!records || this.kind() !== 'packages' || !this.can('Update')) return;
+    const current = this.repository.list('packages');
+    const ids = records.map((record) => record.id);
+    if (ids.some((id) => !current.some((record) => record.id === id && isPackageFinishable(record)))) {
+      this.announcement.set('The package details have changed. Refresh and try again.');
+      return;
+    }
+    this.repository.finishPackages(ids);
+    this.announcement.set(
+      ids.length === 1 ? `Package ${this.recordLabel(records[0])} finished.` : `${ids.length} packages finished.`,
+    );
+    this.deselect(ids);
+  }
+
+  protected openTransportAction(
+    records: readonly MasterDataRecord[],
+    status: typeof transportStatuses.completed | typeof transportStatuses.cancelled,
+  ): void {
+    const expected = status === transportStatuses.completed
+      ? transportStatuses.inProgress : transportStatuses.scheduled;
+    if (!this.canManageTransport() || records.length === 0 ||
+      records.some((record) => record.fields['status'] !== expected)) return;
+    this.announcement.set('');
+    this.pendingTransportAction.set({ records: [...records], status });
+  }
+
+  protected confirmTransportAction(): void {
+    const action = this.pendingTransportAction();
+    this.pendingTransportAction.set(null);
+    this.document.getElementById('page-title')?.focus();
+    if (action) this.changeTransportStatus(action.records, action.status);
+  }
+
+  private changeTransportStatus(
+    records: readonly MasterDataRecord[],
+    status: typeof transportStatuses.completed | typeof transportStatuses.cancelled,
+  ): void {
+    if (!this.canManageTransport() || records.length === 0) return;
+    const expected = status === transportStatuses.completed
+      ? transportStatuses.inProgress : transportStatuses.scheduled;
+    const current = this.repository.list('transports');
+    const ids = records.map((record) => record.id);
+    if (ids.some((id) => !current.some((record) => record.id === id && record.fields['status'] === expected))) {
+      this.announcement.set('The transport status has changed. Refresh and try again.');
+      return;
+    }
+    this.document.getElementById('page-title')?.focus();
+    this.repository.transitionTransports(ids, status);
+    this.announcement.set(
+      ids.length === 1
+        ? `Transport ${this.recordLabel(records[0])} ${status.toLowerCase()}.`
+        : `${ids.length} transports ${status.toLowerCase()}.`,
+    );
+    this.deselect(ids);
+  }
+
+  protected readonly transportStatuses = transportStatuses;
 
   protected openBatchDelete(): void {
     if (this.can('Delete') && this.selectedRecords().length > 0) {

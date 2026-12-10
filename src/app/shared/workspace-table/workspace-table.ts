@@ -53,6 +53,8 @@ export class WorkspaceTable {
   readonly sort = input<EntitySortState | null>(null);
   readonly canUpdate = input(true);
   readonly canDelete = input(true);
+  readonly transportActions = input(false);
+  readonly packageActions = input(false);
   readonly selectable = input(false);
   readonly selectedIds = input<ReadonlySet<string>>(new Set());
   readonly selectionToggle = output<{ readonly id: string; readonly selected: boolean }>();
@@ -63,6 +65,9 @@ export class WorkspaceTable {
   readonly pageSelectionChange = output<boolean>();
   readonly edit = output<MasterDataRecord>();
   readonly remove = output<MasterDataRecord>();
+  readonly completeTransport = output<MasterDataRecord>();
+  readonly cancelTransport = output<MasterDataRecord>();
+  readonly finishPackage = output<MasterDataRecord>();
   readonly pageChange = output<number>();
   readonly pageSizeChange = output<TablePageSize>();
   readonly filterChange = output<{

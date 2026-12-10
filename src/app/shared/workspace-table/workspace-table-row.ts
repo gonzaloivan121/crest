@@ -1,3 +1,4 @@
+import { CurrencyPipe } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import {
   DateFormat,
@@ -14,6 +15,7 @@ import {
   splitReferenceIds,
   tagStatuses,
   transportStatuses,
+  transportTypes,
 } from '../../domain/master-data';
 import { Badge, BadgeTone } from '../badge/badge';
 import { WorkspaceTableActions } from './workspace-table-actions';
@@ -28,12 +30,13 @@ const statusTones: Readonly<Record<string, BadgeTone>> = {
   [packageStatuses.onHold]: 'warning',
   [tagStatuses.assigned]: 'info',
   [packageStatuses.transported]: 'info',
+  [packageStatuses.transporting]: 'info',
   [transportStatuses.scheduled]: 'info',
   [transportStatuses.inProgress]: 'info',
 };
 
 @Component({
-  imports: [Badge, WorkspaceTableActions, WorkspaceTableReferenceLinks],
+  imports: [CurrencyPipe, Badge, WorkspaceTableActions, WorkspaceTableReferenceLinks],
   selector: 'tr[app-workspace-table-row]',
   templateUrl: './workspace-table-row.html',
 })
@@ -46,6 +49,8 @@ export class WorkspaceTableRow {
   readonly selectedIds = input<ReadonlySet<string>>(new Set());
   readonly canUpdate = input(true);
   readonly canDelete = input(true);
+  readonly transportActions = input(false);
+  readonly packageActions = input(false);
   readonly dateZone = input<DateZone>('local');
   readonly dateFormat = input<DateFormat>('medium');
   readonly referenceKinds = input<EntityReferenceData['kinds']>({});
@@ -55,6 +60,9 @@ export class WorkspaceTableRow {
   readonly rowSelection = output<{ readonly record: MasterDataRecord; readonly event: Event }>();
   readonly edit = output<MasterDataRecord>();
   readonly remove = output<MasterDataRecord>();
+  readonly completeTransport = output<MasterDataRecord>();
+  readonly cancelTransport = output<MasterDataRecord>();
+  readonly finishPackage = output<MasterDataRecord>();
   protected readonly isTimestampField = isTimestampField;
 
   protected displayValue(key: string): string {
@@ -65,6 +73,15 @@ export class WorkspaceTableRow {
       this.dateZone(),
       this.dateFormat(),
     );
+  }
+
+  protected currencyValue(key: string): number {
+    const value = Number(this.record().fields[key]);
+    return Number.isFinite(value) ? value : 0;
+  }
+
+  protected isWholesaleTransport(): boolean {
+    return this.record().fields['type'] === transportTypes.wholesale;
   }
 
   protected statusTone(status: string): BadgeTone {

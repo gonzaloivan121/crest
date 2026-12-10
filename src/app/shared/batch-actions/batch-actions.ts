@@ -15,9 +15,15 @@ export class BatchActions {
   readonly canDelete = input(false);
   readonly canHarvest = input(false);
   readonly canTransport = input(false);
+  readonly canFinishPackages = input(false);
+  readonly canCompleteTransports = input(false);
+  readonly canCancelTransports = input(false);
   readonly exportSelected = output<ExportFormat>();
   readonly harvestSelected = output<void>();
   readonly transportSelected = output<void>();
+  readonly finishPackages = output<void>();
+  readonly completeTransports = output<void>();
+  readonly cancelTransports = output<void>();
   readonly deleteSelected = output<void>();
   readonly clearSelection = output<void>();
   protected readonly formats = exportFormatKeys;
