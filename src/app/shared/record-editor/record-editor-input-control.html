@@ -3,7 +3,6 @@
   [id]="id()"
   [type]="type()"
   [formControl]="control()"
-  [readOnly]="readOnly()"
   [placeholder]="placeholder()"
   [required]="required()"
   [attr.pattern]="pattern()"
@@ -13,6 +12,3 @@
   [attr.aria-invalid]="ariaInvalid() ? 'true' : null"
   [attr.aria-describedby]="describedBy()"
 />
-@if (generatedNote()) {
-  <span class="text-xs text-[#68776e]">A demo tag number is generated when the record is saved.</span>
-}

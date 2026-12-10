@@ -31,18 +31,4 @@ describe('RecordEditorInputControl', () => {
     input.dispatchEvent(new Event('input'));
     expect(control.value).toBe('7.5');
   });
-
-  it('renders a generated-value note and read-only state when requested', async () => {
-    await TestBed.configureTestingModule({ imports: [RecordEditorInputControl] }).compileComponents();
-    const fixture = TestBed.createComponent(RecordEditorInputControl);
-    fixture.componentRef.setInput('id', 'tagId');
-    fixture.componentRef.setInput('type', 'text');
-    fixture.componentRef.setInput('control', new FormControl('', { nonNullable: true }));
-    fixture.componentRef.setInput('readOnly', true);
-    fixture.componentRef.setInput('generatedNote', true);
-    fixture.detectChanges();
-
-    expect((fixture.nativeElement.querySelector('input') as HTMLInputElement).readOnly).toBe(true);
-    expect(fixture.nativeElement.textContent).toContain('A demo tag number is generated');
-  });
 });

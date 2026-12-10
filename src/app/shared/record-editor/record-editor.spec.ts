@@ -7,6 +7,22 @@ import { setupAppTest } from '../../testing/app-test-setup';
 describe('RecordEditor integration', () => {
   setupAppTest();
 
+  it('does not offer the generated label field when adding or editing', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/workspace/plants');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    Array.from(compiled.querySelectorAll('button'))
+      .find((button) => button.textContent?.includes('Add Plant'))?.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('#field-plantLabel')).toBeNull();
+    expect(compiled.querySelector('#field-strainId')).not.toBeNull();
+  });
+
   it('validates permission grants and assigns searchable access to roles', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
@@ -54,7 +70,7 @@ describe('RecordEditor integration', () => {
     fixture.detectChanges();
     expect(compiled.querySelector('[role="alert"]')?.textContent)
       .toContain('A Create permission for Packages already exists.');
-    expect(compiled.querySelector('#record-permission-0057')).toBeNull();
+    expect(compiled.querySelector('#record-permission-0061')).toBeNull();
     compiled.querySelector<HTMLButtonElement>(
       'app-record-editor button[type="button"]',
     )?.click();
@@ -273,16 +289,14 @@ describe('RecordEditor integration', () => {
     expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-0001')).toBe(false);
     expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-0002')).toBe(true);
 
-    const tagId = compiled.querySelector<HTMLInputElement>('#field-tagId');
-    expect(tagId?.readOnly).toBe(true);
-    expect(compiled.textContent).toContain('A demo tag number is generated');
+    expect(compiled.querySelector('#field-tagId')).toBeNull();
     compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
     fixture.detectChanges();
 
     expect(compiled.textContent).toContain('Package is required.');
   });
 
-  it('creates a tag with an automatically assigned demo number', async () => {
+  it('creates a tag with an automatically generated label', async () => {
     const repository = TestBed.inject(MASTER_DATA_REPOSITORY);
     const previous = repository.list('tags').at(-1);
     if (!previous) throw new Error('Seeded tags are missing.');
@@ -302,9 +316,7 @@ describe('RecordEditor integration', () => {
     Array.from(compiled.querySelectorAll('button'))
       .find((button) => button.textContent?.includes('Add Tag'))?.click();
     fixture.detectChanges();
-    const tagId = compiled.querySelector<HTMLInputElement>('#field-tagId');
-    expect(tagId?.readOnly).toBe(true);
-    expect(tagId?.value).toBe('');
+    expect(compiled.querySelector('#field-tagId')).toBeNull();
     compiled.querySelector<HTMLButtonElement>('app-record-editor button[type="submit"]')?.click();
     fixture.detectChanges();
     const dialog = compiled.querySelector<HTMLDialogElement>('app-record-editor dialog');
@@ -313,8 +325,8 @@ describe('RecordEditor integration', () => {
     fixture.detectChanges();
 
     const created = repository.list('tags').at(-1);
-    expect(BigInt(String(created?.fields['tagId'])))
-      .toBe(BigInt(String(previous.fields['tagId'])) + 1n);
+    expect(created?.fields['tagId']).toMatch(/^TAG-\d{4}-\d{4}$/);
+    expect(created?.fields['tagId']).not.toBe(previous.fields['tagId']);
     expect(compiled.textContent).toContain(String(created?.fields['tagId']));
   });
 
@@ -350,15 +362,19 @@ describe('RecordEditor integration', () => {
     expect(address?.querySelector('option[value="address-0001"]')?.textContent?.trim())
       .toBe('Garden State Cultivation');
 
-    const number = compiled.querySelector<HTMLInputElement>('#field-transportNumber');
+    expect(compiled.querySelector('#field-transportNumber')).toBeNull();
     const driver = compiled.querySelector<HTMLSelectElement>('#field-driverId');
     const vehicle = compiled.querySelector<HTMLSelectElement>('#field-vehicleId');
-    if (!number || !driver || !vehicle || !address) throw new Error('Transport editor fields are missing.');
-    number.value = 'TR-ADDRESS-TEST';
-    number.dispatchEvent(new Event('input', { bubbles: true }));
+    if (!driver || !vehicle || !address) throw new Error('Transport editor fields are missing.');
     for (const [select, value] of [[driver, 'driver-0001'], [vehicle, 'vehicle-0001'], [address, 'address-0002']] as const) {
       select.value = value;
       select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    for (const [id, value] of [['#field-estimatedDeparture', '2026-06-01T08:00'], ['#field-estimatedArrival', '2026-06-01T12:00']] as const) {
+      const input = compiled.querySelector<HTMLInputElement>(id);
+      if (!input) throw new Error('Transport time input is missing.');
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
     }
     fixture.detectChanges();
     compiled.querySelector<HTMLButtonElement>('app-record-editor button[type="submit"]')?.click();
@@ -367,8 +383,8 @@ describe('RecordEditor integration', () => {
     if (!dialog) throw new Error('Transport editor is missing.');
     dialog.dispatchEvent(new Event('animationend'));
     fixture.detectChanges();
-    const created = TestBed.inject(MASTER_DATA_REPOSITORY).list('transports')
-      .find((record) => record.fields['transportNumber'] === 'TR-ADDRESS-TEST');
+    const created = TestBed.inject(MASTER_DATA_REPOSITORY).list('transports').at(-1);
     expect(created?.fields['addressId']).toBe('address-0002');
+    expect(created?.fields['transportNumber']).toMatch(/^TRA-\d{4}-\d{4}$/);
   });
 });

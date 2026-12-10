@@ -31,7 +31,6 @@ export class RecordEditorField {
   readonly referenceOptions = input<readonly EntityReferenceOption[]>([]);
   readonly selectedReferenceIds = input<readonly string[]>([]);
   readonly emptyMessage = input('');
-  readonly isNew = input(false);
   readonly hasFormValidationError = input(false);
   readonly fieldChange = output<void>();
   readonly referenceSelectionChange = output<readonly string[]>();
@@ -51,13 +50,6 @@ export class RecordEditorField {
     const field = this.field();
     return field.placeholder ??
       (this.required() ? `Select ${this.label().toLowerCase()}` : `No ${this.label().toLowerCase()}`);
-  }
-
-  protected inputPlaceholder(): string {
-    const field = this.field();
-    return field.generated && this.isNew()
-      ? 'Assigned automatically when saved'
-      : field.placeholder ?? '';
   }
 
   protected inputAriaInvalid(): boolean {

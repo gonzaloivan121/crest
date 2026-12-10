@@ -2,7 +2,7 @@
   <p class="mb-4 mt-0 text-sm text-[#68776e]">Fields marked required must be completed.</p>
   <form [formGroup]="form" (ngSubmit)="submit()">
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      @for (field of definition().fields; track field.key) {
+      @for (field of fields(); track field.key) {
         @if (isFieldVisible(field)) {
           <app-record-editor-field
             [field]="field"
@@ -18,7 +18,6 @@
             [referenceOptions]="availableReferenceOptions(field)"
             [selectedReferenceIds]="selectedReferenceIds(field)"
             [emptyMessage]="referenceEmptyMessage(field)"
-            [isNew]="!record()"
             [hasFormValidationError]="formValidationError() !== null"
             (fieldChange)="onFieldChange(field)"
             (referenceSelectionChange)="onReferenceSelectionChange(field, $event)"

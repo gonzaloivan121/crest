@@ -1,5 +1,6 @@
-import { Component, effect, input, output, viewChild } from '@angular/core';
+import { Component, computed, effect, input, output, viewChild } from '@angular/core';
 import { FormControl, FormRecord, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import { toDateTimeInput } from '../../domain/date-time-input';
 import {
   EntityDefinition,
   EntityField,
@@ -10,6 +11,7 @@ import {
   MasterDataRecord,
   entityDefinitions,
   entityLabels,
+  getEditableFields,
   normalizeFormValues,
   splitReferenceIds,
 } from '../../domain/master-data';
@@ -30,6 +32,7 @@ export class RecordEditor {
   readonly save = output<Readonly<Record<string, EntityValue>>>();
   readonly cancel = output<void>();
 
+  protected readonly fields = computed(() => getEditableFields(this.definition()));
   protected readonly form = new FormRecord<FormControl<string>>({});
   protected readonly modal = viewChild.required(Modal);
   private pendingSave: Readonly<Record<string, EntityValue>> | null = null;
@@ -166,7 +169,7 @@ export class RecordEditor {
   }
 
   protected onFieldChange(changedField: EntityField): void {
-    for (const field of this.definition().fields) {
+    for (const field of this.fields()) {
       if (field.referenceKindField === changedField.key) {
         const control = this.form.controls[field.key];
         control.setValue('');
@@ -188,11 +191,13 @@ export class RecordEditor {
     validationData: MasterDataSeed | null,
   ): void {
     Object.keys(this.form.controls).forEach((key) => this.form.removeControl(key));
-    for (const field of definition.fields) {
+    for (const field of getEditableFields(definition)) {
       const currentValue = record?.fields[field.key];
       const initialValue = currentValue === undefined
         ? field.defaultValue ?? field.options?.[0] ?? ''
-        : String(currentValue);
+        : field.type === 'datetime'
+          ? toDateTimeInput(String(currentValue))
+          : String(currentValue);
       this.form.addControl(
         field.key,
         new FormControl(initialValue, {
@@ -201,7 +206,7 @@ export class RecordEditor {
         }),
       );
     }
-    for (const field of definition.fields) {
+    for (const field of getEditableFields(definition)) {
       this.updateDynamicReferenceValidators(field);
       if (field.visibleWhen) {
         this.updateConditionalFieldValidators(field);
@@ -259,7 +264,11 @@ export class RecordEditor {
     if (!control) {
       return;
     }
-    control.setValidators(this.getReferenceKind(field) ? Validators.required : null);
+    const validators = this.fieldValidators(field);
+    if (this.getReferenceKind(field)) {
+      validators.push(Validators.required);
+    }
+    control.setValidators(validators);
     control.updateValueAndValidity({ emitEvent: false });
   }
 

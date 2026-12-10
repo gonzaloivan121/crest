@@ -28,10 +28,9 @@
   } @else {
     <app-record-editor-input-control
       [id]="'field-' + field().key"
-      [type]="field().type"
+      [type]="field().type === 'datetime' ? 'datetime-local' : field().type"
       [control]="control()"
-      [readOnly]="field().generated ?? false"
-      [placeholder]="inputPlaceholder()"
+      [placeholder]="field().placeholder ?? ''"
       [required]="required()"
       [pattern]="field().pattern ?? null"
       [min]="field().type === 'number' ? 0 : null"
@@ -39,7 +38,6 @@
       [step]="field().type === 'number' ? field().step ?? null : null"
       [ariaInvalid]="inputAriaInvalid()"
       [describedBy]="inputDescribedBy()"
-      [generatedNote]="field().generated === true && isNew()"
     />
   }
   @if (invalid()) {

@@ -33,14 +33,13 @@ describe('RecordEditorField', () => {
     expect(control.value).toBe('active');
   });
 
-  it('renders generated inputs with a note and conditional validation description', async () => {
+  it('renders inputs with a conditional validation description', async () => {
     await TestBed.configureTestingModule({ imports: [RecordEditorField] }).compileComponents();
     const fixture = TestBed.createComponent(RecordEditorField);
     fixture.componentRef.setInput('field', {
       key: 'tagId',
       label: 'Tag number',
       type: 'text',
-      generated: true,
       visibleWhen: { fieldKey: 'assignedEntity', value: 'Package' },
     });
     fixture.componentRef.setInput('control', new FormControl('', { nonNullable: true }));
@@ -48,16 +47,12 @@ describe('RecordEditorField', () => {
     fixture.componentRef.setInput('required', false);
     fixture.componentRef.setInput('invalid', false);
     fixture.componentRef.setInput('validationMessage', '');
-    fixture.componentRef.setInput('isNew', true);
     fixture.componentRef.setInput('hasFormValidationError', true);
     fixture.detectChanges();
 
     const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
-    expect(input.readOnly).toBe(true);
-    expect(input.placeholder).toBe('Assigned automatically when saved');
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(input.getAttribute('aria-describedby')).toBe('form-validation-error');
-    expect(fixture.nativeElement.textContent).toContain('A demo tag number is generated');
   });
 
   it('forwards multiple-reference selection changes', async () => {

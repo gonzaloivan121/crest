@@ -12,12 +12,10 @@ export class RecordEditorInputControl {
   readonly control = input.required<FormControl<string>>();
   readonly placeholder = input('');
   readonly required = input(false);
-  readonly readOnly = input(false);
   readonly pattern = input<string | null>(null);
   readonly min = input<number | null>(null);
   readonly max = input<number | null>(null);
   readonly step = input<number | 'any' | null>(null);
   readonly ariaInvalid = input(false);
   readonly describedBy = input<string | null>(null);
-  readonly generatedNote = input(false);
 }
