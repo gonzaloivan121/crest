@@ -1,6 +1,6 @@
 <app-modal [title]="'Transport ' + packages().length + (packages().length === 1 ? ' package' : ' packages')" (closed)="onClosed()">
   <p class="mb-4 mt-0 text-sm text-[#68776e]">
-    Creates a scheduled transport for the selected packages. They become Transported once the transport is completed.
+    Creates a scheduled transport. Packages become Transporting until the transport is completed or cancelled.
   </p>
   <form class="grid gap-4" novalidate (submit)="$event.preventDefault(); submit()">
     <ul class="m-0 flex max-h-32 list-none flex-wrap gap-2 overflow-y-auto p-0" aria-label="Packages to transport">
@@ -10,6 +10,37 @@
     </ul>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="grid min-w-0 gap-1.5">
+        <label class="text-xs font-semibold text-[#405147]" for="transport-type">
+          Type <span class="text-[#b24640]" aria-hidden="true">*</span>
+        </label>
+        <select
+          class="min-h-10 w-full min-w-0 rounded-lg border border-[#d6dfd8] bg-white px-3 py-2 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+          id="transport-type"
+          required
+          [attr.aria-invalid]="error('type') ? 'true' : null"
+          [attr.aria-describedby]="error('type') ? 'transport-error-type' : null"
+          #typeControl
+          (change)="type.set(typeControl.value)"
+        >
+          <option value="Affiliated">Affiliated</option>
+          <option value="Compliance">Compliance</option>
+          <option value="Lab">Lab</option>
+          <option value="Wholesale">Wholesale</option>
+        </select>
+        @if (error('type'); as message) {
+          <span class="text-xs text-[#a23832]" id="transport-error-type" role="alert">{{ message }}</span>
+        }
+      </div>
+      @if (type() === 'Wholesale') {
+        <div class="grid min-w-0 gap-1.5">
+          <span class="text-xs font-semibold text-[#405147]">Calculated price</span>
+          <output
+            class="min-h-10 w-full rounded-lg border border-[#d6dfd8] bg-[#f4f7f4] px-3 py-2 text-sm font-semibold text-[#25372b]"
+            id="transport-price"
+          >${{ calculatedPrice() }}</output>
+        </div>
+      }
       @for (select of selects; track select.key) {
         <div class="grid min-w-0 gap-1.5">
           <label class="text-xs font-semibold text-[#405147]" [for]="'transport-' + select.key">

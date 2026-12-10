@@ -5,8 +5,10 @@ import {
   MasterDataRecord,
   MasterDataSeed,
   entityDefinitions,
+  calculateTransportPrice,
   getEntityRecordLabel,
   getEntityReferenceData,
+  transportTypes,
 } from '../../../domain/master-data';
 import {
   TransportEntry,
@@ -31,6 +33,7 @@ export class TransportDialog {
   protected readonly driverId = signal('');
   protected readonly vehicleId = signal('');
   protected readonly addressId = signal('');
+  protected readonly type = signal<string>(transportTypes.affiliated);
   protected readonly departure = signal('');
   protected readonly arrival = signal('');
   protected readonly submitted = signal(false);
@@ -46,8 +49,20 @@ export class TransportDialog {
   protected readonly options = computed(
     () => getEntityReferenceData('transports', entityDefinitions.transports, this.data()).options,
   );
+  protected readonly calculatedPrice = computed(() => {
+    const price = calculateTransportPrice(
+      {
+        type: this.type(),
+        packageIds: this.packages().map((record) => record.id).join(','),
+      },
+      this.data(),
+    );
+    return price.toFixed(2);
+  });
   protected readonly entry = computed<TransportEntry>(() => ({
     packageIds: this.packages().map((record) => record.id),
+    type: this.type(),
+    price: this.calculatedPrice(),
     driverId: this.driverId(),
     vehicleId: this.vehicleId(),
     addressId: this.addressId(),
