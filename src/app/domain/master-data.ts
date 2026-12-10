@@ -1210,7 +1210,10 @@ export function getEntityColumnFilterDefinitions(
         label: column.label,
         type: 'multiSelect',
         options: [
-          ...field.options.map((value) => ({ value, label: value })),
+          ...field.options.map((value) => ({
+            value,
+            label: field.optionLabels?.[value] ?? value,
+          })),
           ...(!field.required ? [{ value: '', label: 'No value' }] : []),
         ],
       };

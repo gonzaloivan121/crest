@@ -425,6 +425,27 @@ describe('paginateRecords', () => {
 });
 
 describe('record table filtering and sorting', () => {
+  it('uses configured option labels in categorical filters without changing filter values', () => {
+    const filterDefinitions = getEntityColumnFilterDefinitions(
+      entityDefinitions.permissions,
+      getEntityReferenceData('permissions', entityDefinitions.permissions, mockMasterData),
+    );
+    const workspaceFilter = filterDefinitions.find((filter) => filter.key === 'entityKind');
+
+    expect(workspaceFilter).toMatchObject({
+      type: 'multiSelect',
+      options: expect.arrayContaining([
+        { value: 'employees', label: 'Employees' },
+        { value: 'roles', label: 'Roles' },
+      ]),
+    });
+    expect(
+      filterRecordsByColumns(mockMasterData.permissions, {
+        entityKind: { type: 'multiSelect', values: ['employees'] },
+      }).every((record) => record.fields['entityKind'] === 'employees'),
+    ).toBe(true);
+  });
+
   it('builds selectable linked-record filters and numeric range filters', () => {
     const references = getEntityReferenceData(
       'packages',
