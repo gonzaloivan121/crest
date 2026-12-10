@@ -1,6 +1,6 @@
 <ul class="m-0 grid list-none gap-2 p-0">
   @for (column of orderedColumns(); track column.key; let index = $index) {
-  <li class="flex flex-wrap items-center gap-2 rounded-lg border border-[#d6dfd8] p-3">
+  <li [attr.data-column-key]="column.key" class="flex flex-wrap items-center gap-2 rounded-lg border border-[#d6dfd8] p-3">
     <label class="flex min-w-0 flex-1 items-center gap-2 text-sm text-[#25372b]">
       <input type="checkbox" class="size-4 accent-[#245c3b]" [checked]="column.visible"
         [disabled]="column.visible && visibleCount() === 1" (change)="toggle(column.key)" />
