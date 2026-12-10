@@ -12,7 +12,6 @@ import {
   tagStatuses,
   transportStatuses,
 } from '../domain/master-data';
-import { seededDemoTagNumber } from './demo-tag-number';
 import { recordId } from './record-id';
 
 function records(prefix: string, fields: readonly MasterDataRecord['fields'][]): MasterDataRecord[] {
@@ -62,9 +61,13 @@ const historicalPackages: readonly MasterDataRecord[] = Array.from(
   },
 );
 
+const seededTagLabel = (sequence: number): string =>
+  `TAG-2026-${String(sequence).padStart(4, '0')}`;
+
 const transports: readonly MasterDataRecord[] = Array.from({ length: 36 }, (_, index) => {
   const sequence = index + 1;
   const year = 2026 + Math.floor(index / 12);
+  const departure = new Date(Date.UTC(year, index % 12, 10 + (index % 15), 8 + (index % 6)));
   const status =
     sequence % 13 === 0
       ? transportStatuses.cancelled
@@ -75,10 +78,13 @@ const transports: readonly MasterDataRecord[] = Array.from({ length: 36 }, (_, i
   return {
     id: recordId('transport', sequence),
     fields: {
-      transportNumber: `TR-${year}-${String(sequence).padStart(4, '0')}`,
+      transportNumber: `TRA-${year}-${String(sequence).padStart(4, '0')}`,
       driverId: recordId('driver', ((sequence - 1) % 10) + 1),
       vehicleId: recordId('vehicle', ((sequence - 1) % 8) + 1),
       addressId: recordId('address', ((sequence - 1) % 8) + 1),
+      estimatedDeparture: departure.toISOString(),
+      estimatedArrival: new Date(departure.getTime() + (((sequence % 5) + 2) * 3_600_000)).toISOString(),
+      packageIds: '',
       status,
     },
   };
@@ -217,9 +223,9 @@ const mockRecords: Readonly<Record<EntityKind, readonly MasterDataRecord[]>> = {
   ]),
   tags: [
     ...records('tag', [
-      { tagId: seededDemoTagNumber(1), assignedEntity: tagAssignmentKinds.package, assignedId: recordId('package', 1), status: tagStatuses.assigned },
-      { tagId: seededDemoTagNumber(2), assignedEntity: tagAssignmentKinds.plant, assignedId: recordId('plant', 1), status: tagStatuses.assigned },
-      { tagId: seededDemoTagNumber(3), assignedEntity: '', assignedId: '', status: tagStatuses.available },
+      { tagId: seededTagLabel(1), assignedEntity: tagAssignmentKinds.package, assignedId: recordId('package', 1), status: tagStatuses.assigned },
+      { tagId: seededTagLabel(2), assignedEntity: tagAssignmentKinds.plant, assignedId: recordId('plant', 1), status: tagStatuses.assigned },
+      { tagId: seededTagLabel(3), assignedEntity: '', assignedId: '', status: tagStatuses.available },
     ]),
     ...Array.from({ length: 36 }, (_, index) => {
       const sequence = index + 4;
@@ -229,7 +235,7 @@ const mockRecords: Readonly<Record<EntityKind, readonly MasterDataRecord[]>> = {
       return {
         id: recordId('tag', sequence),
         fields: {
-          tagId: seededDemoTagNumber(sequence),
+          tagId: seededTagLabel(sequence),
           assignedEntity: isAssigned ? (isPackage ? tagAssignmentKinds.package : tagAssignmentKinds.plant) : '',
           assignedId: isAssigned
             ? isPackage
@@ -270,6 +276,11 @@ const mockRecords: Readonly<Record<EntityKind, readonly MasterDataRecord[]>> = {
     ...historicalPackages,
   ],
   transports: [...transports],
+  harvests: records('harvest', [
+    { harvestLabel: 'HRV-2026-0001', plantId: recordId('plant', 4), packageId: recordId('package', 1), strainId: recordId('strain', 1), quantity: 240, unit: 'Each', locationId: recordId('location', 3) },
+    { harvestLabel: 'HRV-2026-0002', plantId: recordId('plant', 8), packageId: recordId('package', 2), strainId: recordId('strain', 3), quantity: 180, unit: 'Each', locationId: recordId('location', 4) },
+    { harvestLabel: 'HRV-2026-0003', plantId: recordId('plant', 12), packageId: recordId('package', 4), strainId: recordId('strain', 3), quantity: 96, unit: 'Each', locationId: recordId('location', 2) },
+  ]),
 };
 
 const demoTimestamp = '2024-01-01T00:00:00.000Z';

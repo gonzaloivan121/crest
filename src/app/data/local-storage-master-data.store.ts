@@ -1,5 +1,9 @@
 import { inject, InjectionToken, Service } from '@angular/core';
-import { entityKinds, MasterDataRecord, MasterDataSeed } from '../domain/master-data';
+import {
+  entityKinds,
+  MasterDataRecord,
+  MasterDataSeed,
+} from '../domain/master-data';
 import { mockMasterData } from './mock-master-data';
 import { MasterDataStore } from './master-data.store';
 
@@ -30,8 +34,9 @@ function loadStoredData(storage: Storage): MasterDataSeed {
     return mockMasterData;
   }
 
-  const parsed: unknown = JSON.parse(serialized);
+  const parsed = JSON.parse(serialized);
   if (isMasterDataSeed(parsed)) {
+    storage.setItem(MASTER_DATA_STORAGE_KEY, JSON.stringify(parsed));
     return parsed;
   }
 
@@ -43,12 +48,10 @@ function loadStoredData(storage: Storage): MasterDataSeed {
 function isMasterDataSeed(value: unknown): value is MasterDataSeed {
   return (
     isObject(value) &&
-    (value['lastDemoTagNumber'] === undefined ||
-      (typeof value['lastDemoTagNumber'] === 'string' && /^\d{24}$/.test(value['lastDemoTagNumber']))) &&
     entityKinds.every((kind) => isRecordCollection(value[kind])) &&
     isRecordCollection(value['tags']) &&
     value['tags'].every((tag) =>
-      typeof tag.fields['tagId'] === 'string' && /^\d{24}$/.test(tag.fields['tagId']),
+      typeof tag.fields['tagId'] === 'string' && tag.fields['tagId'] !== '',
     )
   );
 }

@@ -19,25 +19,16 @@ describe('LocalStorageMasterDataStore', () => {
     expect(TestBed.inject(MASTER_DATA_STORAGE)).toBe(localStorage);
   });
 
-  it('rejects stored tags without a 24-digit tag number', () => {
+  it('rejects stored tags without a tag label', () => {
     const initial = createStore().snapshot();
     const invalid = {
       ...initial,
-      tags: initial.tags.map((tag) => ({ ...tag, fields: { ...tag.fields, tagId: tag.id } })),
+      tags: initial.tags.map((tag) => ({ ...tag, fields: { ...tag.fields, tagId: '' } })),
     };
     localStorage.setItem(MASTER_DATA_STORAGE_KEY, JSON.stringify(invalid));
     TestBed.resetTestingModule();
     expect(() => createStore()).toThrow(`Stored CREST data in "${MASTER_DATA_STORAGE_KEY}" is invalid.`);
     expect(JSON.parse(localStorage.getItem(MASTER_DATA_STORAGE_KEY) ?? 'null')).toEqual(invalid);
-  });
-
-  it('keeps the last issued tag number across deletion and reload', () => {
-    const store = createStore();
-    const tag = store.create('tags', { status: 'Available' });
-    store.remove('tags', tag.id);
-    TestBed.resetTestingModule();
-    const next = createStore().create('tags', { status: 'Available' });
-    expect(BigInt(String(next.fields['tagId']))).toBe(BigInt(String(tag.fields['tagId'])) + 1n);
   });
 
   it('persists record creation, updates, and deletion between store instances', () => {

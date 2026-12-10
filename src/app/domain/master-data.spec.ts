@@ -601,14 +601,14 @@ describe('findRecordReferences', () => {
         entityKind: 'transports',
         entityLabel: 'Transport',
         recordId: 'transport-0001',
-        recordLabel: 'TR-2026-0001',
+        recordLabel: 'TRA-2026-0001',
         fieldLabel: 'Vehicle',
       },
       {
         entityKind: 'transports',
         entityLabel: 'Transport',
         recordId: 'transport-0009',
-        recordLabel: 'TR-2026-0009',
+        recordLabel: 'TRA-2026-0009',
         fieldLabel: 'Vehicle',
       },
     ]);
@@ -852,9 +852,8 @@ describe('getEntityReferenceData', () => {
 });
 
 describe('normalizeFormValues', () => {
-  it('trims text fields and converts numeric fields to numbers', () => {
+  it('ignores generated labels, trims text fields and converts numeric fields to numbers', () => {
     expect(normalizeFormValues(entityDefinitions.packages, {
-      packageLabel: '  PKG-1 ',
       itemId: 'item-0001',
       strainId: 'strain-0001',
       quantity: '18',
@@ -862,7 +861,6 @@ describe('normalizeFormValues', () => {
       locationId: 'location-0001',
       status: 'Active',
     })).toEqual({
-      packageLabel: 'PKG-1',
       itemId: 'item-0001',
       strainId: 'strain-0001',
       quantity: 18,
@@ -910,6 +908,9 @@ describe('normalizeFormValues', () => {
       driverId: 'driver-0002',
       vehicleId: 'vehicle-0001',
       addressId: 'address-0001',
+      estimatedDeparture: '2026-06-01T08:00',
+      estimatedArrival: '2026-06-01T12:00',
+      packageIds: '',
       status: 'Scheduled',
     })).toMatchObject({
       driverId: 'driver-0002',

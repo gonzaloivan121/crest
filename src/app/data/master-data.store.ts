@@ -5,10 +5,22 @@ import {
   entityDefinitions,
   MasterDataRecord,
   MasterDataSeed,
+  packageStatuses,
+  recordStatuses,
+  splitReferenceIds,
+  transportStatuses,
   validateTagAssignment,
+  validateTransport,
 } from '../domain/master-data';
+import {
+  HarvestEntry,
+  hasHarvestErrors,
+  harvestedGrowthStage,
+  labelsOf,
+  nextSequentialLabels,
+  validateHarvestEntries,
+} from '../domain/harvest';
 import { mockMasterData } from './mock-master-data';
-import { nextDemoTagNumber } from './demo-tag-number';
 import { recordId } from './record-id';
 
 interface MasterDataRepository {
@@ -21,6 +33,7 @@ interface MasterDataRepository {
     fields: Readonly<Record<string, EntityValue>>,
   ): MasterDataRecord;
   remove(kind: EntityKind, id: string): void;
+  harvest(entries: readonly HarvestEntry[]): readonly MasterDataRecord[];
 }
 
 export const MASTER_DATA_REPOSITORY = new InjectionToken<MasterDataRepository>(
@@ -45,19 +58,24 @@ export class MasterDataStore implements MasterDataRepository {
       const error = validateTagAssignment(fields, this.data());
       if (error) throw new Error(error);
     }
+    if (kind === 'transports') {
+      const error = validateTransport(fields, this.data());
+      if (error) throw new Error(error);
+    }
     const now = new Date().toISOString();
-    const tagNumber = kind === 'tags'
-      ? nextDemoTagNumber(this.list('tags'), this.data().lastDemoTagNumber)
-      : undefined;
     const record = {
       id: nextRecordId(kind, this.list(kind)),
-      fields: { ...fields, ...(tagNumber ? { tagId: tagNumber } : {}), createdAt: now, updatedAt: now },
+      fields: {
+        ...fields,
+        ...this.generatedLabels(kind, now),
+        createdAt: now,
+        updatedAt: now,
+      },
     };
-    this.commit({
+    this.commit(completeTransport({
       ...this.data(),
-      ...(tagNumber ? { lastDemoTagNumber: tagNumber } : {}),
       [kind]: [...this.list(kind), record],
-    });
+    }, kind, record));
     return record;
   }
 
@@ -75,26 +93,40 @@ export class MasterDataStore implements MasterDataRepository {
       const error = validateTagAssignment(fields, this.data(), id);
       if (error) throw new Error(error);
     }
+    if (kind === 'transports') {
+      const error = validateTransport(fields, this.data(), id);
+      if (error) throw new Error(error);
+    }
 
     const createdAt = records[index].fields['createdAt'];
     if (typeof createdAt !== 'string') {
       throw new Error(`Missing creation timestamp for ${kind} record: ${id}`);
     }
-    const tagId = records[index].fields['tagId'];
     const updated = {
       id,
       fields: {
         ...fields,
-        ...(kind === 'tags' ? { tagId } : {}),
+        ...preservedLabels(kind, records[index]),
         createdAt,
         updatedAt: new Date().toISOString(),
       },
     };
-    this.commit({
+    this.commit(completeTransport({
       ...this.data(),
       [kind]: this.list(kind).map((record) => (record.id === id ? updated : record)),
-    });
+    }, kind, updated));
     return updated;
+  }
+
+  private generatedLabels(kind: EntityKind, now: string): Record<string, string> {
+    const year = new Date(now).getUTCFullYear();
+    return Object.fromEntries(
+      entityDefinitions[kind].fields.flatMap((field) =>
+        field.autoLabelPrefix
+          ? [[field.key, nextSequentialLabels(field.autoLabelPrefix, year, labelsOf(this.list(kind), field.key), 1)[0]]]
+          : [],
+      ),
+    );
   }
 
   remove(kind: EntityKind, id: string): void {
@@ -109,6 +141,76 @@ export class MasterDataStore implements MasterDataRepository {
     });
   }
 
+  harvest(entries: readonly HarvestEntry[]): readonly MasterDataRecord[] {
+    const data = this.data();
+    if (entries.length === 0 || hasHarvestErrors(validateHarvestEntries(entries, data))) {
+      throw new Error('Cannot harvest: the harvest details are invalid.');
+    }
+
+    const now = new Date().toISOString();
+    const year = new Date(now).getUTCFullYear();
+    const harvestLabels = nextSequentialLabels(
+      'HRV',
+      year,
+      labelsOf(data.harvests, 'harvestLabel'),
+      entries.length,
+    );
+    const packageLabels = nextSequentialLabels(
+      'PKG',
+      year,
+      labelsOf(data.packages, 'packageLabel'),
+      entries.length,
+    );
+    const packages = [...data.packages];
+    const harvests = [...data.harvests];
+    const harvestedIds = new Set(entries.map((entry) => entry.plantId));
+
+    entries.forEach((entry, index) => {
+      const plant = data.plants.find((candidate) => candidate.id === entry.plantId);
+      const strainId = plant?.fields['strainId'] ?? '';
+      const timestamps = { createdAt: now, updatedAt: now };
+      const harvestedPackage = {
+        id: nextRecordId('packages', packages),
+        fields: {
+          packageLabel: packageLabels[index],
+          itemId: entry.itemId,
+          strainId,
+          quantity: entry.quantity,
+          unit: entry.unit,
+          locationId: entry.locationId,
+          status: recordStatuses.active,
+          ...timestamps,
+        },
+      };
+      packages.push(harvestedPackage);
+      harvests.push({
+        id: nextRecordId('harvests', harvests),
+        fields: {
+          harvestLabel: harvestLabels[index],
+          plantId: entry.plantId,
+          packageId: harvestedPackage.id,
+          strainId,
+          quantity: entry.quantity,
+          unit: entry.unit,
+          locationId: entry.locationId,
+          ...timestamps,
+        },
+      });
+    });
+
+    this.commit({
+      ...data,
+      packages,
+      harvests,
+      plants: data.plants.map((plant) =>
+        harvestedIds.has(plant.id)
+          ? { ...plant, fields: { ...plant.fields, growthStage: harvestedGrowthStage, updatedAt: now } }
+          : plant,
+      ),
+    });
+    return harvests.slice(data.harvests.length);
+  }
+
   protected loadInitialData(): MasterDataSeed {
     return mockMasterData;
   }
@@ -119,6 +221,41 @@ export class MasterDataStore implements MasterDataRepository {
     this.persist(data);
     this.data.set(data);
   }
+}
+
+// Completing a transport moves its packages to the Transported status.
+function completeTransport(
+  data: MasterDataSeed,
+  kind: EntityKind,
+  record: MasterDataRecord,
+): MasterDataSeed {
+  if (kind !== 'transports' || record.fields['status'] !== transportStatuses.completed) {
+    return data;
+  }
+  const packageIds = new Set(splitReferenceIds(String(record.fields['packageIds'] ?? '')));
+  return {
+    ...data,
+    packages: data.packages.map((item) =>
+      packageIds.has(item.id)
+        ? {
+            ...item,
+            fields: {
+              ...item.fields,
+              status: packageStatuses.transported,
+              updatedAt: String(record.fields['updatedAt']),
+            },
+          }
+        : item,
+    ),
+  };
+}
+
+function preservedLabels(kind: EntityKind, record: MasterDataRecord): Record<string, EntityValue> {
+  return Object.fromEntries(
+    entityDefinitions[kind].fields.flatMap((field) =>
+      field.autoLabelPrefix ? [[field.key, record.fields[field.key]]] : [],
+    ),
+  );
 }
 
 function nextRecordId(kind: EntityKind, records: readonly MasterDataRecord[]): string {

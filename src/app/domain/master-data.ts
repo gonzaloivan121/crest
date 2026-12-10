@@ -1,3 +1,5 @@
+import { fromDateTimeInput } from './date-time-input';
+
 export const entityKinds = [
   'employees',
   'roles',
@@ -13,6 +15,7 @@ export const entityKinds = [
   'tags',
   'packages',
   'transports',
+  'harvests',
 ] as const;
 
 export type EntityKind = (typeof entityKinds)[number];
@@ -28,15 +31,14 @@ export interface MasterDataRecord {
 }
 
 export type MasterDataSeed = Readonly<Record<EntityKind, readonly MasterDataRecord[]>> & {
-  readonly lastDemoTagNumber?: string;
 };
 
 export interface EntityField {
   readonly key: string;
   readonly label: string;
-  readonly type: 'text' | 'email' | 'tel' | 'number' | 'select' | 'multiSelect';
+  readonly type: 'text' | 'email' | 'tel' | 'number' | 'select' | 'multiSelect' | 'datetime';
+  readonly autoLabelPrefix?: string;
   readonly required?: boolean;
-  readonly generated?: boolean;
   readonly pattern?: string;
   readonly patternError?: string;
   readonly options?: readonly string[];
@@ -112,8 +114,10 @@ export function getWorkspaceColumns(definition: EntityDefinition): readonly Enti
   return [...definition.columns, ...timestampColumns];
 }
 
+const timestampKeys: ReadonlySet<string> = new Set(['createdAt', 'updatedAt', 'estimatedDeparture', 'estimatedArrival']);
+
 export function isTimestampField(key: string): boolean {
-  return key === 'createdAt' || key === 'updatedAt';
+  return timestampKeys.has(key);
 }
 
 export type DateZone = 'local' | 'utc';
@@ -266,6 +270,7 @@ export const entityLabels: Readonly<Record<EntityKind, string>> = {
   tags: 'Tags',
   packages: 'Packages',
   transports: 'Transports',
+  harvests: 'Harvests',
 };
 
 export const entityIcons: Readonly<Record<EntityKind, string>> = {
@@ -283,6 +288,7 @@ export const entityIcons: Readonly<Record<EntityKind, string>> = {
   tags: 'TA',
   packages: 'PA',
   transports: 'TR',
+  harvests: 'HA',
 };
 
 export const recordStatuses = { active: 'Active', inactive: 'Inactive' } as const;
@@ -298,6 +304,7 @@ export const packageStatuses = {
   active: recordStatuses.active,
   onHold: 'On hold',
   finished: 'Finished',
+  transported: 'Transported',
 } as const;
 const packageStatusOptions = Object.values(packageStatuses);
 export const transportStatuses = {
@@ -321,7 +328,7 @@ const unitOfMeasures = {
   pounds: 'Pounds',
   quarts: 'Quarts',
 } as const;
-const unitOfMeasureOptions = Object.values(unitOfMeasures);
+export const unitOfMeasureOptions = Object.values(unitOfMeasures);
 export const filterOperators = {
   contains: 'Contains',
   equals: 'Equals',
@@ -578,7 +585,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'status', label: 'Status' },
     ],
     fields: [
-      { key: 'plantLabel', label: 'Plant', type: 'text', required: true },
+      { key: 'plantLabel', label: 'Plant', type: 'text', autoLabelPrefix: 'PLT' },
       { key: 'strainId', label: 'Strain', type: 'select', referenceKind: 'strains', required: true },
       { key: 'locationId', label: 'Location', type: 'select', referenceKind: 'locations', required: true },
       {
@@ -621,12 +628,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'status', label: 'Status' },
     ],
     fields: [
-      {
-        key: 'tagId',
-        label: 'Tag',
-        type: 'text',
-        generated: true,
-      },
+      { key: 'tagId', label: 'Tag', type: 'text', autoLabelPrefix: 'TAG' },
       {
         key: 'assignedEntity',
         label: 'Assigned to',
@@ -662,11 +664,12 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'itemId', label: 'Item' },
       { key: 'strainId', label: 'Strain' },
       { key: 'quantity', label: 'Quantity' },
+      { key: 'unit', label: 'Unit of measure' },
       { key: 'locationId', label: 'Location' },
       { key: 'status', label: 'Status' },
     ],
     fields: [
-      { key: 'packageLabel', label: 'Package', type: 'text', required: true },
+      { key: 'packageLabel', label: 'Package', type: 'text', autoLabelPrefix: 'PKG' },
       { key: 'itemId', label: 'Item', type: 'select', referenceKind: 'items', required: true },
       { key: 'strainId', label: 'Strain', type: 'select', referenceKind: 'strains' },
       { key: 'quantity', label: 'Quantity', type: 'number', required: true },
@@ -693,10 +696,13 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'driverId', label: 'Driver' },
       { key: 'vehicleId', label: 'Vehicle' },
       { key: 'addressId', label: 'Address' },
+      { key: 'estimatedDeparture', label: 'Estimated departure' },
+      { key: 'estimatedArrival', label: 'Estimated arrival' },
+      { key: 'packageIds', label: 'Packages' },
       { key: 'status', label: 'Status' },
     ],
     fields: [
-      { key: 'transportNumber', label: 'Transport number', type: 'text', required: true },
+      { key: 'transportNumber', label: 'Transport number', type: 'text', autoLabelPrefix: 'TRA' },
       { key: 'driverId', label: 'Driver', type: 'select', referenceKind: 'drivers', required: true },
       {
         key: 'vehicleId',
@@ -707,7 +713,50 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
         required: true,
       },
       { key: 'addressId', label: 'Address', type: 'select', referenceKind: 'addresses', required: true },
+      { key: 'estimatedDeparture', label: 'Estimated departure', type: 'datetime', required: true },
+      { key: 'estimatedArrival', label: 'Estimated arrival', type: 'datetime', required: true },
+      {
+        key: 'packageIds',
+        label: 'Packages',
+        type: 'multiSelect',
+        referenceKind: 'packages',
+        multipleReference: true,
+        required: false,
+      },
       { key: 'status', label: 'Status', type: 'select', options: transportStatusOptions, required: true },
+    ],
+    validate: validateTransport,
+  },
+  harvests: {
+    label: 'Harvests',
+    singularLabel: 'Harvest',
+    description: 'Review harvested plants and the packages they produced.',
+    referenceLabelField: 'harvestLabel',
+    columns: [
+      { key: 'harvestLabel', label: 'Harvest' },
+      { key: 'plantId', label: 'Plant' },
+      { key: 'packageId', label: 'Package' },
+      { key: 'strainId', label: 'Strain' },
+      { key: 'quantity', label: 'Quantity' },
+      { key: 'unit', label: 'Unit of measure' },
+      { key: 'locationId', label: 'Location' },
+    ],
+    fields: [
+      { key: 'harvestLabel', label: 'Harvest', type: 'text', autoLabelPrefix: 'HRV' },
+      { key: 'plantId', label: 'Plant', type: 'select', referenceKind: 'plants', required: true },
+      { key: 'packageId', label: 'Package', type: 'select', referenceKind: 'packages', required: true },
+      { key: 'strainId', label: 'Strain', type: 'select', referenceKind: 'strains' },
+      { key: 'quantity', label: 'Quantity', type: 'number', required: true },
+      {
+        key: 'unit',
+        label: 'Unit of measure',
+        type: 'select',
+        options: unitOfMeasureOptions,
+        defaultValue: '',
+        placeholder: '- Select -',
+        required: true,
+      },
+      { key: 'locationId', label: 'Location', type: 'select', referenceKind: 'locations', required: true },
     ],
   },
 };
@@ -990,6 +1039,49 @@ export function validateTagAssignment(
   )
     ? 'This record is already assigned to another tag.'
     : null;
+}
+
+export function validateTransport(
+  fields: Readonly<Record<string, EntityValue>>,
+  data?: MasterDataSeed,
+  currentRecordId?: string,
+): string | null {
+  const departure = Date.parse(String(fields['estimatedDeparture'] ?? ''));
+  const arrival = Date.parse(String(fields['estimatedArrival'] ?? ''));
+  if (!Number.isNaN(departure) && !Number.isNaN(arrival) && arrival <= departure) {
+    return 'The estimated arrival must be after the estimated departure.';
+  }
+  if (!data) {
+    return null;
+  }
+
+  const idsOf = (value: EntityValue | undefined) =>
+    typeof value === 'string' ? splitReferenceIds(value) : [];
+  const alreadyIncluded = new Set(
+    idsOf(data.transports.find((transport) => transport.id === currentRecordId)?.fields['packageIds']),
+  );
+  const claimed = new Set(
+    data.transports
+      .filter((transport) =>
+        transport.id !== currentRecordId &&
+        (transport.fields['status'] === transportStatuses.scheduled ||
+          transport.fields['status'] === transportStatuses.inProgress),
+      )
+      .flatMap((transport) => idsOf(transport.fields['packageIds'])),
+  );
+  for (const id of idsOf(fields['packageIds'])) {
+    if (alreadyIncluded.has(id)) {
+      continue;
+    }
+    const record = data.packages.find((candidate) => candidate.id === id);
+    if (record?.fields['status'] !== packageStatuses.active) {
+      return 'Only active packages can be transported.';
+    }
+    if (claimed.has(id)) {
+      return 'A selected package is already part of another open transport.';
+    }
+  }
+  return null;
 }
 
 export function validateRolePermissionAssignments(
@@ -1385,16 +1477,22 @@ function getReferenceIds(field: EntityField, value: EntityValue | undefined): re
   return field.multipleReference ? splitReferenceIds(value) : [value];
 }
 
+export function getEditableFields(definition: EntityDefinition): readonly EntityField[] {
+  return definition.fields.filter((field) => !field.autoLabelPrefix);
+}
+
 export function normalizeFormValues(
   definition: EntityDefinition,
   rawValues: Readonly<Record<string, string>>,
 ): Readonly<Record<string, EntityValue>> {
   return Object.fromEntries(
-    definition.fields.map((field) => [
+    getEditableFields(definition).map((field) => [
       field.key,
       field.type === 'number' && rawValues[field.key] !== ''
         ? Number(rawValues[field.key])
-        : rawValues[field.key].trim(),
+        : field.type === 'datetime'
+          ? fromDateTimeInput(rawValues[field.key])
+          : rawValues[field.key].trim(),
     ]),
   );
 }

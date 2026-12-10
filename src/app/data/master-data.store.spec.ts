@@ -26,22 +26,31 @@ describe('MasterDataStore', () => {
       .map((tag) => `${tag.fields['assignedEntity']}:${tag.fields['assignedId']}`);
     expect(new Set(assignments).size).toBe(assignments.length);
   });
-  it('assigns sequential 24-digit demo tag numbers and does not reuse a deleted number', () => {
-    const store = new MasterDataStore();
-    const seeded = store.list('tags').map((record) => String(record.fields['tagId']));
-    expect(seeded[0]).toMatch(/^\d{20}0001$/);
-    for (let index = 1; index < seeded.length; index++) {
-      expect(BigInt(seeded[index])).toBe(BigInt(seeded[index - 1]) + 1n);
-    }
 
-    const first = store.create('tags', { tagId: 'forged', status: 'Available' });
-    expect(BigInt(String(first.fields['tagId']))).toBe(BigInt(seeded[seeded.length - 1]) + 1n);
-    const updated = store.update('tags', first.id, { tagId: 'forged', status: 'Assigned' });
-    expect(updated.fields['tagId']).toBe(first.fields['tagId']);
-    store.remove('tags', first.id);
-    const next = store.create('tags', { status: 'Available' });
-    expect(BigInt(String(next.fields['tagId']))).toBe(BigInt(String(first.fields['tagId'])) + 1n);
+  it('generates sequential year-based labels and preserves them on update', () => {
+    const store = new MasterDataStore();
+    const year = new Date().getUTCFullYear();
+    const cases = [
+      ['plants', 'plantLabel', 'PLT'],
+      ['packages', 'packageLabel', 'PKG'],
+    ] as const;
+
+    for (const [kind, field, prefix] of cases) {
+      const stem = `${prefix}-${year}-`;
+      const highest = Math.max(
+        0,
+        ...store.list(kind)
+          .map((record) => String(record.fields[field]))
+          .filter((label) => label.startsWith(stem))
+          .map((label) => Number(label.slice(stem.length))),
+      );
+      const created = store.create(kind, { [field]: 'typed by hand' });
+      expect(created.fields[field]).toBe(`${stem}${String(highest + 1).padStart(4, '0')}`);
+      const updated = store.update(kind, created.id, { ...created.fields, [field]: 'changed' });
+      expect(updated.fields[field]).toBe(created.fields[field]);
+    }
   });
+
 
   it('sets timestamps on creation and preserves creation time on update', () => {
     vi.useFakeTimers();
