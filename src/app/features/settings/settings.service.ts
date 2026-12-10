@@ -58,43 +58,72 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function parseSettings(value: unknown): AppSettings {
-  if (!isObject(value) ||
-      !tablePageSizeOptions.some((size) => size === value['pageSize']) ||
-      typeof value['sidebarCollapsed'] !== 'boolean' ||
-      typeof value['filtersOpen'] !== 'boolean' ||
-      typeof value['compactRows'] !== 'boolean' ||
-      typeof value['stripedRows'] !== 'boolean' ||
-      (value['dateZone'] !== 'local' && value['dateZone'] !== 'utc') ||
-      (value['dateFormat'] !== 'medium' && value['dateFormat'] !== 'short') ||
-      typeof value['reduceMotion'] !== 'boolean' || !isObject(value['columns'])) {
-    throw new Error('Stored application settings are invalid.');
+interface ValidSettingsValue {
+  readonly pageSize: TablePageSize;
+  readonly sidebarCollapsed: boolean;
+  readonly filtersOpen: boolean;
+  readonly compactRows: boolean;
+  readonly stripedRows: boolean;
+  readonly dateZone: AppSettings['dateZone'];
+  readonly dateFormat: AppSettings['dateFormat'];
+  readonly reduceMotion: boolean;
+  readonly columns: Record<string, unknown>;
+}
+
+function isValidSettingsValue(value: unknown): value is ValidSettingsValue {
+  if (!isObject(value)) {
+    return false;
   }
+  return tablePageSizeOptions.some((size) => size === value['pageSize']) &&
+    typeof value['sidebarCollapsed'] === 'boolean' &&
+    typeof value['filtersOpen'] === 'boolean' &&
+    typeof value['compactRows'] === 'boolean' &&
+    typeof value['stripedRows'] === 'boolean' &&
+    (value['dateZone'] === 'local' || value['dateZone'] === 'utc') &&
+    (value['dateFormat'] === 'medium' || value['dateFormat'] === 'short') &&
+    typeof value['reduceMotion'] === 'boolean' &&
+    isObject(value['columns']);
+}
+
+function isColumnPreference(value: unknown): value is ColumnPreference {
+  return isObject(value) &&
+    typeof value['key'] === 'string' &&
+    typeof value['visible'] === 'boolean';
+}
+
+function isColumnPreferences(value: unknown): value is ColumnPreference[] {
+  return Array.isArray(value) && value.every(isColumnPreference);
+}
+
+function parseColumnPreferences(rawColumns: Record<string, unknown>): AppSettings['columns'] {
   const columns: AppSettings['columns'] = {};
-  for (const [kind, entries] of Object.entries(value['columns'])) {
-    if (!isEntityKind(kind) || !Array.isArray(entries) ||
-        !entries.every((entry: unknown) =>
-          isObject(entry) && typeof entry['key'] === 'string' && typeof entry['visible'] === 'boolean')) {
+  for (const [kind, entries] of Object.entries(rawColumns)) {
+    if (!isEntityKind(kind) || !isColumnPreferences(entries)) {
       throw new Error('Stored column settings are invalid.');
     }
-    const entityKind = kind;
-    const resolved = resolveColumns(getWorkspaceColumns(entityDefinitions[entityKind]), entries);
+    const resolved = resolveColumns(getWorkspaceColumns(entityDefinitions[kind]), entries);
     if (!resolved.some((entry) => entry.visible)) {
       throw new Error(`At least one column must be visible for ${kind}.`);
     }
-    columns[entityKind] = resolved;
+    columns[kind] = resolved;
   }
-  const pageSize = tablePageSizeOptions.find((size) => size === value['pageSize']);
-  if (pageSize === undefined) throw new Error('Stored page size is invalid.');
+  return columns;
+}
+
+function parseSettings(value: unknown): AppSettings {
+  if (!isValidSettingsValue(value)) {
+    throw new Error('Stored application settings are invalid.');
+  }
+  const columns = parseColumnPreferences(value.columns);
   return {
-    pageSize,
-    sidebarCollapsed: value['sidebarCollapsed'],
-    filtersOpen: value['filtersOpen'],
-    compactRows: value['compactRows'],
-    stripedRows: value['stripedRows'],
-    dateZone: value['dateZone'],
-    dateFormat: value['dateFormat'],
-    reduceMotion: value['reduceMotion'],
+    pageSize: value.pageSize,
+    sidebarCollapsed: value.sidebarCollapsed,
+    filtersOpen: value.filtersOpen,
+    compactRows: value.compactRows,
+    stripedRows: value.stripedRows,
+    dateZone: value.dateZone,
+    dateFormat: value.dateFormat,
+    reduceMotion: value.reduceMotion,
     columns,
   };
 }

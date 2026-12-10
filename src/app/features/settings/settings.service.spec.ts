@@ -58,6 +58,14 @@ describe('SettingsService', () => {
     expect(() => TestBed.inject(SettingsService).settings()).toThrow('Stored application settings are invalid.');
   });
 
+  it('rejects malformed saved column preferences', () => {
+    localStorage.setItem(
+      'crest.settings.one',
+      JSON.stringify({ ...defaultSettings, columns: { categories: [{}] } }),
+    );
+    expect(() => TestBed.inject(SettingsService).settings()).toThrow('Stored column settings are invalid.');
+  });
+
   it('rejects attempts to hide every column', () => {
     const settings = TestBed.inject(SettingsService);
     expect(() => settings.update({
