@@ -13,7 +13,7 @@
         filter controls
       </span>
     </summary>
-    <div class="grid gap-3 border-t border-[#edf0ed] bg-[#fbfcfb] p-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="grid gap-4 border-t border-[#edf0ed] bg-[#fbfcfb] p-4 sm:grid-cols-2 xl:grid-cols-4">
       @for (filterDefinition of filterDefinitions(); track filterDefinition.key) {
         <app-column-filter
           [definition]="filterDefinition"
