@@ -257,7 +257,7 @@ describe('RecordEditor integration', () => {
     assignedTo.dispatchEvent(new Event('change', { bubbles: true }));
     fixture.detectChanges();
 
-    expect(compiled.querySelector('label[for="field-assignedId"]')?.textContent).toContain('Plant ID');
+    expect(compiled.querySelector('label[for="field-assignedId"]')?.textContent).toContain('Plant');
     expect(Array.from(assignedRecord.options).some((option) => option.value === 'plant-0001')).toBe(false);
     expect(Array.from(assignedRecord.options).some((option) => option.value === 'plant-0002')).toBe(true);
     expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-0001')).toBe(false);
@@ -269,7 +269,7 @@ describe('RecordEditor integration', () => {
     fixture.detectChanges();
 
     expect(assignedRecord.value).toBe('');
-    expect(compiled.querySelector('label[for="field-assignedId"]')?.textContent).toContain('Package ID');
+    expect(compiled.querySelector('label[for="field-assignedId"]')?.textContent).toContain('Package');
     expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-0001')).toBe(false);
     expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-0002')).toBe(true);
 

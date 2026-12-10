@@ -571,14 +571,14 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     description: 'Track individual plants through cultivation and harvest stages.',
     referenceLabelField: 'plantLabel',
     columns: [
-      { key: 'plantLabel', label: 'Plant ID' },
+      { key: 'plantLabel', label: 'Plant' },
       { key: 'strainId', label: 'Strain' },
       { key: 'locationId', label: 'Location' },
       { key: 'growthStage', label: 'Growth stage' },
       { key: 'status', label: 'Status' },
     ],
     fields: [
-      { key: 'plantLabel', label: 'Plant ID', type: 'text', required: true },
+      { key: 'plantLabel', label: 'Plant', type: 'text', required: true },
       { key: 'strainId', label: 'Strain', type: 'select', referenceKind: 'strains', required: true },
       { key: 'locationId', label: 'Location', type: 'select', referenceKind: 'locations', required: true },
       {
@@ -615,7 +615,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     description: 'Track tag identifiers and their current assignment.',
     referenceLabelField: 'tagId',
     columns: [
-      { key: 'tagId', label: 'Tag ID' },
+      { key: 'tagId', label: 'Tag' },
       { key: 'assignedEntity', label: 'Assigned to' },
       { key: 'assignedId', label: 'Record ID' },
       { key: 'status', label: 'Status' },
@@ -623,7 +623,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     fields: [
       {
         key: 'tagId',
-        label: 'Tag ID',
+        label: 'Tag',
         type: 'text',
         generated: true,
       },
@@ -655,10 +655,10 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
   packages: {
     label: 'Packages',
     singularLabel: 'Package',
-    description: 'View package labels, item quantities, and current locations.',
+    description: 'View packages, item quantities, and current locations.',
     referenceLabelField: 'packageLabel',
     columns: [
-      { key: 'packageLabel', label: 'Package label' },
+      { key: 'packageLabel', label: 'Package' },
       { key: 'itemId', label: 'Item' },
       { key: 'strainId', label: 'Strain' },
       { key: 'quantity', label: 'Quantity' },
@@ -666,7 +666,7 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'status', label: 'Status' },
     ],
     fields: [
-      { key: 'packageLabel', label: 'Package label', type: 'text', required: true },
+      { key: 'packageLabel', label: 'Package', type: 'text', required: true },
       { key: 'itemId', label: 'Item', type: 'select', referenceKind: 'items', required: true },
       { key: 'strainId', label: 'Strain', type: 'select', referenceKind: 'strains' },
       { key: 'quantity', label: 'Quantity', type: 'number', required: true },

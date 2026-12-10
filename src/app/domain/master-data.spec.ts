@@ -124,6 +124,7 @@ describe('mockMasterData', () => {
   it('provides package and plant records as linked Tag assignment options', () => {
     const references = getEntityReferenceData('tags', entityDefinitions.tags, mockMasterData);
 
+    expect(entityDefinitions.plants.columns.map((column) => column.label)).toContain('Plant');
     expect(references.labels['assignedId']?.['package-0001']).toBe('PKG-2026-0042');
     expect(references.labels['assignedId']?.['plant-0001']).toBe('PLT-2026-0175');
     expect(references.targets['assignedId']?.['package-0001']).toBe('packages');

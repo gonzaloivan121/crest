@@ -55,7 +55,7 @@ describe('SettingsPage integration', () => {
     const headers = Array.from(compiled.querySelectorAll('thead th button span:first-child'))
       .map((element) => element.textContent?.trim());
     expect(headers[0]).toBe('Item');
-    expect(headers).not.toContain('Package label');
+    expect(headers).not.toContain('Package');
     expect(compiled.querySelector('#record-package-0001 button[aria-label="Delete PKG-2026-0042"]')).not.toBeNull();
     expect(compiled.querySelector('tbody tr td')?.classList.contains('py-2')).toBe(true);
     expect(compiled.querySelector('tbody tr')?.classList.contains('odd:bg-[#fdfefd]')).toBe(false);
@@ -78,6 +78,6 @@ describe('SettingsPage integration', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(compiled.querySelector<HTMLSelectElement>('select[aria-label="Rows per page"]')?.value).toBe('10');
-    expect(compiled.querySelector('thead th button span')?.textContent?.trim()).toBe('Package label');
+    expect(compiled.querySelector('thead th button span')?.textContent?.trim()).toBe('Package');
   });
 });

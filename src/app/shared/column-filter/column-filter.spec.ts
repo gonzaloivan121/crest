@@ -30,13 +30,13 @@ describe('ColumnFilter integration', () => {
     expect(operatorLabels).toEqual(['Contains', 'Equals', 'Starts with', 'Ends with']);
 
     set('#filter-value-packageLabel', '0060');
-    compiled.querySelector<HTMLButtonElement>('button[aria-label="Add OR condition to Package label"]')?.click();
+    compiled.querySelector<HTMLButtonElement>('button[aria-label="Add OR condition to Package"]')?.click();
     fixture.detectChanges();
     set('#filter-value-packageLabel-1', '0061');
     expect(Array.from(compiled.querySelectorAll('tbody tr[id^="record-"]')).map((row) => row.id))
       .toEqual(['record-package-0019', 'record-package-0020']);
 
-    compiled.querySelector<HTMLButtonElement>('button[aria-label="Remove Package label condition 2"]')?.click();
+    compiled.querySelector<HTMLButtonElement>('button[aria-label="Remove Package condition 2"]')?.click();
     fixture.detectChanges();
     expect(compiled.querySelectorAll('tbody tr[id^="record-"]')).toHaveLength(1);
 
@@ -156,6 +156,6 @@ describe('ColumnFilter integration', () => {
     fixture.detectChanges();
     expect(compiled.querySelector('tbody tr')?.id).toBe('record-package-0001');
     expect(compiled.querySelector('th:nth-child(2)[aria-sort="none"] button')?.getAttribute('aria-label'))
-      .toBe('Sort by Package label, ascending');
+      .toBe('Sort by Package, ascending');
   });
 });
