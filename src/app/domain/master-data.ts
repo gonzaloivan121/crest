@@ -1303,7 +1303,7 @@ function displayRecordField(
     return '';
   }
   const rawValue = formatFieldValue(key, value, dateZone, dateFormat);
-  if (labels[key] && (rawValue.includes('|') || rawValue.includes(','))) {
+  if (labels[key] && rawValue.includes(',')) {
     return splitReferenceIds(rawValue)
       .map((id) => labels[key]?.[id] ?? id)
       .join(', ');
@@ -1336,7 +1336,7 @@ export function displayRecordValue(
 }
 
 export function splitReferenceIds(value: string): readonly string[] {
-  return value.split(/[|,]/).map((id) => id.trim()).filter(Boolean);
+  return value.split(',').map((id) => id.trim()).filter(Boolean);
 }
 
 function getReferenceIds(field: EntityField, value: EntityValue | undefined): readonly string[] {

@@ -234,12 +234,8 @@ describe('mockMasterData', () => {
     }
   });
 
-  it('parses current and legacy multi-reference separators', () => {
+  it('parses comma-separated multi-reference values', () => {
     expect(splitReferenceIds('permission-0001, permission-0002')).toEqual([
-      'permission-0001',
-      'permission-0002',
-    ]);
-    expect(splitReferenceIds('permission-0001|permission-0002')).toEqual([
       'permission-0001',
       'permission-0002',
     ]);
