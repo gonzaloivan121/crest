@@ -11,7 +11,7 @@
   (animationend)="onAnimationEnd($event)"
 >
   <div>
-    <header class="flex items-center justify-between gap-4 border-b border-[#e9edea] px-6 py-5">
+    <header class="flex items-center justify-between gap-4 border-b border-[#e9edea] p-4">
       <h2 id="modal-title" class="m-0 text-lg font-semibold text-[#24372b]">{{ title() }}</h2>
       <button
         class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-[1.75rem] leading-none text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
@@ -23,7 +23,7 @@
         <span aria-hidden="true">&times;</span>
       </button>
     </header>
-    <div class="p-6">
+    <div class="p-4">
       <ng-content />
     </div>
   </div>

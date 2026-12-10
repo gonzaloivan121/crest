@@ -1,5 +1,5 @@
 <app-modal [title]="(record() ? 'Edit ' : 'Add ') + definition().singularLabel" (closed)="onClosed()">
-  <p class="mb-5 mt-0 text-sm text-[#68776e]">Fields marked required must be completed.</p>
+  <p class="mb-4 mt-0 text-sm text-[#68776e]">Fields marked required must be completed.</p>
   <form [formGroup]="form" (ngSubmit)="submit()">
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       @for (field of definition().fields; track field.key) {
@@ -82,7 +82,7 @@
       </p>
     }
 
-    <div class="mt-5 flex justify-end gap-3 border-t border-[#e9edea] pt-4">
+    <div class="mt-4 flex justify-end gap-4 border-t border-[#e9edea] pt-4">
       <button
         class="cursor-pointer min-h-10 rounded-lg border border-[#d9e0db] bg-white px-4 py-2 text-sm font-semibold text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
         type="button"
