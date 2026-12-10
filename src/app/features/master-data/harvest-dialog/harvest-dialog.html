@@ -1,0 +1,126 @@
+<app-modal [title]="'Harvest ' + plants().length + (plants().length === 1 ? ' plant' : ' plants')" (closed)="onClosed()">
+  <p class="mb-4 mt-0 text-sm text-[#68776e]">
+    Each harvested plant becomes a new package with an automatically generated label and is marked as Harvested. Values are prefilled from the plant and can be changed.
+  </p>
+  <form class="grid gap-4" novalidate (submit)="$event.preventDefault(); submit()">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="grid min-w-0 gap-1.5">
+        <label class="text-xs font-semibold text-[#405147]" for="harvest-item">
+          Item <span class="text-[#b24640]" aria-hidden="true">*</span>
+        </label>
+        <select
+          id="harvest-item"
+          class="min-h-10 w-full min-w-0 rounded-lg border border-[#d6dfd8] bg-white px-3 py-2 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+          required
+          [attr.aria-invalid]="visibleError(sharedErrors().itemId) ? 'true' : null"
+          [attr.aria-describedby]="visibleError(sharedErrors().itemId) ? 'harvest-item-error' : null"
+          #item
+          (change)="itemId.set(item.value)"
+        >
+          <option value="" [selected]="itemId() === ''">Select item</option>
+          @for (option of items(); track option.id) {
+            <option [value]="option.id" [selected]="option.id === itemId()">{{ recordLabel('items', option) }}</option>
+          }
+        </select>
+        @if (visibleError(sharedErrors().itemId); as message) {
+          <span id="harvest-item-error" class="text-xs text-[#a23832]" role="alert">{{ message }}</span>
+        }
+      </div>
+      <div class="grid min-w-0 gap-1.5">
+        <label class="text-xs font-semibold text-[#405147]" for="harvest-unit">
+          Unit of measure <span class="text-[#b24640]" aria-hidden="true">*</span>
+        </label>
+        <select
+          id="harvest-unit"
+          class="min-h-10 w-full min-w-0 rounded-lg border border-[#d6dfd8] bg-white px-3 py-2 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+          required
+          [attr.aria-invalid]="visibleError(sharedErrors().unit) ? 'true' : null"
+          [attr.aria-describedby]="visibleError(sharedErrors().unit) ? 'harvest-unit-error' : null"
+          #unitSelect
+          (change)="unit.set(unitSelect.value)"
+        >
+          @for (option of units; track option) {
+            <option [value]="option" [selected]="option === unit()">{{ option }}</option>
+          }
+        </select>
+        @if (visibleError(sharedErrors().unit); as message) {
+          <span id="harvest-unit-error" class="text-xs text-[#a23832]" role="alert">{{ message }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="grid max-h-[50dvh] gap-3 overflow-y-auto pr-1">
+      @for (row of rows(); track row.plantId; let index = $index) {
+        <fieldset class="m-0 grid gap-3 rounded-lg border border-[#e1e8e3] p-3">
+          <legend class="px-1 text-sm font-semibold text-[#24372b]">{{ plantTitle(row.plantId) }}</legend>
+          @if (visibleError(errors()[index].plantId); as message) {
+            <p class="m-0 text-xs text-[#a23832]" role="alert">{{ message }}</p>
+          }
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class="grid min-w-0 gap-1.5">
+              <label class="text-xs font-semibold text-[#405147]" [for]="'harvest-quantity-' + index">
+                Weight ({{ unit() }}) <span class="text-[#b24640]" aria-hidden="true">*</span>
+              </label>
+              <input
+                class="min-h-10 w-full min-w-0 rounded-lg border border-[#d6dfd8] bg-white px-3 py-2 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="any"
+                required
+                [id]="'harvest-quantity-' + index"
+                [max]="maxQuantity"
+                [value]="row.quantity"
+                [attr.aria-invalid]="visibleError(errors()[index].quantity) ? 'true' : null"
+                [attr.aria-describedby]="visibleError(errors()[index].quantity) ? 'harvest-quantity-error-' + index : null"
+                #quantity
+                (input)="updateRow(index, { quantity: quantity.value })"
+              />
+              @if (visibleError(errors()[index].quantity); as message) {
+                <span class="text-xs text-[#a23832]" [id]="'harvest-quantity-error-' + index" role="alert">{{ message }}</span>
+              }
+            </div>
+            <div class="grid min-w-0 gap-1.5">
+              <label class="text-xs font-semibold text-[#405147]" [for]="'harvest-location-' + index">
+                Location <span class="text-[#b24640]" aria-hidden="true">*</span>
+              </label>
+              <select
+                class="min-h-10 w-full min-w-0 rounded-lg border border-[#d6dfd8] bg-white px-3 py-2 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+                required
+                [id]="'harvest-location-' + index"
+                [attr.aria-invalid]="visibleError(errors()[index].locationId) ? 'true' : null"
+                [attr.aria-describedby]="visibleError(errors()[index].locationId) ? 'harvest-location-error-' + index : null"
+                #location
+                (change)="updateRow(index, { locationId: location.value })"
+              >
+                <option value="" [selected]="row.locationId === ''">Select location</option>
+                @for (option of locations(); track option.id) {
+                  <option [value]="option.id" [selected]="option.id === row.locationId">{{ recordLabel('locations', option) }}</option>
+                }
+              </select>
+              @if (visibleError(errors()[index].locationId); as message) {
+                <span class="text-xs text-[#a23832]" [id]="'harvest-location-error-' + index" role="alert">{{ message }}</span>
+              }
+            </div>
+          </div>
+        </fieldset>
+      }
+    </div>
+
+    <div class="flex justify-end gap-4 border-t border-[#e9edea] pt-4">
+      <button
+        class="cursor-pointer min-h-10 rounded-lg border border-[#d9e0db] bg-white px-4 py-2 text-sm font-semibold text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+        type="button"
+        (click)="modal().close()"
+      >
+        Cancel
+      </button>
+      <button
+        class="cursor-pointer min-h-10 rounded-lg bg-[#245c3b] px-4 py-2 text-sm font-semibold text-white hover:bg-[#19482d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+        type="submit"
+      >
+        Harvest
+      </button>
+    </div>
+  </form>
+</app-modal>
