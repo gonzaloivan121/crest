@@ -5,6 +5,7 @@ import {
   entityDefinitions,
   filterOperators,
   isColumnFilterActive,
+  isFilterJoin,
   isFilterOperator,
   TextFilterCondition,
   textFilter,
@@ -13,6 +14,7 @@ import {
   getEntityRecordPreview,
   getWorkspaceColumns,
   fieldDisplayValue,
+  displayRecordValue,
   findRecordReferences,
   getEntityReferenceData,
   filterRecords,
@@ -25,6 +27,7 @@ import {
   tablePageSizeOptions,
   validatePermissionConfiguration,
   validateRolePermissionAssignments,
+  validateTagAssignment,
   validateStrainPercentages,
 } from './master-data';
 import { mockMasterData } from '../data/mock-master-data';
@@ -951,5 +954,104 @@ describe('validateStrainPercentages', () => {
       sativaPercentage: -20,
       indicaPercentage: 150,
     })).toBeNull();
+  });
+});
+
+describe('edge-case display and validation helpers', () => {
+  it('handles invalid timestamps, IDs, empty values, and mixed reference labels', () => {
+    expect(() => fieldDisplayValue(
+      { id: 'item-1', fields: { createdAt: 123 } },
+      'createdAt',
+    )).toThrow('Invalid createdAt timestamp: 123');
+    expect(() => fieldDisplayValue(
+      { id: 'item-1', fields: { updatedAt: 'not-a-date' } },
+      'updatedAt',
+    )).toThrow('Invalid updatedAt timestamp: not-a-date');
+    expect(fieldDisplayValue({ id: 'item-1', fields: {} }, 'id')).toBe('item-1');
+    expect(fieldDisplayValue({ id: 'item-1', fields: { name: '' } }, 'name')).toBe('—');
+
+    expect(displayRecordValue(
+      { id: 'role-1', fields: { permissions: 'permission-1,permission-2' } },
+      'permissions',
+      { permissions: { 'permission-1': 'Read Items' } },
+    )).toBe('Read Items, permission-2');
+    expect(getEntityRecordLabel(
+      'employees',
+      { id: 'employee-1', fields: { fullName: 'Ada', roleId: 'missing-role' } },
+      mockMasterData,
+    )).toBe('Ada');
+    expect(getEntityRecordLabel(
+      'permissions',
+      { id: 'permission-x', fields: { entityKind: 'unknown-entity', action: 'Read' } },
+      mockMasterData,
+    )).toBe('Read unknown-entity');
+    expect(isFilterJoin('and')).toBe(true);
+    expect(isFilterJoin('invalid')).toBe(false);
+  });
+
+  it('validates tag assignments only when data and both assignment values are present', () => {
+    expect(validateTagAssignment({ assignedEntity: 'Package', assignedId: 'package-0001' }))
+      .toBeNull();
+    expect(validateTagAssignment({}, mockMasterData)).toBeNull();
+    expect(validateTagAssignment(
+      { assignedEntity: 'Package', assignedId: 'package-0001' },
+      mockMasterData,
+      'tag-0001',
+    )).toBeNull();
+    expect(validateTagAssignment(
+      { assignedEntity: 'Package', assignedId: 'package-0001' },
+      mockMasterData,
+    )).toBe('This record is already assigned to another tag.');
+  });
+
+  it('handles missing permission lists and unknown entity labels in role validation', () => {
+    expect(validateRolePermissionAssignments({ permissions: false }, mockMasterData)).toBeNull();
+    const data = {
+      ...mockMasterData,
+      permissions: [
+        { id: 'permission-unknown', fields: { entityKind: 'unknown', action: 'Create', status: 'Active' } },
+      ],
+      roles: [],
+    };
+    expect(validateRolePermissionAssignments(
+      { permissions: 'permission-unknown' },
+      data,
+    )).toContain('Read permission is required for unknown');
+  });
+
+  it('filters delimited multi-select values and rejects invalid range values', () => {
+    const records: MasterDataRecord[] = [
+      { id: 'pipe', fields: { refs: 'one|two', quantity: '12', createdAt: 'invalid' } },
+      { id: 'comma', fields: { refs: 'one,two', quantity: '', createdAt: 1 } },
+      { id: 'empty', fields: { refs: '', quantity: 'not-a-number', createdAt: '2024-01-01T12:00:00.000Z' } },
+      { id: 'nan', fields: { refs: 'three', quantity: Number.NaN, createdAt: '2024-01-02T12:00:00.000Z' } },
+    ];
+    expect(filterRecordsByColumns(records, {
+      refs: { type: 'multiSelect', values: ['one|two'] },
+    }).map((record) => record.id)).toEqual(['pipe']);
+    expect(filterRecordsByColumns(records, {
+      refs: { type: 'multiSelect', values: ['two'] },
+    }, { refs: { one: 'One', two: 'Two' } }).map((record) => record.id))
+      .toEqual(['comma']);
+    expect(filterRecordsByColumns(records, {
+      quantity: { type: 'numberRange', min: null, max: 12 },
+    }).map((record) => record.id)).toEqual(['pipe']);
+    expect(filterRecordsByColumns(records, {
+      createdAt: { type: 'dateRange', from: '2024-01-01', to: '2024-01-01' },
+    }).map((record) => record.id)).toEqual(['empty']);
+    expect(filterRecordsByColumns(records, {
+      createdAt: { type: 'dateRange', from: '2024-02-01', to: '2024-01-01' },
+    })).toEqual([]);
+    expect(filterRecordsByColumns(records, {
+      refs: { type: 'text', conditions: [] },
+    })).toEqual(records);
+  });
+
+  it('falls back to the source record when reference values cannot be resolved', () => {
+    const record = {
+      id: 'transport-1',
+      fields: { vehicleId: 'missing-vehicle', transportNumber: 'TR-1' },
+    };
+    expect(getEntityRecordLabel('transports', record, mockMasterData)).toBe('TR-1');
   });
 });
