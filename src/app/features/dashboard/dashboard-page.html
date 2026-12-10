@@ -26,7 +26,7 @@
           <p class="mt-1 text-xs text-[#7a877f]">Browse and maintain shared operational records.</p>
         </div>
         <app-badge>
-          {{ entityCounts().length }} areas
+          {{ entityCounts().length }} {{ entityCounts().length === 1 ? 'area' : 'areas' }}
         </app-badge>
       </div>
       <div class="px-3 pb-3">

@@ -33,7 +33,7 @@ const masterDataMenuGroups = [
     id: 'inventory',
     label: 'Inventory',
     icon: 'IN',
-    kinds: ['tags', 'packages'],
+    kinds: ['tags', 'packages', 'harvests'],
   },
   {
     id: 'transportation',
