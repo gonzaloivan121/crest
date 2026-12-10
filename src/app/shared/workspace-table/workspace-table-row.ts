@@ -27,6 +27,7 @@ const statusTones: Readonly<Record<string, BadgeTone>> = {
   [transportStatuses.cancelled]: 'error',
   [packageStatuses.onHold]: 'warning',
   [tagStatuses.assigned]: 'info',
+  [packageStatuses.transported]: 'info',
   [transportStatuses.scheduled]: 'info',
   [transportStatuses.inProgress]: 'info',
 };

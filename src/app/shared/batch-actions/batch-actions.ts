@@ -1,19 +1,53 @@
-import { Component, input, output } from '@angular/core';
+import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { ExportFormat, exportFormatKeys, exportFormats } from '../export/record-export';
 
 @Component({
   selector: 'app-batch-actions',
   templateUrl: './batch-actions.html',
+  host: {
+    class: 'block',
+    '(document:click)': 'onDocumentClick($event)',
+    '(keydown.escape)': 'closeExportMenu(true)',
+  },
 })
 export class BatchActions {
   readonly selectedCount = input.required<number>();
   readonly canDelete = input(false);
+  readonly canHarvest = input(false);
+  readonly canTransport = input(false);
   readonly exportSelected = output<ExportFormat>();
+  readonly harvestSelected = output<void>();
+  readonly transportSelected = output<void>();
   readonly deleteSelected = output<void>();
   readonly clearSelection = output<void>();
   protected readonly formats = exportFormatKeys;
+  protected readonly exportMenuOpen = signal(false);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly exportTrigger = viewChild<ElementRef<HTMLButtonElement>>('exportTrigger');
 
   protected formatLabel(format: ExportFormat): string {
     return exportFormats[format].label;
+  }
+
+  protected chooseFormat(format: ExportFormat): void {
+    this.closeExportMenu(true);
+    this.exportSelected.emit(format);
+  }
+
+  protected closeExportMenu(restoreFocus = false): void {
+    if (!this.exportMenuOpen()) {
+      return;
+    }
+    this.exportMenuOpen.set(false);
+    if (restoreFocus) {
+      this.exportTrigger()?.nativeElement.focus();
+    }
+  }
+
+  protected onDocumentClick(event: MouseEvent): void {
+    const menu = this.host.nativeElement.querySelector('[data-export-menu]');
+    if (event.target instanceof Node && !menu?.contains(event.target)) {
+      this.closeExportMenu();
+    }
   }
 }

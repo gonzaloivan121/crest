@@ -41,8 +41,8 @@ describe('MasterDataPage integration', () => {
 
     const confirmation = compiled.querySelector('[aria-label="Confirm record deletion"]');
     expect(confirmation?.textContent).toContain('referenced by');
-    expect(confirmation?.textContent).toContain('TR-2026-0001');
-    expect(confirmation?.textContent).toContain('TR-2026-0009');
+    expect(confirmation?.textContent).toContain('TRA-2026-0001');
+    expect(confirmation?.textContent).toContain('TRA-2026-0009');
     expect(
       confirmation?.querySelector<HTMLButtonElement>('button[disabled]')?.textContent,
     ).toContain('Resolve references first');
@@ -54,7 +54,7 @@ describe('MasterDataPage integration', () => {
     fixture.detectChanges();
     const transportPreview = confirmation?.querySelector<HTMLElement>('[role="dialog"]');
     expect(transportPreview?.textContent).toContain('Referenced record');
-    expect(transportPreview?.textContent).toContain('TR-2026-0001');
+    expect(transportPreview?.textContent).toContain('TRA-2026-0001');
     const driverReference = transportPreview?.querySelector<HTMLAnchorElement>(
       'a[aria-haspopup="dialog"][href="/workspace/drivers/driver-0001"]',
     );

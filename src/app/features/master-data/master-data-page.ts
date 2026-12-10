@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -31,8 +31,13 @@ import {
   isEntityKind,
   paginateRecords,
   sortRecords,
+  transportStatuses,
 } from '../../domain/master-data';
 import { DataToolbar } from '../../shared/data-toolbar/data-toolbar';
+import { HarvestEntry, isHarvestable } from '../../domain/harvest';
+import { TransportEntry, isTransportable } from '../../domain/transport';
+import { HarvestDialog } from './harvest-dialog/harvest-dialog';
+import { TransportDialog } from './transport-dialog/transport-dialog';
 import { BatchActions } from '../../shared/batch-actions/batch-actions';
 import { ExportFormat, RecordExporter, buildExportTable } from '../../shared/export/record-export';
 import { DeleteConfirmation } from '../../shared/delete-confirmation/delete-confirmation';
@@ -46,6 +51,8 @@ import { resolveColumns, SettingsService } from '../settings/settings.service';
     BatchActions,
     DataToolbar,
     DeleteConfirmation,
+    HarvestDialog,
+    TransportDialog,
     PageHeader,
     RecordEditor,
     WorkspaceTable,
@@ -181,6 +188,37 @@ export class MasterDataPage {
     this.filteredRecords().filter((record) => this.selectedIds().has(record.id)),
   );
   protected readonly batchDeleteOpen = signal(false);
+  protected readonly harvestOpen = signal(false);
+  protected readonly canHarvest = computed(
+    () =>
+      this.kind() === 'plants' &&
+      this.auth.hasPermission('plants', 'Update') &&
+      this.auth.hasPermission('packages', 'Create') &&
+      this.auth.hasPermission('harvests', 'Create') &&
+      this.selectedRecords().length > 0 &&
+      this.selectedRecords().every(isHarvestable),
+  );
+  protected readonly transportOpen = signal(false);
+  protected readonly canTransport = computed(() =>
+    this.kind() === 'packages' &&
+    this.auth.hasPermission('transports', 'Create') &&
+    this.selectedRecords().length > 0 &&
+    this.selectedRecords().every(isTransportable),
+  );
+  // Keep the last non-empty values so the toolbar content stays stable while it collapses.
+  protected readonly batchVisible = computed(() => this.selectedRecords().length > 0);
+  protected readonly batchCount = linkedSignal<number, number>({
+    source: () => this.selectedRecords().length,
+    computation: (count, previous) => (count > 0 ? count : (previous?.value ?? 0)),
+  });
+  protected readonly batchCanHarvest = linkedSignal<boolean, boolean>({
+    source: () => this.canHarvest(),
+    computation: (value, previous) => (this.batchVisible() ? value : (previous?.value ?? false)),
+  });
+  protected readonly batchCanTransport = linkedSignal<boolean, boolean>({
+    source: () => this.canTransport(),
+    computation: (value, previous) => (this.batchVisible() ? value : (previous?.value ?? false)),
+  });
   protected readonly batchDeleteReferences = computed<readonly RecordReferenceDetails[]>(() =>
     this.batchDeleteOpen()
       ? this.blockingReferences(this.selectedRecords().map((record) => record.id))
@@ -289,6 +327,8 @@ export class MasterDataPage {
       this.editingRecord.set(null);
       this.deleteTarget.set(null);
       this.batchDeleteOpen.set(false);
+      this.harvestOpen.set(false);
+      this.transportOpen.set(false);
       this.selectedIds.set(new Set());
       this.announcement.set('');
     });
@@ -461,6 +501,57 @@ export class MasterDataPage {
       ),
     );
     this.announcement.set(`Exported ${records.length} ${records.length === 1 ? 'row' : 'rows'} to ${fileName}.`);
+  }
+
+  protected openHarvest(): void {
+    if (this.canHarvest()) {
+      this.deleteTarget.set(null);
+      this.editorOpen.set(false);
+      this.batchDeleteOpen.set(false);
+      this.announcement.set('');
+      this.harvestOpen.set(true);
+    }
+  }
+
+  protected confirmHarvest(entries: readonly HarvestEntry[]): void {
+    this.harvestOpen.set(false);
+    if (!this.canHarvest()) {
+      return;
+    }
+
+    const harvests = this.repository.harvest(entries);
+    this.announcement.set(
+      `${harvests.length} ${harvests.length === 1 ? 'plant' : 'plants'} harvested into ${harvests.length === 1 ? 'a package' : 'packages'}.`,
+    );
+    this.deselect(entries.map((entry) => entry.plantId));
+  }
+
+  protected openTransport(): void {
+    if (this.canTransport()) {
+      this.deleteTarget.set(null);
+      this.editorOpen.set(false);
+      this.batchDeleteOpen.set(false);
+      this.announcement.set('');
+      this.transportOpen.set(true);
+    }
+  }
+
+  protected confirmTransport(entry: TransportEntry): void {
+    this.transportOpen.set(false);
+    if (!this.canTransport()) {
+      return;
+    }
+
+    const { packageIds, ...fields } = entry;
+    const transport = this.repository.create('transports', {
+      ...fields,
+      packageIds: packageIds.join(','),
+      status: transportStatuses.scheduled,
+    });
+    this.announcement.set(
+      `Transport ${String(transport.fields['transportNumber'])} created for ${packageIds.length} ${packageIds.length === 1 ? 'package' : 'packages'}.`,
+    );
+    this.deselect(packageIds);
   }
 
   protected openBatchDelete(): void {

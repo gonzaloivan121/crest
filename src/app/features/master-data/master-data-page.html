@@ -23,15 +23,26 @@
           [query]="query()"
           (queryChange)="updateQuery($event)"
         />
-        @if (selectedRecords().length > 0) {
-          <app-batch-actions
-            [selectedCount]="selectedRecords().length"
-            [canDelete]="can('Delete')"
-            (exportSelected)="exportSelected($event)"
-            (deleteSelected)="openBatchDelete()"
-            (clearSelection)="clearSelection()"
-          />
-        }
+        <div
+          class="grid transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none"
+          [class]="batchVisible() ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'"
+          [attr.inert]="batchVisible() ? null : ''"
+          data-batch-actions
+        >
+          <div class="min-h-0" [class.overflow-hidden]="!batchVisible()">
+            <app-batch-actions
+              [selectedCount]="batchCount()"
+              [canDelete]="can('Delete')"
+              [canHarvest]="batchCanHarvest()"
+              [canTransport]="batchCanTransport()"
+              (exportSelected)="exportSelected($event)"
+              (harvestSelected)="openHarvest()"
+              (transportSelected)="openTransport()"
+              (deleteSelected)="openBatchDelete()"
+              (clearSelection)="clearSelection()"
+            />
+          </div>
+        </div>
         <app-workspace-table
           [selectable]="true"
           [selectedIds]="selectedIds()"
@@ -85,6 +96,24 @@
       [validationData]="validationData()"
       (save)="saveRecord($event)"
       (cancel)="closeEditor()"
+    />
+  }
+
+  @if (harvestOpen() && canHarvest()) {
+    <app-harvest-dialog
+      [plants]="selectedRecords()"
+      [data]="validationData()"
+      (confirm)="confirmHarvest($event)"
+      (cancel)="harvestOpen.set(false)"
+    />
+  }
+
+  @if (transportOpen() && canTransport()) {
+    <app-transport-dialog
+      [packages]="selectedRecords()"
+      [data]="validationData()"
+      (confirm)="confirmTransport($event)"
+      (cancel)="transportOpen.set(false)"
     />
   }
 

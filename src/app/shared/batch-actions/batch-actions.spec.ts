@@ -29,7 +29,7 @@ describe('BatchActions integration', () => {
     pageSize.value = 'all';
     pageSize.dispatchEvent(new Event('change', { bubbles: true }));
     fixture.detectChanges();
-    expect(compiled.querySelector('[role="toolbar"]')).toBeNull();
+    expect(compiled.querySelector('[data-batch-actions]')?.hasAttribute('inert')).toBe(true);
 
     for (const id of [first.id, second.id]) {
       const box = compiled.querySelector<HTMLInputElement>(`#record-${id} input[type="checkbox"]`);
@@ -42,11 +42,22 @@ describe('BatchActions integration', () => {
     expect(header?.indeterminate).toBe(true);
 
     for (const format of ['CSV', 'JSON', 'Excel (XLSX)']) {
+      const trigger = compiled.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]');
+      expect(compiled.querySelector('[role="menu"]')).toBeNull();
+      trigger?.click();
+      fixture.detectChanges();
+      expect(trigger?.getAttribute('aria-expanded')).toBe('true');
       compiled.querySelector<HTMLButtonElement>(
-        `button[aria-label="Export selected rows as ${format}"]`,
+        `[role="menuitem"][aria-label="Export selected rows as ${format}"]`,
       )?.click();
       fixture.detectChanges();
+      expect(compiled.querySelector('[role="menu"]')).toBeNull();
     }
+    compiled.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')?.click();
+    fixture.detectChanges();
+    compiled.querySelector('[role="menu"]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.querySelector('[role="menu"]')).toBeNull();
     expect(downloads).toHaveLength(3);
     expect(downloads[0].name).toMatch(/^categories-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(await downloads[0].blob.text()).toContain('Batch two');
@@ -55,7 +66,7 @@ describe('BatchActions integration', () => {
     Array.from(compiled.querySelectorAll('button'))
       .find((button) => button.textContent?.trim() === 'Clear selection')?.click();
     fixture.detectChanges();
-    expect(compiled.querySelector('[role="toolbar"]')).toBeNull();
+    expect(compiled.querySelector('[data-batch-actions]')?.hasAttribute('inert')).toBe(true);
     for (const id of [first.id, second.id]) {
       compiled.querySelector<HTMLInputElement>(`#record-${id} input[type="checkbox"]`)?.click();
       fixture.detectChanges();
@@ -70,8 +81,7 @@ describe('BatchActions integration', () => {
     dialog.dispatchEvent(new Event('animationend'));
     fixture.detectChanges();
     expect(repository.list('categories').some((r) => r.id === first.id || r.id === second.id)).toBe(false);
-    expect(compiled.querySelector('[role="toolbar"]')).toBeNull();
-    expect(compiled.textContent).not.toContain('selected');
+    expect(compiled.querySelector('[data-batch-actions]')?.hasAttribute('inert')).toBe(true);
   });
 
   it('omits deletion when the caller does not have permission', () => {
