@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { App } from '../../app';
+import { MASTER_DATA_REPOSITORY } from '../../data/master-data.store';
 import { setupAppTest } from '../../testing/app-test-setup';
 
 describe('MasterDataPage integration', () => {
@@ -156,5 +157,187 @@ describe('MasterDataPage integration', () => {
     expect(
       confirmation?.querySelector<HTMLButtonElement>('button[disabled]')?.textContent,
     ).toContain('Resolve references first');
+  });
+
+  it('selects a whole page and blocks bulk deletion when any selected record is referenced', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/workspace/categories');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    const pageSize = page.querySelector<HTMLSelectElement>('select[aria-label="Rows per page"]');
+    if (!pageSize) throw new Error('Rows per page control is missing.');
+    pageSize.value = 'all';
+    pageSize.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+
+    const selectPage = page.querySelector<HTMLInputElement>(
+      'thead input[aria-label="Select all rows on this page"]',
+    );
+    if (!selectPage) throw new Error('Select-page control is missing.');
+    selectPage.click();
+    fixture.detectChanges();
+    expect(page.textContent).toContain('7 selected');
+    expect(selectPage.checked).toBe(true);
+
+    Array.from(page.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Delete selected')?.click();
+    fixture.detectChanges();
+    const confirmation = page.querySelector('[aria-label="Confirm record deletion"]');
+    expect(confirmation?.textContent).toContain('referenced by');
+    expect(
+      confirmation?.querySelector<HTMLButtonElement>('button[disabled]')?.textContent,
+    ).toContain('Resolve references first');
+    Array.from(confirmation?.querySelectorAll('button') ?? [])
+      .find((button) => button.textContent?.trim() === 'Cancel')?.click();
+    fixture.detectChanges();
+  });
+
+  it('opens the page containing a target record and falls back to the first page for a missing ID', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/workspace/packages/package-0051');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('#record-package-0051')?.getAttribute('aria-current')).toBe('true');
+    expect(page.textContent).toContain('Page 6 of');
+
+    await router.navigateByUrl('/workspace/packages/missing-package');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(page.querySelector('tbody tr')?.id).toBe('record-package-0001');
+
+    await router.navigateByUrl('/workspace/not-an-entity');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(page.querySelector('section[aria-labelledby="page-title"]')).toBeNull();
+  });
+
+  it('updates a record, searches the result set, and cycles the sort direction', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/workspace/categories');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    page.querySelector<HTMLTableRowElement>('#record-category-0001 button')?.click();
+    fixture.detectChanges();
+    const nameInput = page.querySelector<HTMLInputElement>(
+      'dialog form input[type="text"]',
+    );
+    if (!nameInput) throw new Error('Category name field is missing.');
+    nameInput.value = 'Updated Cannabis';
+    nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    page.querySelector<HTMLButtonElement>('dialog button[type="submit"]')?.click();
+    await new Promise((resolve) => setTimeout(resolve, 260));
+    fixture.detectChanges();
+    expect(page.querySelector('#record-category-0001')?.textContent).toContain('Updated Cannabis');
+    expect(page.querySelector('[role="status"]')?.textContent).toContain(
+      'Category has been updated.',
+    );
+
+    const search = page.querySelector<HTMLInputElement>('#data-toolbar-search');
+    if (!search) throw new Error('Search field is missing.');
+    search.value = 'Capsule';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(page.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(page.querySelector('tbody tr')?.textContent).toContain('Capsule');
+
+    const categoryHeader = Array.from(page.querySelectorAll<HTMLButtonElement>('thead button')).find(
+      (button) => button.textContent?.trim().startsWith('Category'),
+    );
+    categoryHeader?.click();
+    fixture.detectChanges();
+    categoryHeader?.click();
+    fixture.detectChanges();
+    categoryHeader?.click();
+    fixture.detectChanges();
+  });
+
+  it('deletes an unreferenced record and announces the result', async () => {
+    const repository = TestBed.inject(MASTER_DATA_REPOSITORY);
+    for (const item of repository.list('items').filter(
+      (record) => record.fields['categoryId'] === 'category-0007',
+    )) {
+      repository.remove('items', item.id);
+    }
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/workspace/categories');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    page.querySelector<HTMLButtonElement>(
+      'button[aria-label="Delete Capsule"]',
+    )?.click();
+    fixture.detectChanges();
+    const confirmation = page.querySelector('[aria-label="Confirm record deletion"]');
+    expect(confirmation?.textContent).not.toContain('referenced by');
+    Array.from(confirmation?.querySelectorAll<HTMLButtonElement>('button') ?? [])
+      .find((button) => button.textContent?.trim() === 'Delete record')?.click();
+    await new Promise((resolve) => setTimeout(resolve, 260));
+    fixture.detectChanges();
+
+    expect(page.querySelector('#record-category-0007')).toBeNull();
+    expect(page.querySelector('[role="status"]')?.textContent).toContain(
+      'Category has been deleted.',
+    );
+  });
+
+  it('bulk-deletes multiple unreferenced records and clears their selection', async () => {
+    const repository = TestBed.inject(MASTER_DATA_REPOSITORY);
+    for (const item of repository.list('items').filter(
+      (record) => ['category-0006', 'category-0007'].includes(
+        String(record.fields['categoryId']),
+      ),
+    )) {
+      repository.remove('items', item.id);
+    }
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/workspace/categories');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    for (const label of ['Select Capsule', 'Select Topical']) {
+      page.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)?.click();
+    }
+    fixture.detectChanges();
+    Array.from(page.querySelectorAll<HTMLButtonElement>('button'))
+      .find((button) => button.textContent?.trim() === 'Delete selected')?.click();
+    fixture.detectChanges();
+    const confirmation = page.querySelector('[aria-label="Confirm record deletion"]');
+    expect(confirmation?.textContent).not.toContain('referenced by');
+    Array.from(confirmation?.querySelectorAll<HTMLButtonElement>('button') ?? [])
+      .find((button) => button.textContent?.trim() === 'Delete 2 categories')?.click();
+    await new Promise((resolve) => setTimeout(resolve, 260));
+    fixture.detectChanges();
+
+    expect(page.querySelector('#record-category-0006')).toBeNull();
+    expect(page.querySelector('#record-category-0007')).toBeNull();
+    expect(page.querySelector('[role="status"]')?.textContent).toContain(
+      '2 categories deleted.',
+    );
+    expect(page.textContent).not.toContain('2 selected');
   });
 });
