@@ -1,5 +1,6 @@
 import { Component, input, output, signal } from '@angular/core';
 import { EntityReferenceOption } from '../../domain/master-data';
+import { updateSelection } from '../selection';
 
 @Component({
   selector: 'app-multi-reference-select',
@@ -38,12 +39,8 @@ export class MultiReferenceSelect {
       return;
     }
 
-    const selected = new Set(this.selectedValues());
-    if (event.target.checked) {
-      selected.add(value);
-    } else {
-      selected.delete(value);
-    }
-    this.selectedValuesChange.emit([...selected]);
+    this.selectedValuesChange.emit(
+      updateSelection(this.selectedValues(), value, event.target.checked),
+    );
   }
 }

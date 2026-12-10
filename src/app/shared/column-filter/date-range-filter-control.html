@@ -1,0 +1,31 @@
+<label class="grid gap-1 text-[0.7rem] text-[#64736a]">
+  From
+  <input
+    class="min-h-9 rounded-md border border-[#d6dfd8] bg-white px-2 text-xs text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#78ad8a]"
+    type="date"
+    [id]="'range-from-' + key()"
+    [attr.aria-label]="label() + ' from'"
+    [attr.aria-invalid]="dateRangeInvalid() ? 'true' : null"
+    [attr.aria-describedby]="dateRangeInvalid() ? 'range-error-' + key() : null"
+    [value]="dateBound('from')"
+    (input)="onDateInput('from', $event)"
+  />
+</label>
+<label class="grid gap-1 text-[0.7rem] text-[#64736a]">
+  To
+  <input
+    class="min-h-9 rounded-md border border-[#d6dfd8] bg-white px-2 text-xs text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#78ad8a]"
+    type="date"
+    [id]="'range-to-' + key()"
+    [attr.aria-label]="label() + ' to'"
+    [attr.aria-invalid]="dateRangeInvalid() ? 'true' : null"
+    [attr.aria-describedby]="dateRangeInvalid() ? 'range-error-' + key() : null"
+    [value]="dateBound('to')"
+    (input)="onDateInput('to', $event)"
+  />
+</label>
+@if (dateRangeInvalid()) {
+  <span class="text-xs text-[#a23832]" role="alert" [id]="'range-error-' + key()">
+    Start date must not be after end date.
+  </span>
+}

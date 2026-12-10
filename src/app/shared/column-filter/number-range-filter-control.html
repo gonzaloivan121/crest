@@ -1,0 +1,33 @@
+<label class="grid gap-1 text-[0.7rem] text-[#64736a]">
+  Minimum
+  <input
+    class="min-h-9 rounded-md border border-[#d6dfd8] bg-white px-2 text-xs text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#78ad8a]"
+    type="number"
+    step="any"
+    [id]="'range-min-' + key()"
+    [attr.aria-label]="label() + ' minimum'"
+    [attr.aria-invalid]="rangeInvalid() ? 'true' : null"
+    [attr.aria-describedby]="rangeInvalid() ? 'range-error-' + key() : null"
+    [value]="numberBound('min')"
+    (input)="onNumberInput('min', $event)"
+  />
+</label>
+<label class="grid gap-1 text-[0.7rem] text-[#64736a]">
+  Maximum
+  <input
+    class="min-h-9 rounded-md border border-[#d6dfd8] bg-white px-2 text-xs text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#78ad8a]"
+    type="number"
+    step="any"
+    [id]="'range-max-' + key()"
+    [attr.aria-label]="label() + ' maximum'"
+    [attr.aria-invalid]="rangeInvalid() ? 'true' : null"
+    [attr.aria-describedby]="rangeInvalid() ? 'range-error-' + key() : null"
+    [value]="numberBound('max')"
+    (input)="onNumberInput('max', $event)"
+  />
+</label>
+@if (rangeInvalid()) {
+  <span class="text-xs text-[#a23832]" role="alert" [id]="'range-error-' + key()">
+    Minimum must not exceed maximum.
+  </span>
+}

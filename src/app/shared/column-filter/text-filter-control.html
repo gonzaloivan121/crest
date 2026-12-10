@@ -1,0 +1,83 @@
+@for (condition of conditions(); track $index; let index = $index) {
+  <div class="grid gap-2">
+    @if (index > 0) {
+      <div class="flex items-center justify-between gap-2">
+        <div
+          class="inline-flex overflow-hidden rounded-full border border-[#cfdad2] bg-[#f4f7f4] p-0.5"
+          role="group"
+          [attr.aria-label]="label() + ' condition ' + (index + 1) + ' combines with previous using'"
+        >
+          @for (join of joins; track join.key) {
+            <button
+              class="min-h-6 cursor-pointer rounded-full px-3 text-[0.68rem] font-bold tracking-wide text-[#52635a] transition-colors hover:text-[#22563b] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#538367] aria-pressed:bg-[#245c3b] aria-pressed:text-white"
+              type="button"
+              [attr.aria-pressed]="join.key === condition.join"
+              (click)="setConditionJoin(index, join.key)"
+            >
+              {{ join.label }}
+            </button>
+          }
+        </div>
+        <button
+          class="grid size-7 cursor-pointer place-items-center rounded-full border border-transparent text-sm leading-none text-[#7a867f] transition-colors hover:border-[#f1c9c6] hover:bg-[#fff1ef] hover:text-[#a23832] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#a23832]"
+          type="button"
+          [attr.aria-label]="'Remove ' + label() + ' condition ' + (index + 1)"
+          (click)="removeCondition(index)"
+        >
+          <span aria-hidden="true">✕</span>
+        </button>
+      </div>
+    }
+    <label class="sr-only" [for]="'filter-operator-' + key() + suffix(index)">
+      {{ label() }} match type{{ index > 0 ? ' ' + (index + 1) : '' }}
+    </label>
+    <div class="relative">
+      <select
+        class="min-h-9 w-full cursor-pointer appearance-none rounded-md border border-[#d6dfd8] bg-white py-1 pl-2.5 pr-8 text-xs font-medium text-[#25372b] transition-colors hover:border-[#b9c8bd] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#78ad8a]"
+        [id]="'filter-operator-' + key() + suffix(index)"
+        (change)="onConditionOperator(index, $event)"
+      >
+        @for (operator of operators; track operator.key) {
+          <option [value]="operator.key" [selected]="operator.key === condition.operator">{{ operator.label }}</option>
+        }
+      </select>
+      <svg class="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[#64736a]" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m5 8 5 5 5-5" />
+      </svg>
+    </div>
+    <label class="sr-only" [for]="'filter-value-' + key() + suffix(index)">
+      Filter {{ label() }}{{ index > 0 ? ' condition ' + (index + 1) : '' }}
+    </label>
+    <input
+      class="min-h-9 rounded-md border border-[#d6dfd8] bg-white px-2 text-xs text-[#25372b] placeholder:text-[#78867d] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#78ad8a]"
+      [id]="'filter-value-' + key() + suffix(index)"
+      type="search"
+      [value]="condition.value"
+      [placeholder]="'Filter ' + label().toLowerCase()"
+      (input)="onConditionValue(index, $event)"
+    />
+  </div>
+}
+@if (canAddCondition()) {
+  <div class="flex gap-2">
+    <button
+      class="min-h-7 cursor-pointer rounded-full border border-[#cfdad2] bg-white px-3 text-[0.68rem] font-bold tracking-wide text-[#22563b] transition-colors hover:bg-[#edf5ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
+      type="button"
+      [attr.aria-label]="'Add AND condition to ' + label()"
+      (click)="addCondition('and')"
+    >
+      + AND
+    </button>
+    <button
+      class="min-h-7 cursor-pointer rounded-full border border-[#cfdad2] bg-white px-3 text-[0.68rem] font-bold tracking-wide text-[#22563b] transition-colors hover:bg-[#edf5ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
+      type="button"
+      [attr.aria-label]="'Add OR condition to ' + label()"
+      (click)="addCondition('or')"
+    >
+      + OR
+    </button>
+  </div>
+}
+@if (conditions().length > 1) {
+  <span class="text-[0.7rem] text-[#64736a]">Conditions are applied from top to bottom.</span>
+}
