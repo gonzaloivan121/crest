@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, signal } from '@angular/core';
 
 @Component({
   selector: 'app-accordion',
@@ -7,4 +7,5 @@ import { Component, input } from '@angular/core';
 })
 export class Accordion {
   readonly title = input.required<string>();
+  protected readonly expanded = signal(false);
 }

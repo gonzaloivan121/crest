@@ -25,14 +25,15 @@ describe('HelpPage', () => {
     const page = fixture.nativeElement as HTMLElement;
     expect(page.textContent).toContain('Workspace guide');
     expect(page.textContent).toContain('Frequently asked questions');
-    const question = Array.from(page.querySelectorAll('details')).find((details) =>
-      details.querySelector('summary')?.textContent?.includes('Why can I not delete a record?'),
-    );
+    const question = Array.from(page.querySelectorAll('app-accordion button')).find((button) =>
+      button.textContent?.includes('Why can I not delete a record?'),
+    ) as HTMLButtonElement | undefined;
     expect(question).toBeDefined();
-    expect(question?.open).toBe(false);
-    question?.querySelector('summary')?.click();
-    expect(question?.open).toBe(true);
-    expect(question?.textContent).toContain('Another record may reference it');
+    expect(question?.getAttribute('aria-expanded')).toBe('false');
+    question?.click();
+    fixture.detectChanges();
+    expect(question?.getAttribute('aria-expanded')).toBe('true');
+    expect(question?.closest('app-accordion')?.textContent).toContain('Another record may reference it');
   });
 
   it('filters help questions and can clear the search', () => {
