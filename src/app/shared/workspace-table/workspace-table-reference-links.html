@@ -1,0 +1,12 @@
+@for (reference of references(); track reference.id; let index = $index) {
+  @if (index > 0) {
+    <span>, </span>
+  }
+  <app-reference-link
+    [kind]="reference.kind"
+    [recordId]="reference.id"
+    [label]="valueLabels()[columnKey()]?.[reference.id] ?? reference.id"
+    [preview]="reference.preview"
+    [descriptionId]="descriptionId(index)"
+  />
+}

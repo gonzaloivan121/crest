@@ -95,77 +95,28 @@
     <tbody>
       @for (record of records(); track record.id) {
         <tr
+          app-workspace-table-row
           [class]="rowClasses(record)"
           [id]="'record-' + record.id"
           [attr.aria-current]="record.id === targetRecordId() ? 'true' : null"
+          [record]="record"
+          [columns]="columns()"
+          [recordLabel]="recordLabel()"
+          [compactRows]="compactRows()"
+          [selectable]="selectable()"
+          [selectedIds]="selectedIds()"
+          [canUpdate]="canUpdate()"
+          [canDelete]="canDelete()"
+          [dateZone]="dateZone()"
+          [dateFormat]="dateFormat()"
+          [referenceKinds]="referenceKinds()"
+          [referenceTargets]="referenceTargets()"
+          [referencePreviews]="referencePreviews()"
+          [valueLabels]="valueLabels()"
+          (rowSelection)="onRowSelection($event.record, $event.event)"
+          (edit)="edit.emit($event)"
+          (remove)="remove.emit($event)"
         >
-          @if (selectable()) {
-            <td class="w-10 select-none px-4" [class]="compactRows() ? 'py-2' : 'py-4'">
-              <input
-                class="size-4 accent-[#245c3b]"
-                type="checkbox"
-                [checked]="selectedIds().has(record.id)"
-                [attr.aria-label]="'Select ' + recordActionLabel(record)"
-                [attr.title]="'Shift-click to select a range'"
-                (click)="onRowSelection(record, $event)"
-              />
-            </td>
-          }
-          @for (column of columns(); track column.key) {
-            <td class="whitespace-nowrap px-4 text-sm text-[#34443a]" [class]="compactRows() ? 'py-2' : 'py-4'">
-              @if (column.key === 'status') {
-                <app-badge [tone]="statusTone(displayValue(record, column.key))">
-                  {{ displayValue(record, column.key) }}
-                </app-badge>
-              } @else if (isTimestampField(column.key)) {
-                <time [attr.datetime]="record.fields[column.key]">{{ displayValue(record, column.key) }}</time>
-              } @else {
-                @if (referenceLinksFor(record, column.key); as references) {
-                  @if (references.length > 0) {
-                    @for (reference of references; track reference.id; let index = $index) {
-                      @if (index > 0) {
-                        <span>, </span>
-                      }
-                      <app-reference-link
-                        [kind]="reference.kind"
-                        [recordId]="reference.id"
-                        [label]="valueLabels()[column.key]?.[reference.id] ?? reference.id"
-                        [preview]="reference.preview"
-                        [descriptionId]="referenceDescriptionId(record, column.key, index)"
-                      />
-                    }
-                  } @else {
-                    {{ displayValue(record, column.key) }}
-                  }
-                } @else {
-                  {{ displayValue(record, column.key) }}
-                }
-              }
-            </td>
-          }
-          @if (canUpdate() || canDelete()) {
-            <td class="whitespace-nowrap px-4 text-right" [class]="compactRows() ? 'py-2' : 'py-4'">
-            @if (canUpdate()) {
-              <button
-                class="cursor-pointer ml-2 rounded-md px-2 py-1 text-xs font-semibold text-[#22563b] hover:bg-[#edf5ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
-                type="button"
-                (click)="edit.emit(record)"
-              >
-                Edit
-              </button>
-            }
-            @if (canDelete()) {
-              <button
-                class="cursor-pointer ml-2 rounded-md px-2 py-1 text-xs font-semibold text-[#a23c39] hover:bg-[#fff1ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a23c39]"
-                type="button"
-                [attr.aria-label]="'Delete ' + recordActionLabel(record)"
-                (click)="remove.emit(record)"
-              >
-                Delete
-              </button>
-            }
-            </td>
-          }
         </tr>
       } @empty {
         <tr>
@@ -177,44 +128,12 @@
     </tbody>
   </table>
 </div>
-<div class="flex flex-col gap-3 border-t border-[#edf0ed] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-  <p class="m-0 text-sm text-[#68776e]" aria-live="polite">
-    Showing {{ startRecord() }} to {{ endRecord() }} of {{ totalRecords() }} records
-  </p>
-  <div class="flex flex-wrap items-center gap-3">
-    <label class="flex items-center gap-2 text-sm text-[#425348]">
-      <span>Rows per page</span>
-      <select
-        id="rows-per-page"
-        class="min-h-9 rounded-lg border border-[#d6dfd8] bg-white px-2 py-1 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
-        aria-label="Rows per page"
-        (change)="onPageSizeChange($event)"
-      >
-        @for (option of pageSizeOptions; track option) {
-          <option [value]="option" [selected]="option === pageSize()">{{ option === 'all' ? 'All' : option }}</option>
-        }
-      </select>
-    </label>
-    <span class="text-sm text-[#68776e]" aria-live="polite">
-      Page {{ pageIndex() + 1 }} of {{ pageCount() }}
-    </span>
-    <div class="flex gap-2">
-      <button
-        class="cursor-pointer min-h-9 rounded-lg border border-[#d6dfd8] bg-white px-3 text-sm font-medium text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a] disabled:cursor-not-allowed disabled:opacity-50"
-        type="button"
-        [disabled]="pageIndex() === 0"
-        (click)="pageChange.emit(pageIndex() - 1)"
-      >
-        Previous
-      </button>
-      <button
-        class="cursor-pointer min-h-9 rounded-lg border border-[#d6dfd8] bg-white px-3 text-sm font-medium text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a] disabled:cursor-not-allowed disabled:opacity-50"
-        type="button"
-        [disabled]="pageIndex() >= pageCount() - 1"
-        (click)="pageChange.emit(pageIndex() + 1)"
-      >
-        Next
-      </button>
-    </div>
-  </div>
-</div>
+<app-workspace-table-pagination
+  [totalRecords]="totalRecords()"
+  [recordsOnPage]="records().length"
+  [pageSize]="pageSize()"
+  [pageIndex]="pageIndex()"
+  [pageCount]="pageCount()"
+  (pageChange)="pageChange.emit($event)"
+  (pageSizeChange)="pageSizeChange.emit($event)"
+/>

@@ -1,0 +1,50 @@
+@if (selectable()) {
+  <td class="w-10 select-none px-4" [class]="compactRows() ? 'py-2' : 'py-4'">
+    <input
+      class="size-4 accent-[#245c3b]"
+      type="checkbox"
+      [checked]="selectedIds().has(record().id)"
+      [attr.aria-label]="'Select ' + recordActionLabel()"
+      title="Shift-click to select a range"
+      (click)="onRowSelection($event)"
+    />
+  </td>
+}
+@for (column of columns(); track column.key) {
+  <td class="whitespace-nowrap px-4 text-sm text-[#34443a]" [class]="compactRows() ? 'py-2' : 'py-4'">
+    @if (column.key === 'status') {
+      <app-badge [tone]="statusTone(displayValue(column.key))">
+        {{ displayValue(column.key) }}
+      </app-badge>
+    } @else if (isTimestampField(column.key)) {
+      <time [attr.datetime]="record().fields[column.key]">{{ displayValue(column.key) }}</time>
+    } @else {
+      @if (referenceLinksFor(column.key); as references) {
+        @if (references.length > 0) {
+          <app-workspace-table-reference-links
+            [recordId]="record().id"
+            [columnKey]="column.key"
+            [references]="references"
+            [valueLabels]="valueLabels()"
+          />
+        } @else {
+          {{ displayValue(column.key) }}
+        }
+      } @else {
+        {{ displayValue(column.key) }}
+      }
+    }
+  </td>
+}
+@if (canUpdate() || canDelete()) {
+  <td class="whitespace-nowrap px-4 text-right" [class]="compactRows() ? 'py-2' : 'py-4'">
+    <app-workspace-table-actions
+      [record]="record()"
+      [recordLabel]="recordActionLabel()"
+      [canUpdate]="canUpdate()"
+      [canDelete]="canDelete()"
+      (edit)="edit.emit($event)"
+      (remove)="remove.emit($event)"
+    />
+  </td>
+}

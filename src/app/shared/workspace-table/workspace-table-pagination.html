@@ -1,0 +1,41 @@
+<div class="flex flex-col gap-3 border-t border-[#edf0ed] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+  <p class="m-0 text-sm text-[#68776e]" aria-live="polite">
+    Showing {{ startRecord() }} to {{ endRecord() }} of {{ totalRecords() }} records
+  </p>
+  <div class="flex flex-wrap items-center gap-3">
+    <label class="flex items-center gap-2 text-sm text-[#425348]">
+      <span>Rows per page</span>
+      <select
+        id="rows-per-page"
+        class="min-h-9 rounded-lg border border-[#d6dfd8] bg-white px-2 py-1 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+        aria-label="Rows per page"
+        (change)="onPageSizeChange($event)"
+      >
+        @for (option of pageSizeOptions; track option) {
+          <option [value]="option" [selected]="option === pageSize()">{{ option === 'all' ? 'All' : option }}</option>
+        }
+      </select>
+    </label>
+    <span class="text-sm text-[#68776e]" aria-live="polite">
+      Page {{ pageIndex() + 1 }} of {{ pageCount() }}
+    </span>
+    <div class="flex gap-2">
+      <button
+        class="cursor-pointer min-h-9 rounded-lg border border-[#d6dfd8] bg-white px-3 text-sm font-medium text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a] disabled:cursor-not-allowed disabled:opacity-50"
+        type="button"
+        [disabled]="pageIndex() === 0"
+        (click)="pageChange.emit(pageIndex() - 1)"
+      >
+        Previous
+      </button>
+      <button
+        class="cursor-pointer min-h-9 rounded-lg border border-[#d6dfd8] bg-white px-3 text-sm font-medium text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a] disabled:cursor-not-allowed disabled:opacity-50"
+        type="button"
+        [disabled]="pageIndex() >= pageCount() - 1"
+        (click)="pageChange.emit(pageIndex() + 1)"
+      >
+        Next
+      </button>
+    </div>
+  </div>
+</div>

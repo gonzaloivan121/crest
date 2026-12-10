@@ -6,30 +6,25 @@ import {
   EntityColumnFilter,
   EntityColumnFilterDefinition,
   EntityColumnFilters,
-  EntityKind,
   EntityReferenceData,
-  EntityReferencePreview,
   EntitySortState,
   MasterDataRecord,
   TablePageSize,
-  tablePageSizeOptions,
-  fieldDisplayValue,
-  displayRecordValue,
   isColumnFilterActive,
-  isTimestampField,
-  packageStatuses,
-  recordStatuses,
-  splitReferenceIds,
-  tagStatuses,
-  transportStatuses,
 } from '../../domain/master-data';
-import { Badge, BadgeTone } from '../badge/badge';
+import { Badge } from '../badge/badge';
 import { ColumnFilter } from '../column-filter/column-filter';
-import { ReferenceLink } from '../reference-link/reference-link';
+import { WorkspaceTablePagination } from './workspace-table-pagination';
+import { WorkspaceTableRow } from './workspace-table-row';
 import { idsBetween } from './selection-range';
 
 @Component({
-  imports: [Badge, ColumnFilter, ReferenceLink],
+  imports: [
+    Badge,
+    ColumnFilter,
+    WorkspaceTablePagination,
+    WorkspaceTableRow,
+  ],
   selector: 'app-workspace-table',
   templateUrl: './workspace-table.html',
 })
@@ -75,9 +70,6 @@ export class WorkspaceTable {
     readonly filter: EntityColumnFilter | null;
   }>();
   readonly sortChange = output<string>();
-  protected readonly pageSizeOptions = tablePageSizeOptions;
-  protected readonly isTimestampField = isTimestampField;
-
   protected readonly pageSelectedCount = computed(
     () => this.records().filter((record) => this.selectedIds().has(record.id)).length,
   );
@@ -126,71 +118,6 @@ export class WorkspaceTable {
     }
   }
 
-  protected statusTone(status: string): BadgeTone {
-    switch (status) {
-      case recordStatuses.active:
-      case tagStatuses.available:
-      case transportStatuses.completed:
-        return 'success';
-      case recordStatuses.inactive:
-      case transportStatuses.cancelled:
-        return 'error';
-      case packageStatuses.onHold:
-        return 'warning';
-      case tagStatuses.assigned:
-      case transportStatuses.scheduled:
-      case transportStatuses.inProgress:
-        return 'info';
-      default:
-        return 'neutral';
-    }
-  }
-
-  protected displayValue(record: MasterDataRecord, key: string): string {
-    return displayRecordValue(record, key, this.valueLabels(), this.dateZone(), this.dateFormat());
-  }
-
-  protected recordActionLabel(record: MasterDataRecord): string {
-    const recordLabel = this.recordLabel();
-    if (recordLabel) return recordLabel(record);
-    const make = record.fields['make'];
-    const model = record.fields['model'];
-    if (typeof make === 'string' && typeof model === 'string') {
-      return `${make} ${model}`.trim();
-    }
-
-    const labelColumn = this.columns().find((column) => column.key !== 'id')
-      ?? this.columns()[0];
-    return labelColumn ? this.displayValue(record, labelColumn.key) : record.id;
-  }
-
-  protected referenceLinksFor(
-    record: MasterDataRecord,
-    key: string,
-  ): readonly {
-    readonly kind: EntityKind;
-    readonly id: string;
-    readonly preview: EntityReferencePreview;
-  }[] {
-    const rawValue = record.fields[key];
-    if (typeof rawValue !== 'string' || rawValue === '') {
-      return [];
-    }
-
-    return splitReferenceIds(rawValue).flatMap((id) => {
-      const kind = this.referenceTargets()[key]?.[id] ?? this.referenceKinds()[key];
-      const preview = this.referencePreviews()[key]?.[id];
-      return kind && this.valueLabels()[key]?.[id] && preview
-        ? [{ kind, id, preview }]
-        : [];
-    });
-  }
-
-  protected referenceDescriptionId(record: MasterDataRecord, key: string, index: number): string {
-    const baseId = `reference-preview-${record.id}-${key}`;
-    return index === 0 ? baseId : `${baseId}-${index}`;
-  }
-
   protected sortDirection(key: string): 'ascending' | 'descending' | 'none' {
     const sort = this.sort();
     if (sort?.key !== key) {
@@ -227,35 +154,4 @@ export class WorkspaceTable {
     }
   }
 
-  protected onPageSizeChange(event: Event): void {
-    if (!(event.target instanceof HTMLSelectElement)) {
-      return;
-    }
-
-    const selectedValue = event.target.value;
-    const selectedSize = this.pageSizeOptions.find(
-      (option) => String(option) === selectedValue,
-    );
-    if (selectedSize !== undefined) {
-      this.pageSizeChange.emit(selectedSize);
-    }
-  }
-
-  protected startRecord(): number {
-    if (this.totalRecords() === 0) {
-      return 0;
-    }
-    const pageSize = this.pageSize();
-    if (pageSize === 'all') {
-      return 1;
-    }
-    return this.pageIndex() * pageSize + 1;
-  }
-
-  protected endRecord(): number {
-    if (this.totalRecords() === 0) {
-      return 0;
-    }
-    return this.startRecord() + this.records().length - 1;
-  }
 }
