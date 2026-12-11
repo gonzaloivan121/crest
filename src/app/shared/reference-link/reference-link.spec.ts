@@ -136,14 +136,17 @@ describe('ReferenceLink integration', () => {
 
     const container = compiled.querySelector('div');
     const popover = compiled.querySelector<HTMLElement>('[popover="manual"]');
+    expect(popover?.querySelector('dl')).toBeNull();
     container?.dispatchEvent(new MouseEvent('mouseenter'));
     fixture.detectChanges();
     expect(popover?.classList.contains('hidden')).toBe(false);
+    expect(popover?.querySelector('dl')).not.toBeNull();
 
     container?.dispatchEvent(new MouseEvent('mouseleave'));
     await new Promise((resolve) => setTimeout(resolve, 140));
     fixture.detectChanges();
     expect(popover?.classList.contains('hidden')).toBe(true);
+    expect(popover?.querySelector('dl')).toBeNull();
     fixture.destroy();
   });
 });

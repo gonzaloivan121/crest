@@ -78,6 +78,9 @@ export class Modal {
   }
 
   private isOutside(event: MouseEvent): boolean {
+    if (event.target instanceof Element && event.target.closest('[popover]')) {
+      return false;
+    }
     const bounds = this.dialog().nativeElement.getBoundingClientRect();
     return event.clientX < bounds.left || event.clientX > bounds.right ||
       event.clientY < bounds.top || event.clientY > bounds.bottom;

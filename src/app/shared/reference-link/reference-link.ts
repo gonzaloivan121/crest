@@ -6,6 +6,7 @@ import {
   forwardRef,
   inject,
   input,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -23,6 +24,7 @@ export class ReferenceLink {
   readonly label = input.required<string>();
   readonly preview = input.required<EntityReferencePreview>();
   readonly descriptionId = input.required<string>();
+  readonly navigated = output<void>();
 
   protected readonly isOpen = signal(false);
   protected readonly fieldGroups = computed(() => {
@@ -120,8 +122,11 @@ export class ReferenceLink {
     this.isOpen.set(false);
   }
 
-  protected navigateToRecord(): void {
+  protected navigateToRecord(event: MouseEvent): void {
     this.dismissPopover();
+    if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      this.navigated.emit();
+    }
   }
 
   private clearCloseTimer(): void {
