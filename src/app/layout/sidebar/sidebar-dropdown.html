@@ -48,7 +48,7 @@
         class="min-h-0 transition-[margin]"
         [class.-mt-2]="expanded()"
       >
-        <div class="ml-3 grid gap-2 border-l border-[#324339] p-3 pt-4">
+        <div class="ml-3 grid gap-2 border-l border-[#324339] p-2 pt-4">
           @for (item of items(); track item.url) {
             <app-sidebar-link [item]="item" />
           }
