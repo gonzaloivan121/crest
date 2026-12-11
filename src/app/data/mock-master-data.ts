@@ -65,34 +65,46 @@ const historicalPackages: readonly MasterDataRecord[] = Array.from(
 const seededTagLabel = (sequence: number): string =>
   `TAG-2026-${String(sequence).padStart(4, '0')}`;
 
-const transports: readonly MasterDataRecord[] = Array.from({ length: 36 }, (_, index) => {
-  const sequence = index + 1;
-  const year = 2026 + Math.floor(index / 12);
-  const departure = new Date(Date.UTC(year, index % 12, 10 + (index % 15), 8 + (index % 6)));
-  const type = Object.values(transportTypes)[(sequence - 1) % Object.values(transportTypes).length];
-  const status =
-    sequence % 13 === 0
-      ? transportStatuses.cancelled
-      : sequence % 7 === 0
-        ? transportStatuses.inProgress
-        : transportStatuses.completed;
+const transports: readonly MasterDataRecord[] = (() => {
+  let sequence = 0;
 
-  return {
-    id: recordId('transport', sequence),
-    fields: {
-      transportNumber: `TRA-${year}-${String(sequence).padStart(4, '0')}`,
-      type,
-      price: type === transportTypes.wholesale ? 0 : 0,
-      driverId: recordId('driver', ((sequence - 1) % 10) + 1),
-      vehicleId: recordId('vehicle', ((sequence - 1) % 8) + 1),
-      addressId: recordId('address', ((sequence - 1) % 8) + 1),
-      estimatedDeparture: departure.toISOString(),
-      estimatedArrival: new Date(departure.getTime() + (((sequence % 5) + 2) * 3_600_000)).toISOString(),
-      packageIds: '',
-      status,
+  return Array.from({ length: 36 }, (_, index) => index + 1).reduce<MasterDataRecord[]>(
+    (records, oldSequence) => {
+      if (oldSequence % 6 === 1) return records;
+
+      sequence += 1;
+      const year = 2026 + Math.floor((oldSequence - 1) / 12);
+      const departure = new Date(
+        Date.UTC(year, (oldSequence - 1) % 12, 10 + (oldSequence % 15), 8 + (oldSequence % 6)),
+      );
+      const type = Object.values(transportTypes)[((oldSequence - 1) % Object.values(transportTypes).length)];
+      const status =
+        oldSequence % 13 === 0
+          ? transportStatuses.cancelled
+          : oldSequence % 7 === 0
+            ? transportStatuses.inProgress
+            : transportStatuses.completed;
+
+      records.push({
+        id: recordId('transport', sequence),
+        fields: {
+          transportNumber: `TRA-${year}-${String(sequence).padStart(4, '0')}`,
+          type,
+          price: type === transportTypes.wholesale ? 0 : 0,
+          driverId: recordId('driver', (sequence - 1) % 2 + 1),
+          vehicleId: recordId('vehicle', ((oldSequence - 1) % 8) + 1),
+          addressId: recordId('address', ((oldSequence - 1) % 8) + 1),
+          estimatedDeparture: departure.toISOString(),
+          estimatedArrival: new Date(departure.getTime() + (((oldSequence % 5) + 2) * 3_600_000)).toISOString(),
+          packageIds: '',
+          status,
+        },
+      });
+      return records;
     },
-  };
-});
+    [],
+  );
+})();
 
 const mockRecords: Readonly<Record<EntityKind, readonly MasterDataRecord[]>> = {
   employees: records('employee', [
@@ -102,18 +114,8 @@ const mockRecords: Readonly<Record<EntityKind, readonly MasterDataRecord[]>> = {
     { fullName: 'Riley Chen', agentNumber: 'AGNT1114', roleId: recordId('role', 4), email: 'riley.chen@example.test', phone: '(609) 555-0114', status: recordStatuses.active },
     { fullName: 'Samira Okafor', agentNumber: 'AGNT1127', roleId: recordId('role', 5), email: 'samira.okafor@example.test', phone: '(609) 555-0127', status: recordStatuses.active },
     { fullName: 'Noah Bennett', agentNumber: 'AGNT1138', roleId: recordId('role', 6), email: 'noah.bennett@example.test', phone: '(609) 555-0138', status: recordStatuses.active },
-    { fullName: 'Avery Thompson', agentNumber: 'AGNT1152', roleId: recordId('role', 1), email: 'avery.thompson@example.test', phone: '(609) 555-0152', status: recordStatuses.active },
-    { fullName: 'Devon Brooks', agentNumber: 'AGNT1166', roleId: recordId('role', 2), email: 'devon.brooks@example.test', phone: '(609) 555-0166', status: recordStatuses.active },
-    { fullName: 'Emerson Diaz', agentNumber: 'AGNT1179', roleId: recordId('role', 3), email: 'emerson.diaz@example.test', phone: '(609) 555-0179', status: recordStatuses.active },
-    { fullName: 'Finley Morgan', agentNumber: 'AGNT1193', roleId: recordId('role', 4), email: 'finley.morgan@example.test', phone: '(609) 555-0193', status: recordStatuses.active },
-    { fullName: 'Harper Singh', agentNumber: 'AGNT1205', roleId: recordId('role', 5), email: 'harper.singh@example.test', phone: '(609) 555-0205', status: recordStatuses.active },
-    { fullName: 'Quinn Foster', agentNumber: 'AGNT1218', roleId: recordId('role', 6), email: 'quinn.foster@example.test', phone: '(609) 555-0218', status: recordStatuses.active },
-    { fullName: 'Taylor Greene', agentNumber: 'AGNT1231', roleId: recordId('role', 1), email: 'taylor.greene@example.test', phone: '(609) 555-0231', status: recordStatuses.active },
-    { fullName: 'Jamie Park', agentNumber: 'AGNT1244', roleId: recordId('role', 2), email: 'jamie.park@example.test', phone: '(609) 555-0244', status: recordStatuses.active },
-    { fullName: 'Cameron Price', agentNumber: 'AGNT1257', roleId: recordId('role', 3), email: 'cameron.price@example.test', phone: '(609) 555-0257', status: recordStatuses.active },
-    { fullName: 'Alexis Ward', agentNumber: 'AGNT1270', roleId: recordId('role', 4), email: 'alexis.ward@example.test', phone: '(609) 555-0270', status: recordStatuses.inactive },
-    { fullName: 'Rowan Ellis', agentNumber: 'AGNT1283', roleId: recordId('role', 5), email: 'rowan.ellis@example.test', phone: '(609) 555-0283', status: recordStatuses.active },
-    { fullName: 'Skylar James', agentNumber: 'AGNT1296', roleId: recordId('role', 6), email: 'skylar.james@example.test', phone: '(609) 555-0296', status: recordStatuses.active },
+    { fullName: 'Avery Thompson', agentNumber: 'AGNT1152', roleId: recordId('role', 7), email: 'avery.thompson@example.test', phone: '(609) 555-0152', status: recordStatuses.active },
+    { fullName: 'Devon Brooks', agentNumber: 'AGNT1166', roleId: recordId('role', 7), email: 'devon.brooks@example.test', phone: '(609) 555-0166', status: recordStatuses.active },
   ]),
   roles: records('role', [
     { roleName: 'System Administrator', description: 'Full access to every workspace.', permissions: permissionRecords.map((record) => record.id).join(','), status: recordStatuses.active },
@@ -122,6 +124,7 @@ const mockRecords: Readonly<Record<EntityKind, readonly MasterDataRecord[]>> = {
     { roleName: 'Quality Assurance Technician', description: 'Read items and plants, and update packages.', permissions: assignedPermissions([['items', 'Read'], ['plants', 'Read'], ['packages', 'Read'], ['packages', 'Update']]), status: recordStatuses.active },
     { roleName: 'Distribution Coordinator', description: 'Manage transports and read vehicle, driver, and address records.', permissions: assignedPermissions([['transports', 'Create'], ['transports', 'Read'], ['transports', 'Update'], ['transports', 'Delete'], ['drivers', 'Read'], ['vehicles', 'Read'], ['addresses', 'Read']]), status: recordStatuses.active },
     { roleName: 'Facility Supervisor', description: 'Read all workspaces and manage employees and locations.', permissions: assignedPermissions([...entityKinds.map((kind) => [kind, 'Read'] as const), ['employees', 'Create'], ['employees', 'Update'], ['locations', 'Create'], ['locations', 'Update'], ['locations', 'Delete']]), status: recordStatuses.active },
+    { roleName: 'Driver', description: 'View operational records and edit assigned transport status.', permissions: assignedPermissions([['transports', 'Read'], ['transports', 'Update'], ['drivers', 'Read'], ['vehicles', 'Read'], ['addresses', 'Read'], ['packages', 'Read']]), status: recordStatuses.active },
   ]),
   permissions: permissionRecords,
   addresses: records('address', [
@@ -135,16 +138,8 @@ const mockRecords: Readonly<Record<EntityKind, readonly MasterDataRecord[]>> = {
     { label: 'South County Receiving', address1: '615 Route 40', address2: '', city: 'Bridgeton', state: 'NJ', postalCode: '08302' },
   ]),
   drivers: records('driver', [
-    { employeeId: recordId('employee', 1), driverLicense: 'NJ-D-204815', status: recordStatuses.active },
-    { employeeId: recordId('employee', 2), driverLicense: 'NJ-D-198402', status: recordStatuses.active },
-    { employeeId: recordId('employee', 3), driverLicense: 'NJ-D-217604', status: recordStatuses.active },
-    { employeeId: recordId('employee', 4), driverLicense: 'NJ-D-220317', status: recordStatuses.active },
-    { employeeId: recordId('employee', 5), driverLicense: 'NJ-D-225981', status: recordStatuses.active },
-    { employeeId: recordId('employee', 6), driverLicense: 'NJ-D-231406', status: recordStatuses.active },
     { employeeId: recordId('employee', 7), driverLicense: 'NJ-D-236552', status: recordStatuses.active },
     { employeeId: recordId('employee', 8), driverLicense: 'NJ-D-241673', status: recordStatuses.active },
-    { employeeId: recordId('employee', 9), driverLicense: 'NJ-D-248809', status: recordStatuses.inactive },
-    { employeeId: recordId('employee', 10), driverLicense: 'NJ-D-253118', status: recordStatuses.active },
   ]),
   vehicles: records('vehicle', [
     { make: 'Ford', model: 'Transit 250', description: 'Cargo van', plate: 'NJ T82-KLM', vin: 'DEMO-VIN-0001', status: recordStatuses.active },

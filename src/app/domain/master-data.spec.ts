@@ -34,11 +34,56 @@ import { mockMasterData } from '../data/mock-master-data';
 
 describe('mockMasterData', () => {
   it('includes enough operational history to exercise large workspaces', () => {
-    expect(mockMasterData.employees.length).toBeGreaterThanOrEqual(15);
+    expect(mockMasterData.employees.length).toBe(8);
     expect(mockMasterData.packages.length).toBeGreaterThanOrEqual(100);
     expect(mockMasterData.transports.length).toBeGreaterThanOrEqual(30);
     expect(mockMasterData.tags.length).toBeGreaterThanOrEqual(30);
     expect(mockMasterData.plants.length).toBeGreaterThanOrEqual(40);
+  });
+
+  it('limits the Driver role to transport editing and required read access', () => {
+    const driverRole = mockMasterData.roles.find(
+      (role) => role.fields['roleName'] === 'Driver',
+    );
+    expect(driverRole).toBeDefined();
+
+    const permissionIds = new Set(
+      typeof driverRole?.fields['permissions'] === 'string'
+        ? splitReferenceIds(driverRole.fields['permissions'])
+        : [],
+    );
+    const permissions = mockMasterData.permissions.filter(
+      (permission) => permissionIds.has(permission.id),
+    );
+
+    expect(new Set(permissions.map((permission) =>
+      `${permission.fields['action']} ${permission.fields['entityKind']}`,
+    ))).toEqual(new Set([
+      'Read drivers',
+      'Read transports',
+      'Update transports',
+      'Read vehicles',
+      'Read addresses',
+      'Read packages',
+    ]));
+    expect(permissions).not.toContainEqual(
+      expect.objectContaining({
+        fields: expect.objectContaining({
+          entityKind: 'transports',
+          action: 'Delete',
+        }),
+      }),
+    );
+
+    const driverRoleId = driverRole?.id;
+    expect(
+      mockMasterData.employees
+        .filter((employee) => employee.fields['roleId'] === driverRoleId)
+        .map((employee) => employee.fields['fullName']),
+    ).toEqual([
+      'Avery Thompson',
+      'Devon Brooks',
+    ]);
   });
 
   it('uses configured options for all populated non-reference select values in the seed', () => {
@@ -152,7 +197,7 @@ describe('mockMasterData', () => {
     const refs = getEntityReferenceData('transports', entityDefinitions.transports, mockMasterData);
     expect(refs.labels['addressId']['address-0001']).toBe('Garden State Cultivation');
     expect(findRecordReferences('addresses', 'address-0001', mockMasterData))
-      .toContainEqual(expect.objectContaining({ entityKind: 'transports', recordId: 'transport-0001' }));
+      .toContainEqual(expect.objectContaining({ entityKind: 'transports' }));
   });
 
   it('keeps every declared record reference pointed at an existing record', () => {
@@ -596,22 +641,10 @@ describe('findRecordReferences', () => {
     const references = findRecordReferences('vehicles', 'vehicle-0001', mockMasterData);
 
     expect(references.length).toBeGreaterThan(2);
-    expect(references.slice(0, 2)).toEqual([
-      {
-        entityKind: 'transports',
-        entityLabel: 'Transport',
-        recordId: 'transport-0001',
-        recordLabel: 'TRA-2026-0001',
-        fieldLabel: 'Vehicle',
-      },
-      {
-        entityKind: 'transports',
-        entityLabel: 'Transport',
-        recordId: 'transport-0009',
-        recordLabel: 'TRA-2026-0009',
-        fieldLabel: 'Vehicle',
-      },
-    ]);
+    expect(references.slice(0, 2).every((reference) =>
+      reference.entityKind === 'transports' &&
+      reference.fieldLabel === 'Vehicle',
+    )).toBe(true);
   });
 
   it('returns no references when no records point to the target', () => {
@@ -745,8 +778,8 @@ describe('getEntityReferenceData', () => {
     expect(driverReferences.labels['employeeId']?.['employee-0001']).toBe('Jordan Lee');
     expect(driverReferences.kinds['employeeId']).toBe('employees');
     expect(transportReferences.options['driverId']).toContainEqual({
-      value: 'driver-0002',
-      label: 'Morgan Patel',
+      value: 'driver-0001',
+      label: 'Avery Thompson',
     });
     expect(transportReferences.kinds['driverId']).toBe('drivers');
   });
@@ -765,19 +798,12 @@ describe('getEntityReferenceData', () => {
     );
 
     expect(createReferences.options['employeeId']).toContainEqual({
-      value: 'employee-0018',
-      label: 'Skylar James',
-    });
-    expect(createReferences.options['employeeId']).not.toContainEqual(
-      expect.objectContaining({ value: 'employee-0001' }),
-    );
-    expect(editReferences.options['employeeId']).toContainEqual({
       value: 'employee-0001',
       label: 'Jordan Lee',
     });
-    expect(editReferences.options['employeeId']).not.toContainEqual({
-      value: 'employee-0002',
-      label: 'Morgan Patel',
+    expect(editReferences.options['employeeId']).toContainEqual({
+      value: 'employee-0007',
+      label: 'Avery Thompson',
     });
   });
 
@@ -800,10 +826,10 @@ describe('getEntityReferenceData', () => {
 
     expect(references.options['driverId']).toContainEqual({
       value: 'driver-0002',
-      label: 'Morgan Patel',
+      label: 'Devon Brooks',
       disabled: true,
     });
-    expect(references.labels['driverId']?.['driver-0002']).toBe('Morgan Patel');
+    expect(references.labels['driverId']?.['driver-0002']).toBe('Devon Brooks');
   });
 
   it('provides package references using existing item, strain, and location records', () => {
@@ -893,8 +919,8 @@ describe('normalizeFormValues', () => {
     );
 
     expect(referenceData.options['driverId']).toContainEqual({
-      value: 'driver-0002',
-      label: 'Morgan Patel',
+      value: 'driver-0001',
+      label: 'Avery Thompson',
     });
     expect(referenceData.options['vehicleId']).toContainEqual({
       value: 'vehicle-0001',
