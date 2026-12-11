@@ -293,7 +293,16 @@ export const entityIcons: Readonly<Record<EntityKind, string>> = {
 };
 
 export const recordStatuses = { active: 'Active', inactive: 'Inactive' } as const;
+export type RecordStatus = (typeof recordStatuses)[keyof typeof recordStatuses];
 const activeOptions = Object.values(recordStatuses);
+
+export function supportsRecordStatus(definition: EntityDefinition): boolean {
+  return definition.fields.some((field) =>
+    field.key === 'status' && field.type === 'select' && !field.readOnly &&
+    field.options?.length === activeOptions.length &&
+    activeOptions.every((status) => field.options?.includes(status)),
+  );
+}
 export const growthStageOptions = ['Seedling', 'Vegetative', 'Flowering', 'Harvested'] as const;
 export const strainSpecies = { sativa: 'Sativa', indica: 'Indica', hybrid: 'Hybrid' } as const;
 const strainOptions = Object.values(strainSpecies);

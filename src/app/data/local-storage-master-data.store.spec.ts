@@ -79,6 +79,16 @@ describe('LocalStorageMasterDataStore', () => {
       .toBe(packageStatuses.onHold);
   });
 
+  it('persists batch status changes', () => {
+    const store = createStore();
+    const ids = store.list('categories').slice(0, 2).map((record) => record.id);
+    store.updateRecordStatuses('categories', ids, 'Inactive');
+    TestBed.resetTestingModule();
+
+    expect(createStore().list('categories').filter((record) => ids.includes(record.id))
+      .every((record) => record.fields['status'] === 'Inactive')).toBe(true);
+  });
+
   it('persists a package finish date and status', () => {
     const store = createStore();
     const record = store.list('packages').find((item) => item.id === 'package-0001');

@@ -6,8 +6,10 @@ import {
   isPackageFinishable,
   MasterDataRecord,
   MasterDataSeed,
+  RecordStatus,
   packageStatuses,
   recordStatuses,
+  supportsRecordStatus,
   splitReferenceIds,
   transportStatuses,
   calculateTransportPrice,
@@ -35,6 +37,7 @@ interface MasterDataRepository {
     id: string,
     fields: Readonly<Record<string, EntityValue>>,
   ): MasterDataRecord;
+  updateRecordStatuses(kind: EntityKind, ids: readonly string[], status: RecordStatus): void;
   transitionTransports(
     ids: readonly string[],
     status: typeof transportStatuses.completed | typeof transportStatuses.cancelled,
@@ -103,6 +106,26 @@ export class MasterDataStore implements MasterDataRepository {
     const result = updateRecord(this.data(), kind, id, fields);
     this.commit(result.data);
     return result.record;
+  }
+
+  updateRecordStatuses(kind: EntityKind, ids: readonly string[], status: RecordStatus): void {
+    const data = this.data();
+    const selected = new Set(ids);
+    const expected = status === recordStatuses.active ? recordStatuses.inactive : recordStatuses.active;
+    const records = data[kind].filter((record) => selected.has(record.id));
+    if (!supportsRecordStatus(entityDefinitions[kind]) ||
+      (status !== recordStatuses.active && status !== recordStatuses.inactive) ||
+      ids.length === 0 || records.length !== ids.length ||
+      records.some((record) => record.fields['status'] !== expected)) {
+      throw new Error('Cannot update record statuses: the selection or status is invalid.');
+    }
+
+    const now = new Date().toISOString();
+    let updated = data;
+    for (const record of records) {
+      updated = updateRecord(updated, kind, record.id, { ...record.fields, status }, now).data;
+    }
+    this.commit(updated);
   }
 
   transitionTransports(

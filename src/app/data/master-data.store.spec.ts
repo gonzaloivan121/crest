@@ -1,7 +1,36 @@
 import { MasterDataStore } from './master-data.store';
-import { entityKinds } from '../domain/master-data';
+import { entityDefinitions, entityKinds, recordStatuses, supportsRecordStatus } from '../domain/master-data';
 
 describe('MasterDataStore', () => {
+  it('updates eligible statuses together and rejects invalid batches without partial updates', () => {
+    const store = new MasterDataStore();
+    const first = store.create('categories', { categoryName: 'First', status: recordStatuses.inactive });
+    const second = store.create('categories', { categoryName: 'Second', status: recordStatuses.inactive });
+    const untouched = store.create('categories', { categoryName: 'Untouched', status: recordStatuses.active });
+
+    expect(() => store.updateRecordStatuses('categories', [first.id, untouched.id], recordStatuses.active))
+      .toThrow('Cannot update record statuses');
+    expect(store.list('categories').find((record) => record.id === first.id)).toBe(first);
+    expect(() => store.updateRecordStatuses('categories', [first.id, first.id], recordStatuses.active))
+      .toThrow('Cannot update record statuses');
+    expect(() => store.updateRecordStatuses('categories', [first.id, 'missing'], recordStatuses.active))
+      .toThrow('Cannot update record statuses');
+    expect(() => store.updateRecordStatuses('packages', ['package-0001'], recordStatuses.inactive))
+      .toThrow('Cannot update record statuses');
+
+    store.updateRecordStatuses('categories', [first.id, second.id], recordStatuses.active);
+    expect(store.list('categories').find((record) => record.id === first.id)?.fields['status']).toBe('Active');
+    expect(store.list('categories').find((record) => record.id === second.id)?.fields['status']).toBe('Active');
+    expect(store.list('categories').find((record) => record.id === untouched.id)).toBe(untouched);
+  });
+
+  it('identifies only workspaces with editable Active/Inactive statuses', () => {
+    expect(entityKinds.filter((kind) => supportsRecordStatus(entityDefinitions[kind]))).toEqual([
+      'employees', 'roles', 'permissions', 'drivers', 'vehicles', 'categories',
+      'items', 'strains', 'plants', 'locations',
+    ]);
+  });
+
   it('prevents assigning the same plant or package to more than one tag', () => {
     const store = new MasterDataStore();
     for (const [assignedEntity, assignedId] of [['Package', 'package-0001'], ['Plant', 'plant-0001']]) {
