@@ -109,7 +109,7 @@ export class Sidebar {
     const mobileState = this.open()
       ? 'max-[760px]:visible max-[760px]:translate-x-0 max-[760px]:opacity-100'
       : 'max-[760px]:invisible max-[760px]:-translate-x-full max-[760px]:opacity-0';
-    const width = this.collapsed() ? 'w-18' : 'w-72';
+    const width = this.collapsed() ? 'w-18' : 'w-80';
     return `fixed left-0 top-0 z-50 flex h-screen ${width} flex-col overflow-hidden bg-[#15231d] p-3 text-[#e8eee9] transition-[translate,opacity,visibility,width] duration-300 ease-in-out motion-reduce:transition-none max-[760px]:h-dvh max-[760px]:w-[85vw] max-[760px]:max-w-80 ${mobileState}`;
   });
 
