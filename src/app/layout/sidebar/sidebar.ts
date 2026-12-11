@@ -74,6 +74,11 @@ export class Sidebar {
     icon: 'OV',
     exact: true,
   };
+  protected readonly mapItem: SidebarLinkItem = {
+    label: 'Location map',
+    url: '/map',
+    icon: 'LM',
+  };
   protected readonly helpItem: SidebarLinkItem = {
     label: 'Help and Support',
     url: '/help',
@@ -104,6 +109,7 @@ export class Sidebar {
     ariaLabel: entityLabels['addresses'],
   };
   protected readonly expandedGroups = signal<Readonly<Record<string, boolean>>>({});
+  protected readonly canReadLocations = computed(() => this.auth.hasPermission('locations', 'Read'));
   protected readonly canReadAddresses = computed(() => this.auth.hasPermission('addresses', 'Read'));
   protected readonly sidebarClasses = computed(() => {
     const mobileState = this.open()

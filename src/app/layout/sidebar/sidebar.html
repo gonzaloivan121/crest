@@ -7,6 +7,9 @@
   <nav class="-mx-1.5 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden overscroll-contain px-1.5 py-1.5 [scrollbar-color:#3d5446_transparent] scrollbar-thin">
     <app-sidebar-separator label="WORKSPACE" [collapsed]="collapsed()" />
     <app-sidebar-link [item]="overviewItem" [collapsed]="collapsed()" />
+    @if (canReadLocations()) {
+      <app-sidebar-link [item]="mapItem" [collapsed]="collapsed()" />
+    }
     <app-sidebar-separator label="MASTER DATA" [collapsed]="collapsed()" />
 
     @for (group of masterDataGroups(); track group.id) {

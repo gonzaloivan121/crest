@@ -21,6 +21,13 @@ export const routes: Routes = [
       import('./features/dashboard/dashboard-page').then((module) => module.DashboardPage),
   },
   {
+    path: 'map',
+    title: 'Location map | CREST',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/location-map/location-map-page').then((module) => module.LocationMapPage),
+  },
+  {
     path: 'settings',
     title: 'Settings | CREST',
     canActivate: [authGuard],
