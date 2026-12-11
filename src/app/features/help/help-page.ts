@@ -1,5 +1,5 @@
 import { Component, computed, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
 import { Accordion } from '../../shared/accordion/accordion';
 import { PageHeader } from '../../shared/page-header/page-header';
 
@@ -27,11 +27,17 @@ function highlightMatches(text: string, query: string): readonly { text: string;
 }
 
 @Component({
-  imports: [Accordion, PageHeader, RouterLink],
+  imports: [Accordion, PageHeader, RouterLink, RouterLinkActive],
   selector: 'app-help-page',
   templateUrl: './help-page.html',
 })
 export class HelpPage {
+  protected readonly topicLinkMatchOptions: IsActiveMatchOptions = {
+    paths: 'exact',
+    queryParams: 'ignored',
+    matrixParams: 'ignored',
+    fragment: 'exact',
+  };
   protected readonly searchQuery = signal('');
   protected readonly searchResults = signal<readonly HelpSearchResult[]>([]);
   protected readonly highlightedResults = computed(() => {

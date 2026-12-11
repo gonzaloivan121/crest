@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { HelpPage } from './help-page';
 
 describe('HelpPage', () => {
@@ -9,7 +9,7 @@ describe('HelpPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [HelpPage],
-      providers: [provideRouter([])],
+      providers: [provideRouter([{ path: 'help', component: HelpPage }])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(HelpPage);
@@ -19,6 +19,29 @@ describe('HelpPage', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('marks only the link matching the current fragment as active', async () => {
+    const router = TestBed.inject(Router);
+    const page = fixture.nativeElement as HTMLElement;
+    const links = Array.from(page.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Help topics"] a'));
+
+    await router.navigateByUrl('/help?source=guide#quick-start');
+    await fixture.whenStable();
+    expect(links[0].classList.contains('bg-[#e4f0e7]')).toBe(true);
+    expect(links[0].classList.contains('font-bold')).toBe(true);
+    expect(links[0].getAttribute('aria-current')).toBe('location');
+
+    links[1].click();
+    await fixture.whenStable();
+    expect(router.url).toBe('/help#tutorials');
+    expect(links.filter((link) => link.hasAttribute('aria-current'))).toEqual([links[1]]);
+    expect(links[0].classList.contains('font-bold')).toBe(false);
+    expect(links[1].classList.contains('font-bold')).toBe(true);
+
+    await router.navigateByUrl('/help#unknown');
+    await fixture.whenStable();
+    expect(links.some((link) => link.hasAttribute('aria-current'))).toBe(false);
   });
 
   it('renders the workspace guide and expandable FAQ answers', () => {
