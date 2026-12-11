@@ -52,7 +52,13 @@
     <div class="grid max-h-[50dvh] gap-3 overflow-y-auto pr-1">
       @for (row of rows(); track row.plantId; let index = $index) {
         <fieldset class="m-0 grid gap-3 rounded-lg border border-[#e1e8e3] p-3">
-          <legend class="px-1 text-sm font-semibold text-[#24372b]">{{ plantTitle(row.plantId) }}</legend>
+          <legend class="px-1 text-sm font-semibold text-[#24372b]">
+            @if (previews().get(row.plantId); as preview) {
+              <app-reference-link kind="plants" [recordId]="row.plantId" [label]="plantTitle(row.plantId)" [preview]="preview" [descriptionId]="'harvest-plant-' + row.plantId" (navigated)="cancel.emit()" />
+            } @else {
+              {{ plantTitle(row.plantId) }}
+            }
+          </legend>
           @if (visibleError(errors()[index].plantId); as message) {
             <p class="m-0 text-xs text-[#a23832]" role="alert">{{ message }}</p>
           }

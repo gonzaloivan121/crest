@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { vi } from 'vitest';
 import { App } from '../../../app';
+import { AuthService } from '../../../auth/auth.service';
 import { MASTER_DATA_REPOSITORY, MasterDataStore } from '../../../data/master-data.store';
 import {
   packageStatuses,
@@ -130,6 +132,59 @@ describe('Transport action', () => {
     button.click();
   }
 
+  it('shows selected package previews inside the modal and respects nested read permissions', async () => {
+    const auth = TestBed.inject(AuthService);
+    const hasPermission = auth.hasPermission.bind(auth);
+    vi.spyOn(auth, 'hasPermission').mockImplementation((kind, action) =>
+      kind === 'items' && action === 'Read' ? false : hasPermission(kind, action),
+    );
+    const { fixture, compiled } = await openPackages();
+    compiled.querySelector<HTMLInputElement>('#record-package-0001 input[type="checkbox"]')?.click();
+    fixture.detectChanges();
+    transportButton(compiled)?.click();
+    fixture.detectChanges();
+
+    const dialog = compiled.querySelector<HTMLDialogElement>('dialog');
+    const link = dialog?.querySelector<HTMLAnchorElement>('a[href="/workspace/packages/package-0001"]');
+    expect(link).toBeTruthy();
+    const description = dialog?.querySelector(`#${link?.getAttribute('aria-describedby')}`);
+    expect(description?.textContent).toContain('Status: Active');
+    link?.focus();
+    fixture.detectChanges();
+    const preview = dialog?.querySelector<HTMLElement>(`#${link?.getAttribute('aria-controls')}`);
+    expect(preview?.classList.contains('hidden')).toBe(false);
+    expect(preview?.querySelector('a[href^="/workspace/items/"]')).toBeNull();
+
+    preview?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 100 }));
+    preview?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 100, clientY: 100 }));
+    fixture.detectChanges();
+    expect(dialog?.classList.contains('closing')).toBe(false);
+
+    link?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/workspace/packages/package-0001');
+    expect(compiled.querySelector('dialog')).toBeNull();
+  });
+
+  it('closes without creating a transport when viewing the already targeted package', async () => {
+    const { fixture, compiled } = await openPackages();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/workspace/packages/package-0001');
+    fixture.detectChanges();
+    const repository = TestBed.inject(MASTER_DATA_REPOSITORY);
+    const count = repository.list('transports').length;
+    compiled.querySelector<HTMLInputElement>('#record-package-0001 input[type="checkbox"]')?.click();
+    fixture.detectChanges();
+    transportButton(compiled)?.click();
+    fixture.detectChanges();
+    compiled.querySelector<HTMLAnchorElement>('dialog a[href="/workspace/packages/package-0001"]')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(compiled.querySelector('dialog')).toBeNull();
+    expect(repository.list('transports')).toHaveLength(count);
+  });
+
   it('only appears for active packages and creates a scheduled transport', async () => {
     const repository = TestBed.inject(MASTER_DATA_REPOSITORY);
     const held = repository.list('packages').find((record) => record.fields['status'] === packageStatuses.onHold);
@@ -155,7 +210,7 @@ describe('Transport action', () => {
     submit();
     expect(dialog?.textContent).toContain('Select a driver.');
     expect(dialog?.textContent).toContain('Enter the estimated departure.');
-    expect(dialog?.textContent).not.toContain('Price');
+    expect(dialog?.querySelector('#transport-price')).toBeNull();
 
     setValue(dialog?.querySelector('#transport-type'), transportTypes.wholesale, 'change');
     fixture.detectChanges();
@@ -279,6 +334,7 @@ describe('Transport action', () => {
     fixture.detectChanges();
     let dialog = compiled.querySelector<HTMLDialogElement>('dialog');
     expect(dialog?.textContent).toContain('2 transports');
+    expect(dialog?.querySelectorAll('app-record-reference-list > ul > li > app-reference-link')).toHaveLength(2);
     Array.from(dialog?.querySelectorAll('button') ?? []).find((button) => button.textContent?.trim() === 'Cancel')?.click();
     dialog?.dispatchEvent(new Event('animationend'));
     fixture.detectChanges();

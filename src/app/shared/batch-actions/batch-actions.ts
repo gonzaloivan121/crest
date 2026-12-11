@@ -13,6 +13,10 @@ import { ExportFormat, exportFormatKeys, exportFormats } from '../export/record-
 export class BatchActions {
   readonly selectedCount = input.required<number>();
   readonly canDelete = input(false);
+  readonly showStatusActions = input(false);
+  readonly canActivate = input(false);
+  readonly canDeactivate = input(false);
+  readonly selfSelected = input(false);
   readonly canHarvest = input(false);
   readonly canTransport = input(false);
   readonly canFinishPackages = input(false);
@@ -25,6 +29,8 @@ export class BatchActions {
   readonly completeTransports = output<void>();
   readonly cancelTransports = output<void>();
   readonly deleteSelected = output<void>();
+  readonly activateSelected = output<void>();
+  readonly deactivateSelected = output<void>();
   readonly clearSelection = output<void>();
   protected readonly formats = exportFormatKeys;
   protected readonly exportMenuOpen = signal(false);

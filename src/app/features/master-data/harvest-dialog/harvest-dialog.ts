@@ -15,6 +15,8 @@ import {
   validateHarvestEntries,
 } from '../../../domain/harvest';
 import { Modal } from '../../../shared/modal/modal';
+import { RecordReference } from '../../../shared/reference-link/record-reference-list';
+import { ReferenceLink } from '../../../shared/reference-link/reference-link';
 
 interface HarvestRow {
   readonly plantId: string;
@@ -23,17 +25,19 @@ interface HarvestRow {
 }
 
 @Component({
-  imports: [Modal],
+  imports: [Modal, ReferenceLink],
   selector: 'app-harvest-dialog',
   templateUrl: './harvest-dialog.html',
 })
 export class HarvestDialog {
   readonly plants = input.required<readonly MasterDataRecord[]>();
+  readonly references = input.required<readonly RecordReference[]>();
   readonly data = input.required<MasterDataSeed>();
   readonly confirm = output<readonly HarvestEntry[]>();
   readonly cancel = output<void>();
 
   protected readonly modal = viewChild.required(Modal);
+  protected readonly previews = computed(() => new Map(this.references().map((reference) => [reference.id, reference.preview])));
   protected readonly units = unitOfMeasureOptions;
   protected readonly maxQuantity = harvestMaxQuantity;
   protected readonly submitted = signal(false);

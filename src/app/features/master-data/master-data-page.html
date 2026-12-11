@@ -33,6 +33,10 @@
             <app-batch-actions
               [selectedCount]="batchCount()"
               [canDelete]="can('Delete')"
+              [showStatusActions]="showStatusActions()"
+              [canActivate]="canActivate()"
+              [canDeactivate]="canDeactivate()"
+              [selfSelected]="selfSelected()"
               [canHarvest]="batchCanHarvest()"
               [canTransport]="batchCanTransport()"
               [canFinishPackages]="batchCanFinishPackages()"
@@ -45,6 +49,8 @@
               (completeTransports)="openTransportAction(selectedRecords(), transportStatuses.completed)"
               (cancelTransports)="openTransportAction(selectedRecords(), transportStatuses.cancelled)"
               (deleteSelected)="openBatchDelete()"
+              (activateSelected)="openStatusAction(recordStatuses.active)"
+              (deactivateSelected)="openStatusAction(recordStatuses.inactive)"
               (clearSelection)="clearSelection()"
             />
           </div>
@@ -100,7 +106,7 @@
 
   @if (editorOpen() && can(editingRecord() ? 'Update' : 'Create')) {
     <app-record-editor
-      [definition]="entity"
+      [definition]="editorDefinition() ?? entity"
       [record]="editingRecord()"
       [referenceOptions]="referenceData().options"
       [referenceTargets]="referenceData().targets"
@@ -113,6 +119,7 @@
   @if (harvestOpen() && canHarvest()) {
     <app-harvest-dialog
       [plants]="selectedRecords()"
+      [references]="selectedActionReferences()"
       [data]="validationData()"
       (confirm)="confirmHarvest($event)"
       (cancel)="harvestOpen.set(false)"
@@ -122,6 +129,7 @@
   @if (transportOpen() && canTransport()) {
     <app-transport-dialog
       [packages]="selectedRecords()"
+      [references]="selectedActionReferences()"
       [data]="validationData()"
       (confirm)="confirmTransport($event)"
       (cancel)="transportOpen.set(false)"
@@ -130,16 +138,29 @@
 
   @if (pendingTransportAction(); as action) {
     <app-transport-status-confirmation
-      [labels]="transportActionLabels()"
+      [records]="transportActionReferences()"
       [status]="action.status"
       (confirm)="confirmTransportAction()"
       (cancel)="pendingTransportAction.set(null)"
     />
   }
 
+  @if (pendingStatusAction(); as action) {
+    <app-status-confirmation
+      [kind]="action.kind"
+      [status]="action.status"
+      [records]="statusActionReferences()"
+      [singularLabel]="entity.singularLabel.toLowerCase()"
+      [pluralLabel]="entity.label.toLowerCase()"
+      [skippedSelf]="action.skippedSelf"
+      (confirm)="confirmStatusAction()"
+      (cancel)="pendingStatusAction.set(null)"
+    />
+  }
+
   @if (pendingPackageFinish()) {
     <app-package-finish-confirmation
-      [labels]="packageFinishLabels()"
+      [records]="packageFinishReferences()"
       (confirm)="confirmFinishPackages()"
       (cancel)="pendingPackageFinish.set(null)"
     />
@@ -149,6 +170,8 @@
     @if (deleteTarget(); as target) {
       <app-delete-confirmation
         [recordName]="recordLabel(target)"
+        [recordKind]="kind()"
+        [records]="deleteTargetReferences()"
         [references]="deleteReferences()"
         (cancel)="deleteTarget.set(null)"
         (confirm)="confirmDelete()"
@@ -157,6 +180,8 @@
     @if (batchDeleteOpen()) {
       <app-delete-confirmation
         [recordName]="batchDeleteName()"
+        [recordKind]="kind()"
+        [records]="selectedActionReferences()"
         [confirmLabel]="'Delete ' + batchDeleteName()"
         [references]="batchDeleteReferences()"
         (cancel)="batchDeleteOpen.set(false)"

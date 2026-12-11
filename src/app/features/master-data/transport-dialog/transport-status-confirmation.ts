@@ -1,21 +1,25 @@
 import { Component, computed, input, output, viewChild } from '@angular/core';
 import { transportStatuses } from '../../../domain/master-data';
 import { Modal } from '../../../shared/modal/modal';
+import { RecordReference, RecordReferenceList } from '../../../shared/reference-link/record-reference-list';
 
 @Component({
-  imports: [Modal],
+  imports: [Modal, RecordReferenceList],
   selector: 'app-transport-status-confirmation',
   template: `
     <app-modal [title]="title()" (closed)="onClosed()">
       <p class="m-0 text-sm text-[#405147]">
         {{ actionName() }}
-        @if (labels().length === 1) {
-          transport <strong>{{ labels()[0] }}</strong>?
+        @if (records().length === 1) {
+          transport <strong>{{ records()[0].preview.label }}</strong>?
         } @else {
-          <strong>{{ labels().length }} transports</strong>?
+          <strong>{{ records().length }} transports</strong>?
         }
         {{ packageMessage() }}
       </p>
+      <div class="mt-4">
+        <app-record-reference-list kind="transports" [records]="records()" idPrefix="confirm-transport" label="Transports to update" (navigated)="cancel.emit()" />
+      </div>
       <div class="mt-4 flex justify-end gap-4">
         <button
           class="cursor-pointer min-h-10 rounded-lg border border-[#d9e0db] bg-white px-4 py-2 text-sm font-semibold text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
@@ -25,13 +29,13 @@ import { Modal } from '../../../shared/modal/modal';
           class="cursor-pointer min-h-10 rounded-lg px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2"
           [class]="confirmClass()"
           type="button" (click)="requestConfirm()"
-        >{{ actionName() }} {{ labels().length === 1 ? 'transport' : 'transports' }}</button>
+        >{{ actionName() }} {{ records().length === 1 ? 'transport' : 'transports' }}</button>
       </div>
     </app-modal>
   `,
 })
 export class TransportStatusConfirmation {
-  readonly labels = input.required<readonly string[]>();
+  readonly records = input.required<readonly RecordReference[]>();
   readonly status = input.required<typeof transportStatuses.completed | typeof transportStatuses.cancelled>();
   readonly confirm = output<void>();
   readonly cancel = output<void>();

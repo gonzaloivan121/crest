@@ -41,6 +41,10 @@ describe('DeleteConfirmation integration', () => {
     if (!dialog) {
       throw new Error('Delete confirmation is missing.');
     }
+    const targetLink = dialog.querySelector<HTMLAnchorElement>(`a[href="/workspace/categories/${record.id}"]`);
+    expect(targetLink).toBeTruthy();
+    expect(dialog.querySelector(`#${targetLink?.getAttribute('aria-describedby')}`)?.textContent)
+      .toContain('Temporary category');
     Array.from(dialog.querySelectorAll('button')).find(
       (button) => button.textContent?.trim() === 'Delete record',
     )?.click();

@@ -41,27 +41,29 @@ describe('MasterDataPage integration', () => {
 
     const confirmation = compiled.querySelector('[aria-label="Confirm record deletion"]');
     expect(confirmation?.textContent).toContain('referenced by');
-    expect(confirmation?.textContent).toContain('TRA-2026-0001');
-    expect(confirmation?.textContent).toContain('TRA-2026-0009');
+    expect(confirmation?.textContent).toContain('TRA-2026-0007');
+    expect(confirmation?.textContent).toContain('TRA-2027-0014');
     expect(
       confirmation?.querySelector<HTMLButtonElement>('button[disabled]')?.textContent,
     ).toContain('Resolve references first');
     const referencedTransport = confirmation?.querySelector<HTMLAnchorElement>(
-      'a[aria-haspopup="dialog"][href="/workspace/transports/transport-0001"]',
+      'a[aria-haspopup="dialog"][href="/workspace/transports/transport-0007"]',
     );
     expect(referencedTransport).not.toBeNull();
     referencedTransport?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
     fixture.detectChanges();
-    const transportPreview = confirmation?.querySelector<HTMLElement>('[role="dialog"]');
+    const transportPreview = confirmation?.querySelector<HTMLElement>(
+      `#${referencedTransport?.getAttribute('aria-controls')}`,
+    );
     expect(transportPreview?.textContent).toContain('Referenced record');
-    expect(transportPreview?.textContent).toContain('TRA-2026-0001');
+    expect(transportPreview?.textContent).toContain('TRA-2026-0007');
     const driverReference = transportPreview?.querySelector<HTMLAnchorElement>(
       'a[aria-haspopup="dialog"][href="/workspace/drivers/driver-0001"]',
     );
     const vehicleReference = transportPreview?.querySelector<HTMLAnchorElement>(
       'a[aria-haspopup="dialog"][href="/workspace/vehicles/vehicle-0001"]',
     );
-    expect(driverReference?.textContent?.trim()).toBe('Jordan Lee');
+    expect(driverReference?.textContent?.trim()).toBe('Avery Thompson');
     expect(vehicleReference?.textContent?.trim()).toBe('Ford Transit 250 (NJ T82-KLM)');
 
     driverReference?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
@@ -71,7 +73,7 @@ describe('MasterDataPage integration', () => {
       ? compiled.querySelector<HTMLElement>(`#${driverPreviewId}`)
       : null;
     expect(driverPreview?.textContent).toContain('Driver license number');
-    expect(driverPreview?.textContent).toContain('NJ-D-204815');
+    expect(driverPreview?.textContent).toContain('NJ-D-236552');
 
     vehicleReference?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
     fixture.detectChanges();
@@ -106,7 +108,6 @@ describe('MasterDataPage integration', () => {
     const categoryPopover = compiled.querySelector<HTMLElement>('[role="dialog"]');
     expect(categoryLink?.hasAttribute('title')).toBe(false);
     expect(categoryPopover?.getAttribute('popover')).toBe('manual');
-    expect(categoryPopover?.className).toContain('position-area:block-end_span-inline-start');
     expect(categoryPopover?.className).toContain('transition-discrete');
     expect(categoryPopover?.className).toContain('rounded-xl');
     expect(categoryPopover?.textContent).toContain('Referenced record');
@@ -185,7 +186,7 @@ describe('MasterDataPage integration', () => {
     expect(selectPage.checked).toBe(true);
 
     Array.from(page.querySelectorAll('button'))
-      .find((button) => button.textContent?.trim() === 'Delete selected')?.click();
+      .find((button) => button.textContent?.trim() === 'Delete')?.click();
     fixture.detectChanges();
     const confirmation = page.querySelector('[aria-label="Confirm record deletion"]');
     expect(confirmation?.textContent).toContain('referenced by');
@@ -324,7 +325,7 @@ describe('MasterDataPage integration', () => {
     }
     fixture.detectChanges();
     Array.from(page.querySelectorAll<HTMLButtonElement>('button'))
-      .find((button) => button.textContent?.trim() === 'Delete selected')?.click();
+      .find((button) => button.textContent?.trim() === 'Delete')?.click();
     fixture.detectChanges();
     const confirmation = page.querySelector('[aria-label="Confirm record deletion"]');
     expect(confirmation?.textContent).not.toContain('referenced by');

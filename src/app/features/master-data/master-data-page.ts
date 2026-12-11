@@ -8,13 +8,16 @@ import {
   CrudAction,
   EntityReferenceData,
   EntityReferencePreview,
+  EntityKind,
   EntityColumnFilter,
   EntityColumnFilters,
   EntityColumnFilterDefinition,
+  EntityDefinition,
   EntitySortState,
   EntityValue,
   MasterDataRecord,
   RecordReferenceDetails,
+  RecordStatus,
   TablePageSize,
   entityDefinitions,
   findRecordReferences,
@@ -31,7 +34,9 @@ import {
   filterRecordsByColumns,
   isEntityKind,
   paginateRecords,
+  recordStatuses,
   sortRecords,
+  supportsRecordStatus,
   transportStatuses,
 } from '../../domain/master-data';
 import { DataToolbar } from '../../shared/data-toolbar/data-toolbar';
@@ -41,12 +46,14 @@ import { HarvestDialog } from './harvest-dialog/harvest-dialog';
 import { TransportDialog } from './transport-dialog/transport-dialog';
 import { TransportStatusConfirmation } from './transport-dialog/transport-status-confirmation';
 import { PackageFinishConfirmation } from './package-finish-confirmation';
+import { StatusConfirmation } from './status-confirmation';
 import { BatchActions } from '../../shared/batch-actions/batch-actions';
 import { ExportFormat, RecordExporter, buildExportTable } from '../../shared/export/record-export';
 import { DeleteConfirmation } from '../../shared/delete-confirmation/delete-confirmation';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { RecordEditor } from '../../shared/record-editor/record-editor';
 import { WorkspaceTable } from '../../shared/workspace-table/workspace-table';
+import { RecordReference } from '../../shared/reference-link/record-reference-list';
 import { resolveColumns, SettingsService } from '../settings/settings.service';
 
 @Component({
@@ -58,6 +65,7 @@ import { resolveColumns, SettingsService } from '../settings/settings.service';
     TransportDialog,
     TransportStatusConfirmation,
     PackageFinishConfirmation,
+    StatusConfirmation,
     PageHeader,
     RecordEditor,
     WorkspaceTable,
@@ -183,6 +191,18 @@ export class MasterDataPage {
   protected readonly pageIndex = signal(0);
   protected readonly editorOpen = signal(false);
   protected readonly editingRecord = signal<MasterDataRecord | null>(null);
+  protected readonly editorDefinition = computed<EntityDefinition | null>(() => {
+    const definition = this.definition();
+    const record = this.editingRecord();
+    if (!definition || !record || !this.isCurrentEmployee(record)) return definition;
+    return {
+      ...definition,
+      validate: (fields, data, id) =>
+        fields['status'] === recordStatuses.inactive
+          ? 'You cannot deactivate your own profile.'
+          : definition.validate?.(fields, data, id) ?? null,
+    };
+  });
   protected readonly deleteTarget = signal<MasterDataRecord | null>(null);
   protected readonly deleteReferences = computed<readonly RecordReferenceDetails[]>(() => {
     const target = this.deleteTarget();
@@ -192,6 +212,31 @@ export class MasterDataPage {
   protected readonly selectedRecords = computed(() =>
     this.filteredRecords().filter((record) => this.selectedIds().has(record.id)),
   );
+  protected readonly showStatusActions = computed(() => {
+    const definition = this.definition();
+    return !!definition && supportsRecordStatus(definition) && this.can('Update');
+  });
+  protected readonly canActivate = computed(() =>
+    this.selectedRecords().some((record) => record.fields['status'] === recordStatuses.inactive),
+  );
+  protected readonly canDeactivate = computed(() =>
+    this.selectedRecords().some((record) =>
+      record.fields['status'] === recordStatuses.active && !this.isCurrentEmployee(record),
+    ),
+  );
+  protected readonly selfSelected = computed(() =>
+    this.selectedRecords().some((record) => this.isCurrentEmployee(record)),
+  );
+  protected readonly pendingStatusAction = signal<{
+    readonly kind: EntityKind;
+    readonly records: readonly MasterDataRecord[];
+    readonly status: RecordStatus;
+    readonly skippedSelf: boolean;
+  } | null>(null);
+  protected readonly statusActionReferences = computed(() => {
+    const action = this.pendingStatusAction();
+    return action ? this.recordReferences(action.kind, action.records) : [];
+  });
   protected readonly batchDeleteOpen = signal(false);
   protected readonly harvestOpen = signal(false);
   protected readonly canHarvest = computed(
@@ -217,8 +262,8 @@ export class MasterDataPage {
     this.auth.hasPermission('packages', 'Update'),
   );
   protected readonly pendingPackageFinish = signal<readonly MasterDataRecord[] | null>(null);
-  protected readonly packageFinishLabels = computed(() =>
-    (this.pendingPackageFinish() ?? []).map((record) => this.recordLabel(record)),
+  protected readonly packageFinishReferences = computed(() =>
+    this.recordReferences('packages', this.pendingPackageFinish() ?? []),
   );
   protected readonly canFinishPackages = computed(() =>
     this.kind() === 'packages' && this.can('Update') &&
@@ -228,9 +273,20 @@ export class MasterDataPage {
     readonly records: readonly MasterDataRecord[];
     readonly status: typeof transportStatuses.completed | typeof transportStatuses.cancelled;
   } | null>(null);
-  protected readonly transportActionLabels = computed(() =>
-    (this.pendingTransportAction()?.records ?? []).map((record) => this.recordLabel(record)),
+  protected readonly transportActionReferences = computed(() =>
+    this.recordReferences('transports', this.pendingTransportAction()?.records ?? []),
   );
+  protected readonly selectedActionReferences = computed(() => {
+    const kind = this.kind();
+    return kind && (this.harvestOpen() || this.transportOpen() || this.batchDeleteOpen())
+      ? this.recordReferences(kind, this.selectedRecords())
+      : [];
+  });
+  protected readonly deleteTargetReferences = computed(() => {
+    const kind = this.kind();
+    const target = this.deleteTarget();
+    return kind && target ? this.recordReferences(kind, [target]) : [];
+  });
   protected readonly canCompleteTransports = computed(() =>
     this.canManageTransport() && this.selectedRecords().length > 0 &&
     this.selectedRecords().every((record) => record.fields['status'] === transportStatuses.inProgress),
@@ -279,6 +335,17 @@ export class MasterDataPage {
   });
   protected readonly announcement = signal('');
   protected readonly fieldDisplayValue = fieldDisplayValue;
+
+  private recordReferences(kind: EntityKind, records: readonly MasterDataRecord[]): readonly RecordReference[] {
+    const data = this.repository.snapshot();
+    const { dateZone, dateFormat } = this.settings.settings();
+    return records.map((record) => ({
+      id: record.id,
+      preview: this.filterReferencePreview(
+        getEntityRecordPreview(kind, record, data, new Set(), dateZone, dateFormat),
+      ),
+    }));
+  }
 
   private blockingReferences(ids: readonly string[]): readonly RecordReferenceDetails[] {
     const kind = this.kind();
@@ -377,6 +444,7 @@ export class MasterDataPage {
       this.transportOpen.set(false);
       this.pendingTransportAction.set(null);
       this.pendingPackageFinish.set(null);
+      this.pendingStatusAction.set(null);
       this.selectedIds.set(new Set());
       this.announcement.set('');
     });
@@ -460,6 +528,12 @@ export class MasterDataPage {
       return;
     }
 
+    if (record && this.isCurrentEmployee(record) && fields['status'] === recordStatuses.inactive) {
+      this.editorOpen.set(false);
+      this.announcement.set('You cannot deactivate your own profile.');
+      return;
+    }
+
     if (record) {
       this.repository.update(kind, record.id, fields);
       this.announcement.set(`${definition.singularLabel} has been updated.`);
@@ -531,6 +605,54 @@ export class MasterDataPage {
   protected clearSelection(): void {
     this.selectedIds.set(new Set());
   }
+
+  protected openStatusAction(status: RecordStatus): void {
+    const kind = this.kind();
+    if (!kind || !this.showStatusActions()) return;
+    const expected = status === recordStatuses.active ? recordStatuses.inactive : recordStatuses.active;
+    const records = this.selectedRecords().filter((record) =>
+      record.fields['status'] === expected &&
+      (status !== recordStatuses.inactive || !this.isCurrentEmployee(record)),
+    );
+    if (records.length === 0) return;
+    this.announcement.set('');
+    this.pendingStatusAction.set({
+      kind, records, status,
+      skippedSelf: status === recordStatuses.inactive && this.selfSelected(),
+    });
+  }
+
+  protected confirmStatusAction(): void {
+    const action = this.pendingStatusAction();
+    this.pendingStatusAction.set(null);
+    this.document.getElementById('page-title')?.focus();
+    const definition = this.definition();
+    if (!action || !definition || this.kind() !== action.kind) return;
+    if (!this.showStatusActions()) {
+      this.announcement.set('You no longer have permission to change these records.');
+      return;
+    }
+    const expected = action.status === recordStatuses.active ? recordStatuses.inactive : recordStatuses.active;
+    const current = this.repository.list(action.kind);
+    if (action.records.some((record) =>
+      (action.status === recordStatuses.inactive && this.isCurrentEmployee(record)) ||
+      !current.some((item) => item.id === record.id && item.fields['status'] === expected),
+    )) {
+      this.announcement.set('The record status has changed. Refresh and try again.');
+      return;
+    }
+    const ids = action.records.map((record) => record.id);
+    this.repository.updateRecordStatuses(action.kind, ids, action.status);
+    this.deselect(ids);
+    const label = (ids.length === 1 ? definition.singularLabel : definition.label).toLowerCase();
+    this.announcement.set(`${ids.length} ${label} ${action.status === recordStatuses.active ? 'activated' : 'deactivated'}.`);
+  }
+
+  private isCurrentEmployee(record: MasterDataRecord): boolean {
+    return this.kind() === 'employees' && record.id === this.auth.employee()?.id;
+  }
+
+  protected readonly recordStatuses = recordStatuses;
 
   protected exportSelected(format: ExportFormat): void {
     const definition = this.definition();

@@ -163,6 +163,7 @@ describe('package Finish actions', () => {
     let dialog = page.querySelector<HTMLDialogElement>('dialog');
     if (!dialog) throw new Error('Confirmation dialog is missing.');
     expect(dialog.textContent).toContain('2 packages');
+    expect(dialog.querySelectorAll('app-record-reference-list > ul > li > app-reference-link')).toHaveLength(2);
     button(dialog, 'Cancel').click();
     dialog.dispatchEvent(new Event('animationend'));
     fixture.detectChanges();

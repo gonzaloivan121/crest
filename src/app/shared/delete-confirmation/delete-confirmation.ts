@@ -1,15 +1,18 @@
 import { Component, input, output, viewChild } from '@angular/core';
-import { RecordReferenceDetails } from '../../domain/master-data';
+import { EntityKind, RecordReferenceDetails } from '../../domain/master-data';
 import { Modal } from '../modal/modal';
 import { ReferenceLink } from '../reference-link/reference-link';
+import { RecordReference, RecordReferenceList } from '../reference-link/record-reference-list';
 
 @Component({
-  imports: [Modal, ReferenceLink],
+  imports: [Modal, ReferenceLink, RecordReferenceList],
   selector: 'app-delete-confirmation',
   templateUrl: './delete-confirmation.html',
 })
 export class DeleteConfirmation {
   readonly recordName = input.required<string>();
+  readonly recordKind = input<EntityKind | null>(null);
+  readonly records = input<readonly RecordReference[]>([]);
   readonly confirmLabel = input('Delete record');
   readonly references = input<readonly RecordReferenceDetails[]>([]);
   readonly confirm = output<void>();

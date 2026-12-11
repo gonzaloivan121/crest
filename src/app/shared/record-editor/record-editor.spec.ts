@@ -7,6 +7,45 @@ import { setupAppTest } from '../../testing/app-test-setup';
 describe('RecordEditor integration', () => {
   setupAppTest();
 
+  it('prevents deactivating your own employee profile while allowing other edits', async () => {
+    const repository = TestBed.inject(MASTER_DATA_REPOSITORY);
+    const self = repository.list('employees').find((record) => record.id === 'employee-0001');
+    if (!self) throw new Error('Signed-in employee is missing.');
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/workspace/employees');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const edit = Array.from(page.querySelectorAll<HTMLButtonElement>('#record-employee-0001 button'))
+      .find((button) => button.textContent?.trim() === 'Edit');
+    if (!edit) throw new Error('Edit employee action is missing.');
+    edit.click();
+    fixture.detectChanges();
+    const status = page.querySelector<HTMLSelectElement>('app-record-editor #field-status');
+    if (!status) throw new Error('Employee status field is missing.');
+    status.value = 'Inactive';
+    status.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    page.querySelector<HTMLButtonElement>('app-record-editor button[type="submit"]')?.click();
+    fixture.detectChanges();
+    expect(page.querySelector('app-record-editor [role="alert"]')?.textContent)
+      .toContain('You cannot deactivate your own profile');
+    expect(repository.list('employees').find((record) => record.id === self.id)).toBe(self);
+    status.value = 'Active';
+    status.dispatchEvent(new Event('change', { bubbles: true }));
+    const name = page.querySelector<HTMLInputElement>('app-record-editor #field-fullName');
+    if (!name) throw new Error('Employee name field is missing.');
+    name.value = 'Updated name';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    page.querySelector<HTMLButtonElement>('app-record-editor button[type="submit"]')?.click();
+    page.querySelector('app-record-editor dialog')?.dispatchEvent(new Event('animationend'));
+    fixture.detectChanges();
+    expect(repository.list('employees').find((record) => record.id === self.id)?.fields)
+      .toMatchObject({ status: 'Active', fullName: 'Updated name' });
+  });
+
   it('does not offer the generated label field when adding or editing', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
@@ -137,7 +176,7 @@ describe('RecordEditor integration', () => {
     compiled.querySelector('app-record-editor dialog')?.dispatchEvent(new Event('animationend'));
     fixture.detectChanges();
 
-    const createdRole = compiled.querySelector('#record-role-0007');
+    const createdRole = compiled.querySelector('#record-role-0008');
     expect(createdRole?.textContent).toContain('Audit Reviewer');
     expect(
       createdRole?.querySelector('a[href="/workspace/permissions/permission-0049"]')
@@ -341,11 +380,11 @@ describe('RecordEditor integration', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(
-      compiled.querySelector('#record-transport-0001 a[href="/workspace/vehicles/vehicle-0001"]')?.textContent?.trim(),
-    ).toBe('Ford Transit 250 (NJ T82-KLM)');
+      compiled.querySelector('#record-transport-0001 a[href="/workspace/vehicles/vehicle-0002"]')?.textContent?.trim(),
+    ).toBe('Mercedes-Benz Sprinter (NJ V41-RST)');
     expect(
-      compiled.querySelector('#record-transport-0001 a[href="/workspace/addresses/address-0001"]')?.textContent?.trim(),
-    ).toBe('Garden State Cultivation');
+      compiled.querySelector('#record-transport-0001 a[href="/workspace/addresses/address-0002"]')?.textContent?.trim(),
+    ).toBe('North Jersey Distribution');
 
     const addButton = Array.from(compiled.querySelectorAll('button')).find(
       (button) => button.textContent?.includes('Add Transport'),

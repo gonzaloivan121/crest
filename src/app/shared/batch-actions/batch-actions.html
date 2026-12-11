@@ -4,6 +4,22 @@
   [attr.aria-label]="'Batch actions for ' + selectedCount() + (selectedCount() === 1 ? ' selected row' : ' selected rows')"
 >
   <div class="flex flex-wrap items-center gap-2">
+    @if (showStatusActions()) {
+      <button
+        class="min-h-9 rounded-lg border border-[#245c3b] bg-[#245c3b] px-3 text-sm font-semibold text-white enabled:cursor-pointer enabled:hover:bg-[#19482d] disabled:cursor-not-allowed disabled:border-[#a6b5aa] disabled:bg-[#a6b5aa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+        type="button" [disabled]="!canActivate()" (click)="activateSelected.emit()">
+        Activate
+      </button>
+      <button
+        class="min-h-9 rounded-lg border border-[#245c3b] bg-white px-3 text-sm font-semibold text-[#245c3b] enabled:cursor-pointer enabled:hover:bg-[#e1efe5] disabled:cursor-not-allowed disabled:border-[#a6b5aa] disabled:text-[#69796d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+        type="button" [disabled]="!canDeactivate()" (click)="deactivateSelected.emit()">
+        Deactivate
+      </button>
+      @if (selfSelected()) {
+        <span class="text-sm text-[#425348]">Your own profile cannot be deactivated.</span>
+      }
+    }
+
     @if (canHarvest()) {
       <button
         class="cursor-pointer min-h-9 rounded-lg border border-[#245c3b] bg-[#245c3b] px-3 text-sm font-semibold text-white hover:bg-[#19482d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
@@ -48,7 +64,7 @@
       <button
         class="cursor-pointer min-h-9 rounded-lg border border-[#e3b8b5] bg-white px-3 text-sm font-medium text-[#a23c39] hover:bg-[#fff1ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a23c39]"
         type="button" (click)="deleteSelected.emit()">
-        Delete selected
+        Delete
       </button>
     }
   </div>

@@ -6,7 +6,6 @@ import {
   MasterDataSeed,
   entityDefinitions,
   calculateTransportPrice,
-  getEntityRecordLabel,
   getEntityReferenceData,
   transportTypes,
 } from '../../../domain/master-data';
@@ -17,14 +16,16 @@ import {
   validateTransportEntry,
 } from '../../../domain/transport';
 import { Modal } from '../../../shared/modal/modal';
+import { RecordReference, RecordReferenceList } from '../../../shared/reference-link/record-reference-list';
 
 @Component({
-  imports: [Modal],
+  imports: [Modal, RecordReferenceList],
   selector: 'app-transport-dialog',
   templateUrl: './transport-dialog.html',
 })
 export class TransportDialog {
   readonly packages = input.required<readonly MasterDataRecord[]>();
+  readonly references = input.required<readonly RecordReference[]>();
   readonly data = input.required<MasterDataSeed>();
   readonly confirm = output<TransportEntry>();
   readonly cancel = output<void>();
@@ -76,10 +77,6 @@ export class TransportDialog {
 
   protected optionsFor(key: string): readonly EntityReferenceOption[] {
     return this.options()[key] ?? [];
-  }
-
-  protected packageLabel(record: MasterDataRecord): string {
-    return getEntityRecordLabel('packages', record, this.data());
   }
 
   protected error(key: keyof TransportEntryErrors): string | null {

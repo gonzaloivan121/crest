@@ -52,6 +52,7 @@ Drivers and vehicles are maintained separately and referenced independently by t
 
 - **Search and filter:** Search across a workspace or use field-aware filters for text, enumerated and linked values, and numeric ranges.
 - **Sort and paginate:** Sortable columns and page sizes of 5, 10, 20, 50, 100, 500, or all rows. Filtering and sorting apply before pagination.
+- **Update statuses in batches:** On workspaces with Active/Inactive statuses, select records and choose Activate or Deactivate, then review and confirm the affected records. Only records needing the change are updated; actions without applicable records are disabled, and you cannot deactivate your own profile.
 - **Explore relationships:** Linked values open their records and show hover/focus previews with screen-reader descriptions. Nested references have their own links and previews, including drivers and vehicles in transport previews.
 - **Edit safely:** Forms validate required fields, email addresses, and non-negative quantities. Hybrid strains require Sativa and Indica percentages between 0 and 100 that total 100%.
 - **Protect references:** Deletion is blocked while other records reference the target. Confirmations list those records with linked previews; for example, a category cannot be deleted while items use it.

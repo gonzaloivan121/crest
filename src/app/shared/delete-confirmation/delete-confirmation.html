@@ -4,6 +4,11 @@
       <p class="m-0 text-sm text-[#573d2c]">
         Delete <strong>{{ recordName() }}</strong>? This action cannot be undone.
       </p>
+      @if (recordKind(); as kind) {
+        <div class="mt-4">
+          <app-record-reference-list [kind]="kind" [records]="records()" idPrefix="delete-target" label="Records to delete" (navigated)="cancel.emit()" />
+        </div>
+      }
       @if (references().length > 0) {
         <div class="mt-4 rounded-lg border border-[#e7c89f] bg-white/70 p-4" role="alert">
           <p class="m-0 text-sm font-semibold text-[#713f1d]">
@@ -20,6 +25,7 @@
                   [label]="reference.recordLabel"
                   [preview]="reference.preview"
                   [descriptionId]="'delete-reference-' + reference.recordId + '-' + index"
+                  (navigated)="cancel.emit()"
                 />
               </li>
             }

@@ -1,19 +1,23 @@
 import { Component, input, output, viewChild } from '@angular/core';
 import { Modal } from '../../shared/modal/modal';
+import { RecordReference, RecordReferenceList } from '../../shared/reference-link/record-reference-list';
 
 @Component({
-  imports: [Modal],
+  imports: [Modal, RecordReferenceList],
   selector: 'app-package-finish-confirmation',
   template: `
     <app-modal title="Confirm package finish" (closed)="onClosed()">
       <p class="m-0 text-sm text-[#405147]">
-        @if (labels().length === 1) {
-          Finish package <strong>{{ labels()[0] }}</strong>?
+        @if (records().length === 1) {
+          Finish package <strong>{{ records()[0].preview.label }}</strong>?
         } @else {
-          Finish <strong>{{ labels().length }} packages</strong>?
+          Finish <strong>{{ records().length }} packages</strong>?
         }
         The finish date will be recorded.
       </p>
+      <div class="mt-4">
+        <app-record-reference-list kind="packages" [records]="records()" idPrefix="finish-package" label="Packages to finish" (navigated)="cancel.emit()" />
+      </div>
       <div class="mt-4 flex justify-end gap-4">
         <button
           class="cursor-pointer min-h-10 rounded-lg border border-[#d9e0db] bg-white px-4 py-2 text-sm font-semibold text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
@@ -22,13 +26,13 @@ import { Modal } from '../../shared/modal/modal';
         <button
           class="cursor-pointer min-h-10 rounded-lg bg-[#245c3b] px-4 py-2 text-sm font-semibold text-white hover:bg-[#19482d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
           type="button" (click)="requestConfirm()"
-        >{{ labels().length === 1 ? 'Finish package' : 'Finish packages' }}</button>
+        >{{ records().length === 1 ? 'Finish package' : 'Finish packages' }}</button>
       </div>
     </app-modal>
   `,
 })
 export class PackageFinishConfirmation {
-  readonly labels = input.required<readonly string[]>();
+  readonly records = input.required<readonly RecordReference[]>();
   readonly confirm = output<void>();
   readonly cancel = output<void>();
   protected readonly modal = viewChild.required(Modal);

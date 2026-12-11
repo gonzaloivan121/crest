@@ -76,6 +76,10 @@ describe('Harvest action', () => {
 
     const dialog = compiled.querySelector<HTMLDialogElement>('dialog');
     expect(dialog?.textContent).toContain('Harvest 1 plant');
+    const plantLink = dialog?.querySelector<HTMLAnchorElement>(`legend a[href="/workspace/plants/${flowering}"]`);
+    expect(plantLink).toBeTruthy();
+    expect(dialog?.querySelector(`#${plantLink?.getAttribute('aria-describedby')}`)?.textContent)
+      .toContain('Growth stage: Flowering');
     const submit = () => {
       dialog?.querySelector<HTMLFormElement>('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
       fixture.detectChanges();
