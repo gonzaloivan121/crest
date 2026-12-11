@@ -1,9 +1,10 @@
 <a
-  class="flex min-h-10 shrink-0 items-center gap-3 rounded-lg p-2 text-sm text-[#c3d0c8] no-underline transition hover:bg-[#22372c] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+  class="flex min-h-10 shrink-0 items-center gap-2 rounded-lg p-2 text-sm text-[#c3d0c8] no-underline transition bg-[#22372c] hover:bg-[#2f4a3b] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
   [routerLink]="item().url"
   routerLinkActive="bg-[#294435] font-semibold text-[#d3f0de]"
   [routerLinkActiveOptions]="{ exact: item().exact ?? false }"
   [class.justify-center]="collapsed()"
+  [class.bg-transparent]="transparent()"
   [attr.aria-label]="item().ariaLabel ?? (collapsed() ? item().label : null)"
   [attr.title]="collapsed() ? item().label : null"
 >
