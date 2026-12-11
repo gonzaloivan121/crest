@@ -25,6 +25,7 @@ import {
   nextSequentialLabels,
   validateHarvestEntries,
 } from '../domain/harvest';
+import { canTransitionTransportStatus } from '../domain/transport';
 import { mockMasterData } from './mock-master-data';
 import { recordId } from './record-id';
 
@@ -40,7 +41,7 @@ interface MasterDataRepository {
   updateRecordStatuses(kind: EntityKind, ids: readonly string[], status: RecordStatus): void;
   transitionTransports(
     ids: readonly string[],
-    status: typeof transportStatuses.completed | typeof transportStatuses.cancelled,
+    status: typeof transportStatuses.inProgress | typeof transportStatuses.completed | typeof transportStatuses.cancelled,
   ): void;
   finishPackages(ids: readonly string[]): void;
   remove(kind: EntityKind, id: string): void;
@@ -130,15 +131,12 @@ export class MasterDataStore implements MasterDataRepository {
 
   transitionTransports(
     ids: readonly string[],
-    status: typeof transportStatuses.completed | typeof transportStatuses.cancelled,
+    status: typeof transportStatuses.inProgress | typeof transportStatuses.completed | typeof transportStatuses.cancelled,
   ): void {
-    const expected = status === transportStatuses.completed
-      ? transportStatuses.inProgress
-      : transportStatuses.scheduled;
     const data = this.data();
     const selected = new Set(ids);
     if (ids.length === 0 || selected.size !== ids.length ||
-      data.transports.filter((record) => selected.has(record.id) && record.fields['status'] === expected).length !== ids.length) {
+      data.transports.filter((record) => selected.has(record.id) && canTransitionTransportStatus(record.fields['status'], status)).length !== ids.length) {
       throw new Error('Cannot update transports: the selection or status has changed.');
     }
 
@@ -346,11 +344,11 @@ function updateTransportPackages(
   }
   const status = record.fields['status'];
   const previousStatus = previous?.fields['status'];
-  const open = status === transportStatuses.scheduled || status === transportStatuses.inProgress;
   const wasOpen = previousStatus === transportStatuses.scheduled || previousStatus === transportStatuses.inProgress;
-  const packageStatus = open ? packageStatuses.transporting
+  const packageStatus = status === transportStatuses.scheduled ? packageStatuses.transporting
+    : status === transportStatuses.inProgress ? packageStatuses.onHold
     : status === transportStatuses.completed ? packageStatuses.transported
-      : status === transportStatuses.cancelled ? packageStatuses.onHold : undefined;
+      : status === transportStatuses.cancelled ? packageStatuses.active : undefined;
   const packageIds = new Set(splitReferenceIds(String(record.fields['packageIds'] ?? '')));
   const previousIds = new Set(splitReferenceIds(String(previous?.fields['packageIds'] ?? '')));
   return {

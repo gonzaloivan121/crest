@@ -1,8 +1,19 @@
 import {
+  EntityValue,
   MasterDataRecord,
   MasterDataSeed,
   packageStatuses,
+  transportStatuses,
 } from './master-data';
+
+export function canTransitionTransportStatus(
+  currentStatus: EntityValue | undefined,
+  targetStatus: typeof transportStatuses.inProgress | typeof transportStatuses.completed | typeof transportStatuses.cancelled,
+): boolean {
+  if (targetStatus === transportStatuses.completed) return currentStatus === transportStatuses.inProgress;
+  if (targetStatus === transportStatuses.inProgress) return currentStatus === transportStatuses.scheduled;
+  return currentStatus === transportStatuses.scheduled || currentStatus === transportStatuses.inProgress;
+}
 
 export interface TransportEntry {
   readonly packageIds: readonly string[];

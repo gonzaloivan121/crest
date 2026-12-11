@@ -69,14 +69,22 @@ describe('LocalStorageMasterDataStore', () => {
     });
     expect(store.list('packages').find((record) => record.id === 'package-0001')?.fields['status'])
       .toBe(packageStatuses.transporting);
-    store.update('transports', transport.id, { ...transport.fields, status: transportStatuses.cancelled });
+    store.transitionTransports([transport.id], transportStatuses.inProgress);
     TestBed.resetTestingModule();
 
-    const restored = createStore();
+    let restored = createStore();
+    expect(restored.list('transports').find((record) => record.id === transport.id)?.fields['status'])
+      .toBe(transportStatuses.inProgress);
+    expect(restored.list('packages').find((record) => record.id === 'package-0001')?.fields['status'])
+      .toBe(packageStatuses.onHold);
+
+    restored.transitionTransports([transport.id], transportStatuses.cancelled);
+    TestBed.resetTestingModule();
+    restored = createStore();
     expect(restored.list('transports').find((record) => record.id === transport.id)?.fields['status'])
       .toBe(transportStatuses.cancelled);
     expect(restored.list('packages').find((record) => record.id === 'package-0001')?.fields['status'])
-      .toBe(packageStatuses.onHold);
+      .toBe(packageStatuses.active);
   });
 
   it('persists batch status changes', () => {
