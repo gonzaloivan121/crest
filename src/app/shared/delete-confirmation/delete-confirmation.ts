@@ -11,6 +11,7 @@ import { RecordReference, RecordReferenceList } from '../reference-link/record-r
 })
 export class DeleteConfirmation {
   readonly recordName = input.required<string>();
+  readonly title = input('Confirm record deletion');
   readonly recordKind = input<EntityKind | null>(null);
   readonly records = input<readonly RecordReference[]>([]);
   readonly confirmLabel = input('Delete record');

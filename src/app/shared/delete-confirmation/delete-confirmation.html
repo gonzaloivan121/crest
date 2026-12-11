@@ -1,5 +1,5 @@
-<app-modal title="Confirm record deletion" (closed)="onClosed()">
-  <section class="grid gap-4" aria-label="Confirm record deletion">
+<app-modal [title]="title()" (closed)="onClosed()">
+  <section class="grid gap-4" [attr.aria-label]="title()">
     <div>
       <p class="m-0 text-sm text-[#573d2c]">
         Delete <strong>{{ recordName() }}</strong>? This action cannot be undone.
