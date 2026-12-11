@@ -3,7 +3,7 @@
     [class]="settings.settings().reduceMotion ? '**:duration-0! **:[animation-duration:1ms]! [&_dialog::backdrop]:[animation-duration:1ms]! [&_details::details-content]:transition-none!' : ''"
     [attr.data-reduce-motion]="settings.settings().reduceMotion ? '' : null"
     (keydown.escape)="closeSidebar()">
-    <header class="z-30 hidden shrink-0 items-center justify-between bg-[#15231d] p-4 text-[#e8eee9] max-[760px]:flex">
+    <header class="z-30 hidden shrink-0 items-center justify-between bg-[#15231d] p-3 text-[#e8eee9] max-[760px]:flex">
       <app-sidebar-brand [compact]="true" />
       <button
         class="cursor-pointer flex size-11 items-center justify-center rounded-lg border border-[#53675b] bg-transparent text-white hover:bg-[#22372c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b7e4c7]"

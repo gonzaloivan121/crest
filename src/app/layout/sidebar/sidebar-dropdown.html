@@ -1,6 +1,6 @@
-<div class="relative shrink-0 overflow-hidden">
+<div class="relative shrink-0">
   <button
-    class="cursor-pointer flex min-h-10 w-full items-center transition-[border-radius] justify-between rounded-lg border-0 p-2 text-left text-sm text-[#c3d0c8] bg-[#22372c] hover:bg-[#2f4a3b] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a] motion-reduce:transition-none"
+    class="cursor-pointer flex min-h-10 w-full items-center transition-[border-radius] justify-between rounded-lg border-0 p-2 text-left text-sm text-[#c3d0c8] bg-[#22372c] hover:bg-[#2f4a3b] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a] focus-visible:relative focus-visible:z-10 motion-reduce:transition-none"
     type="button"
     [attr.aria-controls]="submenuId()"
     [class.justify-center]="collapsed()"
@@ -45,7 +45,7 @@
       [attr.inert]="expanded() ? null : ''"
     >
       <div
-        class="min-h-0 transition-[margin]"
+        class="min-h-0 overflow-hidden transition-[margin]"
         [class.-mt-2]="expanded()"
       >
         <div class="ml-3 grid gap-2 border-l border-[#324339] p-2 pt-4">
