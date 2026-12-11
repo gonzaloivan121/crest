@@ -62,7 +62,7 @@ describe('SettingsPage integration', () => {
     expect(compiled.querySelector('tbody tr td')?.classList.contains('py-2')).toBe(true);
     expect(compiled.querySelector('tbody tr')?.classList.contains('odd:bg-[#fdfefd]')).toBe(false);
     expect(compiled.querySelector('tbody tr td:last-child')?.classList.contains('py-2')).toBe(true);
-    expect(compiled.querySelector('tbody tr time')?.textContent?.trim()).toBe(
+    expect(compiled.querySelector('tbody tr time[datetime]')?.textContent?.trim()).toBe(
       `${new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' }).format(new Date('2024-01-01T00:00:00.000Z'))} UTC`,
     );
     expect(compiled.querySelector('app-layout > div')?.className).toContain('**:duration-0!');
