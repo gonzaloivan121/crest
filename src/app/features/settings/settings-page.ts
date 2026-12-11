@@ -7,9 +7,10 @@ import {
 import { PageHeader } from '../../shared/page-header/page-header';
 import { ColumnSettings } from './column-settings';
 import { AppSettings, ColumnPreference, SettingsService } from './settings.service';
+import { FilterPresets } from './filter-presets';
 
 @Component({
-  imports: [PageHeader, ColumnSettings],
+  imports: [PageHeader, ColumnSettings, FilterPresets],
   selector: 'app-settings-page',
   templateUrl: './settings-page.html',
 })

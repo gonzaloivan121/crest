@@ -1,0 +1,66 @@
+<section #filterSection id="filters" tabindex="-1" class="grid scroll-mt-5 gap-4 rounded-xl border border-[#e5eae6] bg-white p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]" aria-labelledby="filter-presets-title">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 id="filter-presets-title" class="m-0 text-base font-semibold text-[#24372b]">Filters</h2>
+    <button #createButton type="button" class="cursor-pointer rounded-lg border border-[#d6dfd8] px-3 py-2 text-sm font-semibold text-[#25372b] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-[#538367] disabled:cursor-not-allowed disabled:opacity-50"
+      [disabled]="kinds().length === 0" aria-controls="filter-preset-editor" [attr.aria-expanded]="editing() && id() === null" (click)="start()">Create filter preset</button>
+  </div>
+  <p class="m-0 text-sm text-[#52635a]">Presets are saved for your account in this browser.</p>
+  <ul class="m-0 grid list-none gap-2 p-0">
+    @for (preset of presets(); track preset.id) {
+      <li class="flex flex-wrap items-center gap-2 rounded-lg border border-[#e5eae6] p-3">
+        <span class="mr-auto text-sm text-[#25372b]"><strong>{{ preset.name }}</strong> · {{ labels[preset.kind] }}</span>
+        <button type="button" class="cursor-pointer rounded px-2 py-1 text-sm text-[#22563b] underline hover:bg-[#edf5ef] focus-visible:outline-2 focus-visible:outline-[#538367]"
+          [attr.aria-label]="(preset.favorite ? 'Remove favorite ' : 'Favorite ') + preset.name"
+          [attr.aria-pressed]="preset.favorite" (click)="toggleFavorite(preset)">{{ preset.favorite ? 'Favorited' : 'Favorite' }}</button>
+        <button type="button" class="cursor-pointer rounded px-2 py-1 text-sm text-[#22563b] underline hover:bg-[#edf5ef] focus-visible:outline-2 focus-visible:outline-[#538367]"
+          [attr.aria-label]="'Edit ' + preset.name" aria-controls="filter-preset-editor" [attr.aria-expanded]="editing() && id() === preset.id" (click)="start(preset)">Edit</button>
+        <button type="button" class="cursor-pointer rounded px-2 py-1 text-sm text-[#8a2626] underline hover:bg-[#fff1ef] focus-visible:outline-2 focus-visible:outline-[#538367]"
+          [attr.aria-label]="'Delete ' + preset.name" (click)="deleteTarget.set(preset)">Delete</button>
+      </li>
+    } @empty {
+      <li class="text-sm text-[#52635a]">No saved filters yet.</li>
+    }
+  </ul>
+  <div id="filter-preset-editor"
+    class="grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none"
+    [class]="editing() ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'"
+    [attr.inert]="editing() ? null : ''"
+  >
+    <div class="min-h-0 overflow-hidden">
+      <div class="p-1">
+        <form class="grid gap-4 border-t border-[#e5eae6] pt-4" (submit)="$event.preventDefault(); save()">
+          <h3 class="m-0 text-sm font-semibold text-[#24372b]">{{ id() ? 'Edit filter preset' : 'New filter preset' }}</h3>
+          <label for="filter-preset-name" class="grid gap-1 text-sm text-[#25372b]">Name
+            <input #nameInput id="filter-preset-name" required maxlength="100" [value]="name()" (input)="setText('name', $event)" class="min-h-10 rounded-lg border border-[#d6dfd8] px-3 focus-visible:outline-2 focus-visible:outline-[#538367]" />
+          </label>
+          <label class="grid gap-1 text-sm text-[#25372b]">Workspace
+            <select [disabled]="id() !== null" (change)="setKind($event)" class="min-h-10 cursor-pointer rounded-lg border border-[#d6dfd8] bg-white px-3 hover:border-[#8aa995] focus-visible:outline-2 focus-visible:outline-[#538367] disabled:cursor-not-allowed">
+              @for (option of kinds(); track option) { <option [value]="option" [selected]="option === kind()">{{ labels[option] }}</option> }
+            </select>
+          </label>
+          <label for="filter-preset-query" class="grid gap-1 text-sm text-[#25372b]">Search text
+            <input id="filter-preset-query" type="search" [value]="query()" (input)="setText('query', $event)" class="min-h-10 rounded-lg border border-[#d6dfd8] px-3 focus-visible:outline-2 focus-visible:outline-[#538367]" />
+          </label>
+          <label for="filter-preset-favorite" class="flex items-center gap-2 text-sm text-[#25372b]">
+            <input id="filter-preset-favorite" type="checkbox" class="size-4 accent-[#245c3b]" [checked]="favorite()" (change)="favorite.set(!favorite())" /> Favorite
+          </label>
+          <div class="grid gap-3 sm:grid-cols-2">
+            @for (definition of definitions(); track definition.key) {
+              <app-column-filter [definition]="definition" [filter]="filters()[definition.key] ?? null"
+                (filterChange)="setFilter(definition.key, $event)" />
+            }
+          </div>
+          <div class="flex gap-3">
+            <button type="submit" [disabled]="!name().trim()" class="cursor-pointer rounded-lg bg-[#245c3b] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1b472e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#245c3b]">Save preset</button>
+            <button type="button" class="cursor-pointer rounded-lg border border-[#d6dfd8] px-4 py-2 text-sm text-[#25372b] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-[#538367]" (click)="closeEditor()">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+@if (deleteTarget(); as preset) {
+  <app-delete-confirmation title="Confirm filter preset deletion" [recordName]="preset.name"
+    confirmLabel="Delete filter preset" (confirm)="remove()" (cancel)="deleteTarget.set(null)" />
+}
