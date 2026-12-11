@@ -1,0 +1,36 @@
+<div class="grid gap-3 border-t border-[#edf0ed] bg-[#fbfcfb] p-4">
+  <div class="grid gap-4 lg:grid-cols-2">
+    <div class="grid min-w-0 content-start gap-1.5">
+      <label for="saved-filter-preset" class="text-sm font-semibold text-[#25372b]">Saved filters</label>
+      <div class="flex min-w-0 gap-2">
+        <select id="saved-filter-preset" (change)="select($event)"
+          class="min-h-10 min-w-0 flex-1 cursor-pointer rounded-lg border border-[#cbd8ce] bg-white px-3 text-sm text-[#25372b] hover:border-[#8aa995] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]">
+          <option value="" [selected]="!selectedPreset()">Choose a saved filter</option>
+          @for (preset of presets(); track preset.id) {
+            <option [value]="preset.id" [selected]="preset.id === selectedId()">{{ preset.favorite ? '★ ' : '' }}{{ preset.name }}</option>
+          }
+        </select>
+        <button type="button" [disabled]="!selectedPreset()" (click)="applySelected()"
+          class="min-h-10 cursor-pointer rounded-lg border border-[#cbd8ce] bg-white px-4 text-sm font-semibold text-[#25372b] hover:bg-[#edf5ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white">Apply</button>
+      </div>
+    </div>
+    <form class="grid min-w-0 content-start gap-1.5" (submit)="$event.preventDefault(); save()">
+      <label for="new-filter-preset" class="text-sm font-semibold text-[#25372b]">Save current filters</label>
+      <div class="flex min-w-0 gap-2">
+        <input id="new-filter-preset" required maxlength="100" [value]="name()" (input)="setName($event)"
+          placeholder="Name this filter" class="min-h-10 min-w-0 flex-1 rounded-lg border border-[#cbd8ce] bg-white px-3 text-sm text-[#25372b] placeholder:text-[#68776e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]" />
+        <button type="submit" [disabled]="!name().trim()"
+          class="min-h-10 cursor-pointer rounded-lg bg-[#245c3b] px-4 text-sm font-semibold text-white hover:bg-[#1b472e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#245c3b]">Save</button>
+      </div>
+    </form>
+  </div>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <span class="text-sm text-[#285d3b]" role="status">
+      @if (message(); as notice) {
+        {{ notice.action }} <strong>{{ notice.name }}</strong>.@if (notice.action === 'Saved') { Manage presets in Settings. }
+      }
+    </span>
+    <a routerLink="/settings" fragment="filters"
+      class="cursor-pointer rounded-lg border border-[#cbd8ce] bg-white px-3 py-2 text-sm font-semibold text-[#25372b] no-underline hover:bg-[#edf5ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]">Manage filters</a>
+  </div>
+</div>

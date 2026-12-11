@@ -95,7 +95,12 @@
           (completeTransport)="openTransportAction([$event], transportStatuses.completed)"
           (cancelTransport)="openTransportAction([$event], transportStatuses.cancelled)"
           (finishPackage)="openFinishPackages([$event])"
-        />
+        >
+          @if (kind(); as currentKind) {
+            <app-table-filter-presets filter-presets [kind]="currentKind" [query]="query()" [filters]="columnFilters()"
+              (apply)="applyPreset($event)" />
+          }
+        </app-workspace-table>
       </section>
     } @else {
       <p class="m-0 rounded-lg border border-[#e5c7a2] bg-[#fff8ed] px-4 py-3 text-sm text-[#704b1f]" role="alert">

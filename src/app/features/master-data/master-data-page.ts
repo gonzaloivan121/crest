@@ -55,6 +55,8 @@ import { RecordEditor } from '../../shared/record-editor/record-editor';
 import { WorkspaceTable } from '../../shared/workspace-table/workspace-table';
 import { RecordReference } from '../../shared/reference-link/record-reference-list';
 import { resolveColumns, SettingsService } from '../settings/settings.service';
+import { FilterPreset } from '../settings/filter-presets.service';
+import { TableFilterPresets } from './table-filter-presets';
 
 @Component({
   imports: [
@@ -69,6 +71,7 @@ import { resolveColumns, SettingsService } from '../settings/settings.service';
     PageHeader,
     RecordEditor,
     WorkspaceTable,
+    TableFilterPresets,
   ],
   selector: 'app-master-data-page',
   templateUrl: './master-data-page.html',
@@ -164,9 +167,14 @@ export class MasterDataPage {
   });
   protected readonly columnFilterDefinitions = computed<readonly EntityColumnFilterDefinition[]>(() => {
     const definition = this.definition();
+    const visibleColumns = this.columns();
     return definition
       ? getEntityColumnFilterDefinitions(
-          { ...definition, columns: this.columns() },
+          { ...definition, columns: [
+            ...visibleColumns,
+            ...getWorkspaceColumns(definition).filter((column) =>
+              !visibleColumns.some((visible) => visible.key === column.key) && !!this.columnFilters()[column.key]),
+          ] },
           this.referenceData(),
         )
       : [];
@@ -462,6 +470,13 @@ export class MasterDataPage {
 
   protected updateQuery(query: string): void {
     this.query.set(query);
+    this.pageIndex.set(0);
+  }
+
+  protected applyPreset(preset: FilterPreset): void {
+    if (preset.kind !== this.kind()) return;
+    this.query.set(preset.query);
+    this.columnFilters.set(preset.filters);
     this.pageIndex.set(0);
   }
 

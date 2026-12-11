@@ -38,6 +38,8 @@ export function setupAppTest(): void {
     localStorage.removeItem('crest.auth-codes');
     localStorage.removeItem('crest.settings.employee-0001');
     localStorage.removeItem('crest.settings.employee-0002');
+    localStorage.removeItem('crest.filter-presets.employee-0001');
+    localStorage.removeItem('crest.filter-presets.employee-0002');
     sessionStorage.setItem(AUTH_SESSION_KEY, 'employee-0001');
     await TestBed.configureTestingModule({
       imports: [App],
@@ -51,6 +53,8 @@ export function setupAppTest(): void {
     sessionStorage.removeItem(AUTH_SESSION_KEY);
     localStorage.removeItem('crest.settings.employee-0001');
     localStorage.removeItem('crest.settings.employee-0002');
+    localStorage.removeItem('crest.filter-presets.employee-0001');
+    localStorage.removeItem('crest.filter-presets.employee-0002');
     TestBed.resetTestingModule();
   });
 }
