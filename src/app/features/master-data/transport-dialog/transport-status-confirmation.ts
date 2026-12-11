@@ -36,23 +36,25 @@ import { RecordReference, RecordReferenceList } from '../../../shared/reference-
 })
 export class TransportStatusConfirmation {
   readonly records = input.required<readonly RecordReference[]>();
-  readonly status = input.required<typeof transportStatuses.completed | typeof transportStatuses.cancelled>();
+  readonly status = input.required<typeof transportStatuses.inProgress | typeof transportStatuses.completed | typeof transportStatuses.cancelled>();
   readonly confirm = output<void>();
   readonly cancel = output<void>();
   protected readonly modal = viewChild.required(Modal);
+  protected readonly isStarting = computed(() => this.status() === transportStatuses.inProgress);
   protected readonly isCompletion = computed(() => this.status() === transportStatuses.completed);
-  protected readonly actionName = computed(() => this.isCompletion() ? 'Complete' : 'Cancel');
+  protected readonly actionName = computed(() => this.isStarting() ? 'Start' : this.isCompletion() ? 'Complete' : 'Cancel');
   protected readonly title = computed(() =>
-    this.isCompletion() ? 'Confirm transport completion' : 'Confirm transport cancellation',
+    this.isStarting() ? 'Confirm transport start' : this.isCompletion() ? 'Confirm transport completion' : 'Confirm transport cancellation',
   );
   protected readonly packageMessage = computed(() =>
-    this.isCompletion() ? 'Their packages will be marked Transported.' : 'Their packages will be placed On hold.',
+    this.isStarting() ? 'Their packages will be placed On hold.'
+      : this.isCompletion() ? 'Their packages will be marked Transported.' : 'Their packages will be marked Active.',
   );
-  protected readonly dismissLabel = computed(() => this.isCompletion() ? 'Cancel' : 'Keep transports');
+  protected readonly dismissLabel = computed(() => this.isCompletion() ? 'Cancel' : this.isStarting() ? 'Keep scheduled' : 'Keep transports');
   protected readonly confirmClass = computed(() =>
-    this.isCompletion()
-      ? 'bg-[#245c3b] hover:bg-[#19482d] focus-visible:outline-[#78ad8a]'
-      : 'bg-[#a33b35] hover:bg-[#862c27] focus-visible:outline-[#a23c39]',
+    !this.isCompletion() && !this.isStarting()
+      ? 'bg-[#a33b35] hover:bg-[#862c27] focus-visible:outline-[#a23c39]'
+      : 'bg-[#245c3b] hover:bg-[#19482d] focus-visible:outline-[#78ad8a]',
   );
   private confirmed = false;
 

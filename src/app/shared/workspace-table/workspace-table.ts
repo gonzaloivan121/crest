@@ -66,6 +66,7 @@ export class WorkspaceTable {
   readonly edit = output<MasterDataRecord>();
   readonly remove = output<MasterDataRecord>();
   readonly completeTransport = output<MasterDataRecord>();
+  readonly startTransport = output<MasterDataRecord>();
   readonly cancelTransport = output<MasterDataRecord>();
   readonly finishPackage = output<MasterDataRecord>();
   readonly pageChange = output<number>();

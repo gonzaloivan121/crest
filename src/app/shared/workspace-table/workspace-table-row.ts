@@ -61,6 +61,7 @@ export class WorkspaceTableRow {
   readonly edit = output<MasterDataRecord>();
   readonly remove = output<MasterDataRecord>();
   readonly completeTransport = output<MasterDataRecord>();
+  readonly startTransport = output<MasterDataRecord>();
   readonly cancelTransport = output<MasterDataRecord>();
   readonly finishPackage = output<MasterDataRecord>();
   protected readonly isTimestampField = isTimestampField;

@@ -7,6 +7,38 @@ import { setupAppTest } from '../../testing/app-test-setup';
 describe('MasterDataPage integration', () => {
   setupAppTest();
 
+  it('announces a new record with a link to its row', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/workspace/categories');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    Array.from(page.querySelectorAll('button'))
+      .find((button) => button.textContent?.includes('Add Category'))?.click();
+    fixture.detectChanges();
+    const name = page.querySelector<HTMLInputElement>('#field-categoryName');
+    if (!name) throw new Error('Category name field is missing.');
+    name.value = 'New category';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    page.querySelector<HTMLButtonElement>('dialog button[type="submit"]')?.click();
+    page.querySelector('dialog')?.dispatchEvent(new Event('animationend'));
+    fixture.detectChanges();
+
+    const created = TestBed.inject(MASTER_DATA_REPOSITORY).list('categories').at(-1);
+    const notice = page.querySelector('[role="status"]');
+    expect(notice?.querySelector('strong')?.textContent).toBe('New category');
+    const link = notice?.querySelector<HTMLAnchorElement>(`a[href="/workspace/categories/${created?.id}"]`);
+    expect(link).toBeTruthy();
+    link?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(page.querySelector(`#record-${created?.id}`)?.getAttribute('aria-current')).toBe('true');
+  });
+
   it('shows referencing transports and blocks deletion of a referenced vehicle', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();

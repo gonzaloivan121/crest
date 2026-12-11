@@ -1,6 +1,6 @@
 <app-modal [title]="'Transport ' + packages().length + (packages().length === 1 ? ' package' : ' packages')" (closed)="onClosed()">
   <p class="mb-4 mt-0 text-sm text-[#68776e]">
-    Creates a scheduled transport. Packages become Transporting until the transport is completed or cancelled.
+    Creates a scheduled transport. Packages become Transporting, then On hold when the transport starts.
   </p>
   <form class="grid gap-4" novalidate (submit)="$event.preventDefault(); submit()">
     <app-record-reference-list kind="packages" [records]="references()" idPrefix="transport-package" label="Packages to transport" (navigated)="cancel.emit()" />

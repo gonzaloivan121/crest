@@ -21,7 +21,7 @@ const transportFields = {
 };
 
 describe('transport lifecycle', () => {
-  it('marks packages Transporting until the transport is completed', () => {
+  it('marks packages On hold when a transport starts and Transported when completed', () => {
     const store = new MasterDataStore();
     const transport = store.create('transports', {
       ...transportFields,
@@ -32,12 +32,12 @@ describe('transport lifecycle', () => {
     expect(statusOf()).toBe(packageStatuses.transporting);
 
     const inProgress = store.update('transports', transport.id, { ...transport.fields, status: transportStatuses.inProgress });
-    expect(statusOf()).toBe(packageStatuses.transporting);
+    expect(statusOf()).toBe(packageStatuses.onHold);
     store.update('transports', transport.id, { ...inProgress.fields, status: transportStatuses.completed });
     expect(statusOf()).toBe(packageStatuses.transported);
   });
 
-  it('puts cancelled or removed packages on hold without changing other packages', () => {
+  it('returns cancelled packages to Active and puts removed packages On hold', () => {
     const store = new MasterDataStore();
     const transport = store.create('transports', {
       ...transportFields,
@@ -49,8 +49,12 @@ describe('transport lifecycle', () => {
     expect(statusOf('package-0001')).toBe(packageStatuses.onHold);
     expect(statusOf('package-0002')).toBe(packageStatuses.transporting);
     store.update('transports', transport.id, { ...updated.fields, status: transportStatuses.cancelled });
-    expect(statusOf('package-0002')).toBe(packageStatuses.onHold);
+    expect(statusOf('package-0002')).toBe(packageStatuses.active);
     expect(statusOf('package-0004')).toBe(packageStatuses.active);
+    const replacement = store.create('transports', {
+      ...transportFields, packageIds: 'package-0002', status: transportStatuses.scheduled,
+    });
+    expect(replacement.fields['status']).toBe(transportStatuses.scheduled);
   });
 
   it('only allows active packages that are not already in an open transport', () => {
@@ -72,7 +76,7 @@ describe('transport lifecycle', () => {
     const second = store.create('transports', { ...transportFields, packageIds: 'package-0002', status: transportStatuses.scheduled });
     expect(() => store.transitionTransports([first.id, second.id], transportStatuses.completed)).toThrow();
     expect(store.list('transports').find((record) => record.id === first.id)?.fields['status']).toBe(transportStatuses.inProgress);
-    expect(store.list('packages').find((record) => record.id === 'package-0001')?.fields['status']).toBe(packageStatuses.transporting);
+    expect(store.list('packages').find((record) => record.id === 'package-0001')?.fields['status']).toBe(packageStatuses.onHold);
   });
 
   it('does not partially commit when a later transport fails validation', () => {
@@ -185,7 +189,12 @@ describe('Transport action', () => {
     expect(repository.list('transports')).toHaveLength(count);
   });
 
-  it('only appears for active packages and creates a scheduled transport', async () => {
+  it.each([true, false])('creates a scheduled transport and respects transport read permission: %s', async (readable) => {
+    const auth = TestBed.inject(AuthService);
+    const hasPermission = auth.hasPermission.bind(auth);
+    vi.spyOn(auth, 'hasPermission').mockImplementation((kind, action) =>
+      kind === 'transports' && action === 'Read' ? readable : hasPermission(kind, action),
+    );
     const repository = TestBed.inject(MASTER_DATA_REPOSITORY);
     const held = repository.list('packages').find((record) => record.fields['status'] === packageStatuses.onHold);
     const { fixture, compiled } = await openPackages();
@@ -243,12 +252,26 @@ describe('Transport action', () => {
     expect(created?.fields['transportNumber']).toMatch(/^TRA-\d{4}-\d{4}$/);
     expect(repository.list('packages').find((record) => record.id === 'package-0001')?.fields['status'])
       .toBe(packageStatuses.transporting);
+    const notice = compiled.querySelector('[role="status"]');
+    expect(notice?.querySelector('strong')?.textContent).toBe(created?.fields['transportNumber']);
+    const link = notice?.querySelector<HTMLAnchorElement>(`a[href="/workspace/transports/${created?.id}"]`);
+    expect(!!link).toBe(readable);
+    if (link) {
+      link.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(TestBed.inject(Router).url).toBe(`/workspace/transports/${created?.id}`);
+      expect(compiled.querySelector(`#record-${created?.id}`)?.getAttribute('aria-current')).toBe('true');
+      expect(document.activeElement?.id).toBe('page-title');
+    }
   });
 
   it.each([
-    { initial: transportStatuses.scheduled, action: 'Cancel', result: transportStatuses.cancelled, packageStatus: packageStatuses.onHold },
-    { initial: transportStatuses.inProgress, action: 'Complete', result: transportStatuses.completed, packageStatus: packageStatuses.transported },
-  ])('offers $action only for the matching transport and updates its packages', async ({ initial, action, result, packageStatus }) => {
+    { initial: transportStatuses.scheduled, action: 'Cancel', hiddenAction: 'Complete', result: transportStatuses.cancelled, packageStatus: packageStatuses.active },
+    { initial: transportStatuses.inProgress, action: 'Cancel', hiddenAction: 'Start', result: transportStatuses.cancelled, packageStatus: packageStatuses.active },
+    { initial: transportStatuses.inProgress, action: 'Complete', hiddenAction: 'Start', result: transportStatuses.completed, packageStatus: packageStatuses.transported },
+  ])('offers $action only for the matching transport and updates its packages', async ({ initial, action, hiddenAction, result, packageStatus }) => {
     const repository = TestBed.inject(MASTER_DATA_REPOSITORY);
     const transport = repository.create('transports', {
       ...transportFields,
@@ -267,7 +290,7 @@ describe('Transport action', () => {
     const buttons = Array.from(row?.querySelectorAll('button') ?? []);
     const actionButton = buttons.find((button) => button.textContent?.trim() === action);
     expect(actionButton).toBeDefined();
-    expect(buttons.some((button) => button.textContent?.trim() === (action === 'Cancel' ? 'Complete' : 'Cancel'))).toBe(false);
+    expect(buttons.some((button) => button.textContent?.trim() === hiddenAction)).toBe(false);
     actionButton?.click();
     fixture.detectChanges();
 
@@ -275,12 +298,13 @@ describe('Transport action', () => {
     let dialog = compiled.querySelector<HTMLDialogElement>('dialog');
     expect(dialog?.textContent).toContain(action === 'Complete' ? 'Confirm transport completion' : 'Confirm transport cancellation');
     if (action === 'Cancel') {
-      expect(dialog?.textContent).toContain('Their packages will be placed On hold.');
+      expect(dialog?.textContent).toContain('Their packages will be marked Active.');
       clickDialogButton(dialog, 'Keep transports');
       dialog.dispatchEvent(new Event('animationend'));
       fixture.detectChanges();
       expect(repository.list('transports').find((record) => record.id === transport.id)?.fields['status']).toBe(initial);
-      expect(repository.list('packages').find((record) => record.id === 'package-0001')?.fields['status']).toBe(packageStatuses.transporting);
+      expect(repository.list('packages').find((record) => record.id === 'package-0001')?.fields['status'])
+        .toBe(initial === transportStatuses.scheduled ? packageStatuses.transporting : packageStatuses.onHold);
       actionButton?.click();
       fixture.detectChanges();
       dialog = compiled.querySelector<HTMLDialogElement>('dialog');
@@ -299,7 +323,131 @@ describe('Transport action', () => {
     expect(compiled.querySelector('[role="status"]')?.textContent).toContain(result.toLowerCase());
   });
 
-  it('offers batch actions only for matching statuses and confirms completion', async () => {
+  it('starts a scheduled transport from its row action', async () => {
+    const repository = TestBed.inject(MASTER_DATA_REPOSITORY);
+    const transport = repository.create('transports', {
+      ...transportFields,
+      packageIds: 'package-0001',
+      status: transportStatuses.scheduled,
+    });
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl(`/workspace/transports/${transport.id}`);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const row = compiled.querySelector(`#record-${transport.id}`);
+    const startButton = Array.from(row?.querySelectorAll<HTMLButtonElement>('button') ?? [])
+      .find((button) => button.textContent?.trim() === 'Start');
+    expect(startButton).toBeDefined();
+    startButton?.click();
+    fixture.detectChanges();
+    let dialog = compiled.querySelector<HTMLDialogElement>('dialog');
+    expect(dialog?.textContent).toContain('Confirm transport start');
+    expect(dialog?.textContent).toContain('Their packages will be placed On hold.');
+    clickDialogButton(dialog, 'Keep scheduled');
+    dialog?.dispatchEvent(new Event('animationend'));
+    fixture.detectChanges();
+    expect(repository.list('transports').find((record) => record.id === transport.id)?.fields['status'])
+      .toBe(transportStatuses.scheduled);
+
+    startButton?.click();
+    fixture.detectChanges();
+    dialog = compiled.querySelector<HTMLDialogElement>('dialog');
+    clickDialogButton(dialog, 'Start transport');
+    dialog?.dispatchEvent(new Event('animationend'));
+    fixture.detectChanges();
+
+    expect(repository.list('transports').find((record) => record.id === transport.id)?.fields['status'])
+      .toBe(transportStatuses.inProgress);
+    expect(repository.list('packages').find((record) => record.id === 'package-0001')?.fields['status'])
+      .toBe(packageStatuses.onHold);
+    expect(compiled.querySelector('[role="status"]')?.textContent).toContain('in progress');
+  });
+
+  it('starts a batch of scheduled transports and places their packages On hold', async () => {
+    const repository = TestBed.inject(MASTER_DATA_REPOSITORY);
+    const first = repository.create('transports', { ...transportFields, packageIds: 'package-0001', status: transportStatuses.scheduled });
+    const second = repository.create('transports', { ...transportFields, packageIds: 'package-0002', status: transportStatuses.scheduled });
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/workspace/transports');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    setValue(compiled.querySelector('select[aria-label="Rows per page"]'), 'all', 'change');
+    fixture.detectChanges();
+    for (const id of [first.id, second.id]) {
+      const checkbox = compiled.querySelector<HTMLInputElement>(`#record-${id} input[type="checkbox"]`);
+      if (!checkbox) throw new Error('Transport checkbox is missing.');
+      checkbox.click();
+      fixture.detectChanges();
+    }
+
+    const startButton = Array.from(compiled.querySelectorAll<HTMLButtonElement>('[data-batch-actions] button'))
+      .find((button) => button.textContent?.trim() === 'Start');
+    expect(startButton).toBeDefined();
+    startButton?.click();
+    fixture.detectChanges();
+    let dialog = compiled.querySelector<HTMLDialogElement>('dialog');
+    expect(dialog?.textContent).toContain('Start 2 transports');
+    expect(dialog?.textContent).toContain('Their packages will be placed On hold.');
+    clickDialogButton(dialog, 'Start transports');
+    dialog?.dispatchEvent(new Event('animationend'));
+    fixture.detectChanges();
+
+    for (const [transport, packageId] of [[first, 'package-0001'], [second, 'package-0002']] as const) {
+      expect(repository.list('transports').find((record) => record.id === transport.id)?.fields['status'])
+        .toBe(transportStatuses.inProgress);
+      expect(repository.list('packages').find((record) => record.id === packageId)?.fields['status'])
+        .toBe(packageStatuses.onHold);
+    }
+    expect(compiled.querySelector('[role="status"]')?.textContent).toContain('2 transports in progress');
+  });
+
+  it('cancels a mixed batch of scheduled and in-progress transports', async () => {
+    const repository = TestBed.inject(MASTER_DATA_REPOSITORY);
+    const scheduled = repository.create('transports', { ...transportFields, packageIds: 'package-0004', status: transportStatuses.scheduled });
+    const inProgress = repository.create('transports', { ...transportFields, packageIds: 'package-0005', status: transportStatuses.inProgress });
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/workspace/transports');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    setValue(compiled.querySelector('select[aria-label="Rows per page"]'), 'all', 'change');
+    fixture.detectChanges();
+    for (const id of [scheduled.id, inProgress.id]) {
+      const checkbox = compiled.querySelector<HTMLInputElement>(`#record-${id} input[type="checkbox"]`);
+      if (!checkbox) throw new Error('Transport checkbox is missing.');
+      checkbox.click();
+      fixture.detectChanges();
+    }
+
+    const cancelButton = Array.from(compiled.querySelectorAll<HTMLButtonElement>('[data-batch-actions] button'))
+      .find((button) => button.textContent?.trim() === 'Cancel');
+    expect(cancelButton).toBeDefined();
+    cancelButton?.click();
+    fixture.detectChanges();
+    const dialog = compiled.querySelector<HTMLDialogElement>('dialog');
+    expect(dialog?.textContent).toContain('Cancel 2 transports');
+    clickDialogButton(dialog, 'Cancel transports');
+    dialog?.dispatchEvent(new Event('animationend'));
+    fixture.detectChanges();
+
+    for (const [transport, packageId] of [[scheduled, 'package-0004'], [inProgress, 'package-0005']] as const) {
+      expect(repository.list('transports').find((record) => record.id === transport.id)?.fields['status'])
+        .toBe(transportStatuses.cancelled);
+      expect(repository.list('packages').find((record) => record.id === packageId)?.fields['status'])
+        .toBe(packageStatuses.active);
+    }
+  });
+
+  it('offers batch actions for eligible transport statuses and confirms completion', async () => {
     const repository = TestBed.inject(MASTER_DATA_REPOSITORY);
     const first = repository.create('transports', { ...transportFields, packageIds: 'package-0001', status: transportStatuses.inProgress });
     const second = repository.create('transports', { ...transportFields, packageIds: 'package-0002', status: transportStatuses.inProgress });
@@ -324,13 +472,13 @@ describe('Transport action', () => {
       .find((button) => button.textContent?.trim() === label);
     select(first.id);
     select(second.id);
-    expect(batchButton('Complete selected')).toBeDefined();
-    expect(batchButton('Cancel selected')).toBeUndefined();
+    expect(batchButton('Complete')).toBeDefined();
+    expect(batchButton('Cancel')).toBeDefined();
     select(scheduled.id);
-    expect(batchButton('Complete selected')).toBeUndefined();
-    expect(batchButton('Cancel selected')).toBeUndefined();
+    expect(batchButton('Complete')).toBeUndefined();
+    expect(batchButton('Cancel')).toBeDefined();
     select(scheduled.id);
-    batchButton('Complete selected')?.click();
+    batchButton('Complete')?.click();
     fixture.detectChanges();
     let dialog = compiled.querySelector<HTMLDialogElement>('dialog');
     expect(dialog?.textContent).toContain('2 transports');
@@ -340,7 +488,7 @@ describe('Transport action', () => {
     fixture.detectChanges();
     expect(repository.list('transports').find((record) => record.id === first.id)?.fields['status']).toBe(transportStatuses.inProgress);
 
-    batchButton('Complete selected')?.click();
+    batchButton('Complete')?.click();
     fixture.detectChanges();
     dialog = compiled.querySelector<HTMLDialogElement>('dialog');
     Array.from(dialog?.querySelectorAll('button') ?? []).find((button) => button.textContent?.trim() === 'Complete transports')?.click();
@@ -352,33 +500,34 @@ describe('Transport action', () => {
     }
     select(scheduled.id);
     select(anotherScheduled.id);
-    expect(batchButton('Complete selected')).toBeUndefined();
-    expect(batchButton('Cancel selected')).toBeDefined();
-    batchButton('Cancel selected')?.click();
+    expect(batchButton('Complete')).toBeUndefined();
+    expect(batchButton('Cancel')).toBeDefined();
+    batchButton('Cancel')?.click();
     fixture.detectChanges();
     dialog = compiled.querySelector<HTMLDialogElement>('dialog');
     expect(dialog?.textContent?.replace(/\s+/g, ' ')).toContain('Cancel 2 transports');
-    expect(dialog?.textContent).toContain('Their packages will be placed On hold.');
+    expect(dialog?.textContent).toContain('Their packages will be marked Active.');
     expect(repository.list('transports').find((record) => record.id === scheduled.id)?.fields['status']).toBe(transportStatuses.scheduled);
     Array.from(dialog?.querySelectorAll('button') ?? []).find((button) => button.textContent?.trim() === 'Keep transports')?.click();
     dialog?.dispatchEvent(new Event('animationend'));
     fixture.detectChanges();
     expect(repository.list('packages').find((record) => record.id === 'package-0004')?.fields['status']).toBe(packageStatuses.transporting);
-    batchButton('Cancel selected')?.click();
+    batchButton('Cancel')?.click();
     fixture.detectChanges();
     dialog = compiled.querySelector<HTMLDialogElement>('dialog');
     Array.from(dialog?.querySelectorAll('button') ?? []).find((button) => button.textContent?.trim() === 'Cancel transports')?.click();
     dialog?.dispatchEvent(new Event('animationend'));
     fixture.detectChanges();
     expect(repository.list('transports').find((record) => record.id === scheduled.id)?.fields['status']).toBe(transportStatuses.cancelled);
-    expect(repository.list('packages').find((record) => record.id === 'package-0004')?.fields['status']).toBe(packageStatuses.onHold);
+    expect(repository.list('packages').find((record) => record.id === 'package-0004')?.fields['status']).toBe(packageStatuses.active);
     expect(repository.list('transports').find((record) => record.id === anotherScheduled.id)?.fields['status']).toBe(transportStatuses.cancelled);
-    expect(repository.list('packages').find((record) => record.id === 'package-0005')?.fields['status']).toBe(packageStatuses.onHold);
+    expect(repository.list('packages').find((record) => record.id === 'package-0005')?.fields['status']).toBe(packageStatuses.active);
   });
 
   it.each([
     { initial: transportStatuses.inProgress, changed: transportStatuses.cancelled, action: 'Complete' },
-    { initial: transportStatuses.scheduled, changed: transportStatuses.inProgress, action: 'Cancel' },
+    { initial: transportStatuses.scheduled, changed: transportStatuses.inProgress, action: 'Start' },
+    { initial: transportStatuses.scheduled, changed: transportStatuses.completed, action: 'Cancel' },
   ])('does not $action a stale batch after confirmation', async ({ initial, changed, action }) => {
     const repository = TestBed.inject(MASTER_DATA_REPOSITORY);
     const first = repository.create('transports', { ...transportFields, packageIds: 'package-0001', status: initial });
@@ -399,7 +548,7 @@ describe('Transport action', () => {
       fixture.detectChanges();
     }
     Array.from(compiled.querySelectorAll<HTMLButtonElement>('[data-batch-actions] button'))
-      .find((button) => button.textContent?.trim() === `${action} selected`)?.click();
+      .find((button) => button.textContent?.trim() === action)?.click();
     fixture.detectChanges();
     const dialog = compiled.querySelector<HTMLDialogElement>('dialog');
     expect(dialog).not.toBeNull();
@@ -409,7 +558,8 @@ describe('Transport action', () => {
     dialog?.dispatchEvent(new Event('animationend'));
     fixture.detectChanges();
     expect(repository.list('transports').find((record) => record.id === first.id)?.fields['status']).toBe(initial);
-    expect(repository.list('packages').find((record) => record.id === 'package-0001')?.fields['status']).toBe(packageStatuses.transporting);
+    expect(repository.list('packages').find((record) => record.id === 'package-0001')?.fields['status'])
+      .toBe(initial === transportStatuses.scheduled ? packageStatuses.transporting : packageStatuses.onHold);
     expect(compiled.querySelector('[role="status"]')?.textContent).toContain('status has changed');
   });
 });

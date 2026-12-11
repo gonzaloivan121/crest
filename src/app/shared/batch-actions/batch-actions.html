@@ -48,7 +48,15 @@
       <button
         class="cursor-pointer min-h-9 rounded-lg border border-[#245c3b] bg-[#245c3b] px-3 text-sm font-semibold text-white hover:bg-[#19482d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
         type="button" (click)="completeTransports.emit()">
-        Complete selected
+        Complete
+      </button>
+    }
+
+    @if (canStartTransports()) {
+      <button
+        class="cursor-pointer min-h-9 rounded-lg border border-[#245c3b] bg-[#245c3b] px-3 text-sm font-semibold text-white hover:bg-[#19482d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+        type="button" (click)="startTransports.emit()">
+        Start
       </button>
     }
 
@@ -56,7 +64,7 @@
       <button
         class="cursor-pointer min-h-9 rounded-lg border border-[#e3b8b5] bg-white px-3 text-sm font-medium text-[#a23c39] hover:bg-[#fff1ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a23c39]"
         type="button" (click)="cancelTransports.emit()">
-        Cancel selected
+        Cancel
       </button>
     }
 

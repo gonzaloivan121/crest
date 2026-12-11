@@ -102,5 +102,18 @@ describe('Harvest action', () => {
     expect(repository.list('harvests')).toHaveLength(4);
     expect(repository.list('plants').find((plant) => plant.id === flowering)?.fields['growthStage']).toBe('Harvested');
     expect(compiled.textContent).toContain('1 plant harvested into a package.');
+    const harvest = repository.list('harvests').at(-1);
+    const harvestedPackage = repository.list('packages').find((record) => record.id === harvest?.fields['packageId']);
+    const notice = compiled.querySelector('[role="status"]');
+    expect(Array.from(notice?.querySelectorAll('strong') ?? []).map((element) => element.textContent))
+      .toEqual([harvestedPackage?.fields['packageLabel'], harvest?.fields['harvestLabel']]);
+    const packageLink = notice?.querySelector<HTMLAnchorElement>(`a[href="/workspace/packages/${harvestedPackage?.id}"]`);
+    expect(notice?.querySelector(`a[href="/workspace/harvests/${harvest?.id}"]`)).not.toBeNull();
+    expect(packageLink).toBeTruthy();
+    packageLink?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(TestBed.inject(Router).url).toBe(`/workspace/packages/${harvestedPackage?.id}`);
+    expect(compiled.querySelector(`#record-${harvestedPackage?.id}`)?.getAttribute('aria-current')).toBe('true');
   });
 });

@@ -21,12 +21,14 @@ export class BatchActions {
   readonly canTransport = input(false);
   readonly canFinishPackages = input(false);
   readonly canCompleteTransports = input(false);
+  readonly canStartTransports = input(false);
   readonly canCancelTransports = input(false);
   readonly exportSelected = output<ExportFormat>();
   readonly harvestSelected = output<void>();
   readonly transportSelected = output<void>();
   readonly finishPackages = output<void>();
   readonly completeTransports = output<void>();
+  readonly startTransports = output<void>();
   readonly cancelTransports = output<void>();
   readonly deleteSelected = output<void>();
   readonly activateSelected = output<void>();

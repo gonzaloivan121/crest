@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../auth/auth.service';
 import { MASTER_DATA_REPOSITORY } from '../../data/master-data.store';
@@ -41,7 +41,7 @@ import {
 } from '../../domain/master-data';
 import { DataToolbar } from '../../shared/data-toolbar/data-toolbar';
 import { HarvestEntry, isHarvestable } from '../../domain/harvest';
-import { TransportEntry, isTransportable } from '../../domain/transport';
+import { TransportEntry, canTransitionTransportStatus, isTransportable } from '../../domain/transport';
 import { HarvestDialog } from './harvest-dialog/harvest-dialog';
 import { TransportDialog } from './transport-dialog/transport-dialog';
 import { TransportStatusConfirmation } from './transport-dialog/transport-status-confirmation';
@@ -57,6 +57,12 @@ import { RecordReference } from '../../shared/reference-link/record-reference-li
 import { resolveColumns, SettingsService } from '../settings/settings.service';
 import { FilterPreset } from '../settings/filter-presets.service';
 import { TableFilterPresets } from './table-filter-presets';
+
+interface CreatedRecordNotice {
+  readonly prefix: string;
+  readonly suffix: string;
+  readonly records: readonly { readonly kind: EntityKind; readonly id: string; readonly label: string }[];
+}
 
 @Component({
   imports: [
@@ -78,6 +84,7 @@ import { TableFilterPresets } from './table-filter-presets';
 })
 export class MasterDataPage {
   private readonly route = inject(ActivatedRoute);
+  protected readonly router = inject(Router);
   private readonly repository = inject(MASTER_DATA_REPOSITORY);
   private readonly auth = inject(AuthService);
   private readonly document = inject(DOCUMENT);
@@ -279,7 +286,7 @@ export class MasterDataPage {
   );
   protected readonly pendingTransportAction = signal<{
     readonly records: readonly MasterDataRecord[];
-    readonly status: typeof transportStatuses.completed | typeof transportStatuses.cancelled;
+    readonly status: typeof transportStatuses.inProgress | typeof transportStatuses.completed | typeof transportStatuses.cancelled;
   } | null>(null);
   protected readonly transportActionReferences = computed(() =>
     this.recordReferences('transports', this.pendingTransportAction()?.records ?? []),
@@ -299,9 +306,16 @@ export class MasterDataPage {
     this.canManageTransport() && this.selectedRecords().length > 0 &&
     this.selectedRecords().every((record) => record.fields['status'] === transportStatuses.inProgress),
   );
-  protected readonly canCancelTransports = computed(() =>
+  protected readonly canStartTransports = computed(() =>
     this.canManageTransport() && this.selectedRecords().length > 0 &&
     this.selectedRecords().every((record) => record.fields['status'] === transportStatuses.scheduled),
+  );
+  protected readonly canCancelTransports = computed(() =>
+    this.canManageTransport() && this.selectedRecords().length > 0 &&
+    this.selectedRecords().every((record) =>
+      record.fields['status'] === transportStatuses.scheduled ||
+      record.fields['status'] === transportStatuses.inProgress,
+    ),
   );
   // Keep the last non-empty values so the toolbar content stays stable while it collapses.
   protected readonly batchVisible = computed(() => this.selectedRecords().length > 0);
@@ -325,6 +339,10 @@ export class MasterDataPage {
     source: () => this.canCompleteTransports(),
     computation: (value, previous) => (this.batchVisible() ? value : (previous?.value ?? false)),
   });
+  protected readonly batchCanStartTransports = linkedSignal<boolean, boolean>({
+    source: () => this.canStartTransports(),
+    computation: (value, previous) => (this.batchVisible() ? value : (previous?.value ?? false)),
+  });
   protected readonly batchCanCancelTransports = linkedSignal<boolean, boolean>({
     source: () => this.canCancelTransports(),
     computation: (value, previous) => (this.batchVisible() ? value : (previous?.value ?? false)),
@@ -341,8 +359,43 @@ export class MasterDataPage {
       ? `${count} ${(count === 1 ? definition.singularLabel : definition.label).toLowerCase()}`
       : String(count);
   });
-  protected readonly announcement = signal('');
+  protected readonly announcement = signal<string | CreatedRecordNotice>('');
   protected readonly fieldDisplayValue = fieldDisplayValue;
+
+  private announceCreated(
+    prefix: string,
+    suffix: string,
+    records: readonly { readonly kind: EntityKind; readonly record: MasterDataRecord }[],
+  ): void {
+    const data = this.repository.snapshot();
+    this.announcement.set({
+      prefix,
+      suffix,
+      records: records.map(({ kind, record }) => ({
+        kind,
+        id: record.id,
+        label: getEntityRecordLabel(kind, record, data) || record.id,
+      })),
+    });
+  }
+
+  protected canReadCreated(kind: EntityKind): boolean {
+    return this.auth.hasPermission(kind, 'Read');
+  }
+
+  protected async navigateToCreated(event: MouseEvent, kind: EntityKind, id: string): Promise<void> {
+    if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      const target = this.router.createUrlTree(['/workspace', kind, id]);
+      if (await this.router.navigateByUrl(target)) {
+        setTimeout(() => {
+          if (this.router.url === this.router.serializeUrl(target)) {
+            this.document.getElementById('page-title')?.focus();
+          }
+        });
+      }
+    }
+  }
 
   private recordReferences(kind: EntityKind, records: readonly MasterDataRecord[]): readonly RecordReference[] {
     const data = this.repository.snapshot();
@@ -553,8 +606,8 @@ export class MasterDataPage {
       this.repository.update(kind, record.id, fields);
       this.announcement.set(`${definition.singularLabel} has been updated.`);
     } else {
-      this.repository.create(kind, fields);
-      this.announcement.set(`${definition.singularLabel} has been added.`);
+      const created = this.repository.create(kind, fields);
+      this.announceCreated(`${definition.singularLabel} `, ' has been added.', [{ kind, record: created }]);
     }
     this.editorOpen.set(false);
   }
@@ -705,8 +758,19 @@ export class MasterDataPage {
     }
 
     const harvests = this.repository.harvest(entries);
-    this.announcement.set(
-      `${harvests.length} ${harvests.length === 1 ? 'plant' : 'plants'} harvested into ${harvests.length === 1 ? 'a package' : 'packages'}.`,
+    const packages = this.repository.list('packages');
+    const created = harvests.flatMap((harvest) => {
+      const harvestedPackage = packages.find((record) => record.id === harvest.fields['packageId']);
+      if (!harvestedPackage) throw new Error(`Created package is missing for harvest: ${harvest.id}`);
+      return [
+        { kind: 'packages' as const, record: harvestedPackage },
+        { kind: 'harvests' as const, record: harvest },
+      ];
+    });
+    this.announceCreated(
+      `${harvests.length} ${harvests.length === 1 ? 'plant' : 'plants'} harvested into ${harvests.length === 1 ? 'a package' : 'packages'}. Created: `,
+      '.',
+      created,
     );
     this.deselect(entries.map((entry) => entry.plantId));
   }
@@ -733,8 +797,10 @@ export class MasterDataPage {
       packageIds: packageIds.join(','),
       status: transportStatuses.scheduled,
     });
-    this.announcement.set(
-      `Transport ${String(transport.fields['transportNumber'])} created for ${packageIds.length} ${packageIds.length === 1 ? 'package' : 'packages'}.`,
+    this.announceCreated(
+      'Transport ',
+      ` created for ${packageIds.length} ${packageIds.length === 1 ? 'package' : 'packages'}.`,
+      [{ kind: 'transports', record: transport }],
     );
     this.deselect(packageIds);
   }
@@ -766,12 +832,10 @@ export class MasterDataPage {
 
   protected openTransportAction(
     records: readonly MasterDataRecord[],
-    status: typeof transportStatuses.completed | typeof transportStatuses.cancelled,
+    status: typeof transportStatuses.inProgress | typeof transportStatuses.completed | typeof transportStatuses.cancelled,
   ): void {
-    const expected = status === transportStatuses.completed
-      ? transportStatuses.inProgress : transportStatuses.scheduled;
     if (!this.canManageTransport() || records.length === 0 ||
-      records.some((record) => record.fields['status'] !== expected)) return;
+      records.some((record) => !canTransitionTransportStatus(record.fields['status'], status))) return;
     this.announcement.set('');
     this.pendingTransportAction.set({ records: [...records], status });
   }
@@ -785,14 +849,14 @@ export class MasterDataPage {
 
   private changeTransportStatus(
     records: readonly MasterDataRecord[],
-    status: typeof transportStatuses.completed | typeof transportStatuses.cancelled,
+    status: typeof transportStatuses.inProgress | typeof transportStatuses.completed | typeof transportStatuses.cancelled,
   ): void {
     if (!this.canManageTransport() || records.length === 0) return;
-    const expected = status === transportStatuses.completed
-      ? transportStatuses.inProgress : transportStatuses.scheduled;
     const current = this.repository.list('transports');
     const ids = records.map((record) => record.id);
-    if (ids.some((id) => !current.some((record) => record.id === id && record.fields['status'] === expected))) {
+    if (ids.some((id) => !current.some((record) =>
+      record.id === id && canTransitionTransportStatus(record.fields['status'], status),
+    ))) {
       this.announcement.set('The transport status has changed. Refresh and try again.');
       return;
     }
