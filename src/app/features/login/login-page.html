@@ -29,22 +29,11 @@
 
       <div class="grid gap-1.5">
         <label class="text-sm font-semibold text-[#405147]" for="login-password">Password</label>
-        <div class="relative">
-          <input
-            class="min-h-11 w-full rounded-lg border border-[#d6dfd8] pl-3 pr-12 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
-            id="login-password"
-            [type]="passwordVisible() ? 'text' : 'password'"
-            autocomplete="current-password"
-            formControlName="password"
-            required
-            [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
-          />
-          <div class="absolute right-0 top-0 flex h-full items-center pr-3">
-            <button class="cursor-pointer text-xs text-[#405147] hover:text-[#25372b]" type="button" (click)="togglePasswordVisibility()">
-              {{ passwordVisible() ? 'Hide' : 'Show' }}
-            </button>
-          </div>
-        </div>
+        <app-password-field
+          inputId="login-password"
+          [control]="form.controls.password"
+          autocomplete="current-password"
+        />
         <button class="mt-1 justify-self-end cursor-pointer border-0 bg-transparent p-0 text-xs text-[#52635a] underline hover:text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
           type="button" (click)="startRecovery('reset')">Forgot password?</button>
       </div>

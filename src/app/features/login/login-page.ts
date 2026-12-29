@@ -2,10 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthCodePurpose, AuthService, DEMO_LOGIN_PASSWORD } from '../../auth/auth.service';
+import { PasswordField } from '../../shared/password-field/password-field';
 import { AccountRecovery } from './account-recovery';
 
 @Component({
-  imports: [ReactiveFormsModule, AccountRecovery],
+  imports: [ReactiveFormsModule, AccountRecovery, PasswordField],
   selector: 'app-login-page',
   templateUrl: './login-page.html',
 })
@@ -15,7 +16,6 @@ export class LoginPage {
   private readonly router = inject(Router);
   protected readonly demoPassword = DEMO_LOGIN_PASSWORD;
   protected readonly errorMessage = signal('');
-  protected readonly passwordVisible = signal(false);
   protected readonly recoveryPurpose = signal<AuthCodePurpose | null>(null);
   protected readonly notice = signal('');
   protected readonly form = new FormGroup({
@@ -60,9 +60,5 @@ export class LoginPage {
     if (message) {
       this.form.controls.password.reset('');
     }
-  }
-
-  protected togglePasswordVisibility(): void {
-    this.passwordVisible.set(!this.passwordVisible());
   }
 }

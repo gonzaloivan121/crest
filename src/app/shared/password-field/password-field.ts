@@ -1,8 +1,9 @@
 import { Component, input, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { NgIcon } from '@ng-icons/core';
 
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, NgIcon],
   selector: 'app-password-field',
   templateUrl: './password-field.html',
 })

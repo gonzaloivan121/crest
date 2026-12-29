@@ -30,6 +30,21 @@ describe('AccountRecovery integration', () => {
       fixture.detectChanges();
     };
 
+    const loginPassword = compiled.querySelector<HTMLInputElement>('#login-password');
+    const loginToggle = compiled.querySelector<HTMLButtonElement>('button[aria-controls="login-password"]');
+    const loginEye = loginToggle?.querySelector('ng-icon svg')?.outerHTML;
+    expect(loginEye).toBeTruthy();
+    expect(loginToggle?.textContent?.trim()).toBe('Show password');
+    expect(loginToggle?.querySelector('ng-icon')?.getAttribute('aria-hidden')).toBe('true');
+    click('Show password');
+    expect(loginPassword?.type).toBe('text');
+    expect(loginToggle?.getAttribute('aria-pressed')).toBe('true');
+    expect(loginToggle?.textContent?.trim()).toBe('Hide password');
+    expect(loginToggle?.querySelector('ng-icon svg')?.outerHTML).not.toBe(loginEye);
+    click('Hide password');
+    expect(loginPassword?.type).toBe('password');
+    expect(loginToggle?.querySelector('ng-icon svg')?.outerHTML).toBe(loginEye);
+
     click('Forgot password?');
     compiled.querySelector<HTMLFormElement>('app-account-recovery form')?.dispatchEvent(
       new Event('submit', { bubbles: true, cancelable: true }),
@@ -53,11 +68,19 @@ describe('AccountRecovery integration', () => {
     fixture.detectChanges();
     type('#recovery-code', 'WRONG-CODE');
     const newPassword = compiled.querySelector<HTMLInputElement>('#recovery-password');
+    const recoveryToggle = compiled.querySelector<HTMLButtonElement>('button[aria-controls="recovery-password"]');
+    const recoveryEye = recoveryToggle?.querySelector('ng-icon svg')?.outerHTML;
+    expect(recoveryEye).toBeTruthy();
+    expect(recoveryToggle?.querySelector('ng-icon')?.getAttribute('aria-hidden')).toBe('true');
     expect(newPassword?.type).toBe('password');
     click('Show');
     expect(newPassword?.type).toBe('text');
+    expect(recoveryToggle?.textContent?.trim()).toBe('Hide password');
+    expect(recoveryToggle?.getAttribute('aria-pressed')).toBe('true');
+    expect(recoveryToggle?.querySelector('ng-icon svg')?.outerHTML).not.toBe(recoveryEye);
     click('Hide');
     expect(newPassword?.type).toBe('password');
+    expect(recoveryToggle?.querySelector('ng-icon svg')?.outerHTML).toBe(recoveryEye);
     type('#recovery-password', 'NewPassword2026');
     type('#recovery-confirmation', 'NewPassword2026');
     click('Set password');
