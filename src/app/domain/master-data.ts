@@ -274,24 +274,6 @@ export const entityLabels: Readonly<Record<EntityKind, string>> = {
   harvests: 'Harvests',
 };
 
-export const entityIcons: Readonly<Record<EntityKind, string>> = {
-  employees: 'EM',
-  roles: 'RO',
-  permissions: 'PE',
-  addresses: 'AD',
-  drivers: 'DR',
-  vehicles: 'VE',
-  categories: 'CA',
-  items: 'IT',
-  strains: 'ST',
-  plants: 'PL',
-  locations: 'LO',
-  tags: 'TA',
-  packages: 'PA',
-  transports: 'TR',
-  harvests: 'HA',
-};
-
 export const recordStatuses = { active: 'Active', inactive: 'Inactive' } as const;
 export type RecordStatus = (typeof recordStatuses)[keyof typeof recordStatuses];
 const activeOptions = Object.values(recordStatuses);
