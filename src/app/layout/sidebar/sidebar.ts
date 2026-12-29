@@ -2,54 +2,74 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { NgIcon } from '@ng-icons/core';
+import { AppIconName } from '../../app.icons';
 import { AuthService } from '../../auth/auth.service';
-import { EntityKind, entityLabels, entityIcons } from '../../domain/master-data';
+import { EntityKind, entityLabels } from '../../domain/master-data';
 import { SidebarBrand } from './sidebar-brand';
 import { SidebarDropdown } from './sidebar-dropdown';
 import { SidebarLink, SidebarLinkItem } from './sidebar-link';
 import { SidebarSeparator } from './sidebar-separator';
 import { SidebarUser } from './sidebar-user';
 
+const entityIcons = {
+  employees: 'lucideUsers',
+  roles: 'lucideShieldCheck',
+  permissions: 'lucideKeyRound',
+  addresses: 'lucideMapPin',
+  drivers: 'lucideUserRound',
+  vehicles: 'lucideCar',
+  categories: 'lucideFolders',
+  items: 'lucideBox',
+  strains: 'lucideLeaf',
+  plants: 'lucideSprout',
+  locations: 'lucideWarehouse',
+  tags: 'lucideTag',
+  packages: 'lucidePackage',
+  transports: 'lucideTruck',
+  harvests: 'lucideWheat',
+} as const satisfies Readonly<Record<EntityKind, AppIconName>>;
+
 const masterDataMenuGroups = [
   {
     id: 'people-access',
     label: 'People & Access',
-    icon: 'PA',
+    icon: 'lucideUsers',
     kinds: ['employees', 'roles', 'permissions'],
   },
   {
     id: 'catalog',
     label: 'Product Catalog',
-    icon: 'PC',
+    icon: 'lucideFolders',
     kinds: ['items', 'categories'],
   },
   {
     id: 'cultivation',
     label: 'Cultivation',
-    icon: 'CU',
+    icon: 'lucideSprout',
     kinds: ['strains', 'plants', 'locations'],
   },
   {
     id: 'inventory',
     label: 'Inventory',
-    icon: 'IN',
+    icon: 'lucideBoxes',
     kinds: ['tags', 'packages', 'harvests'],
   },
   {
     id: 'transportation',
     label: 'Transportation',
-    icon: 'TR',
+    icon: 'lucideTruck',
     kinds: ['drivers', 'vehicles', 'transports'],
   },
 ] as const satisfies readonly {
   readonly id: string;
   readonly label: string;
-  readonly icon: string;
+  readonly icon: AppIconName;
   readonly kinds: readonly EntityKind[];
 }[];
 
 @Component({
-  imports: [SidebarBrand, SidebarDropdown, SidebarLink, SidebarSeparator, SidebarUser],
+  imports: [NgIcon, SidebarBrand, SidebarDropdown, SidebarLink, SidebarSeparator, SidebarUser],
   host: { class: 'block' },
   selector: 'app-sidebar',
   templateUrl: './sidebar.html',
@@ -71,23 +91,23 @@ export class Sidebar {
   protected readonly overviewItem: SidebarLinkItem = {
     label: 'Overview',
     url: '/',
-    icon: 'OV',
+    icon: 'lucideLayoutDashboard',
     exact: true,
   };
   protected readonly mapItem: SidebarLinkItem = {
     label: 'Location map',
     url: '/map',
-    icon: 'LM',
+    icon: 'lucideMap',
   };
   protected readonly helpItem: SidebarLinkItem = {
     label: 'Help and Support',
     url: '/help',
-    icon: 'HS',
+    icon: 'lucideCircleHelp',
   };
   protected readonly settingsItem: SidebarLinkItem = {
     label: 'Settings',
     url: '/settings',
-    icon: 'SE',
+    icon: 'lucideSettings',
   };
   protected readonly masterDataGroups = computed(() =>
     masterDataMenuGroups.flatMap((group) => {

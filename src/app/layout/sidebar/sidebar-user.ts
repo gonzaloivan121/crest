@@ -1,6 +1,8 @@
 import { Component, computed, input, output } from '@angular/core';
+import { NgIcon } from '@ng-icons/core';
 
 @Component({
+  imports: [NgIcon],
   selector: 'app-sidebar-user',
   templateUrl: './sidebar-user.html',
 })

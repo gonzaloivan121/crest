@@ -1,16 +1,18 @@
 import { Component, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { NgIcon } from '@ng-icons/core';
+import { AppIconName } from '../../app.icons';
 
 export interface SidebarLinkItem {
   readonly label: string;
   readonly url: string;
-  readonly icon?: string;
+  readonly icon?: AppIconName;
   readonly exact?: boolean;
   readonly ariaLabel?: string;
 }
 
 @Component({
-  imports: [RouterLink, RouterLinkActive],
+  imports: [NgIcon, RouterLink, RouterLinkActive],
   selector: 'app-sidebar-link',
   templateUrl: './sidebar-link.html',
 })

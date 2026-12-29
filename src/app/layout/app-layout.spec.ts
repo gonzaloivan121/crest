@@ -19,10 +19,13 @@ describe('AppLayout integration', () => {
     const sidebar = compiled.querySelector('#main-navigation');
 
     expect(menuButton.getAttribute('aria-expanded')).toBe('false');
+    const menuIcon = menuButton.querySelector('ng-icon svg');
+    expect(menuIcon).toBeTruthy();
     menuButton.click();
     fixture.detectChanges();
 
     expect(menuButton.getAttribute('aria-expanded')).toBe('true');
+    expect(menuButton.querySelector('ng-icon svg')).not.toBe(menuIcon);
     expect(sidebar?.className).toContain('max-[760px]:translate-x-0');
     expect(sidebar?.className).toContain('transition-[translate,opacity,visibility,width]');
     expect(compiled.querySelector('button.fixed.inset-0')).not.toBeNull();

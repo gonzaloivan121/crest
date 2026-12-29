@@ -16,7 +16,7 @@
         class="flex shrink-0 h-6 w-7 items-center justify-center rounded-lg transition-[border-radius] border border-[#53675b] text-[0.6rem] font-bold text-[#b7d3c2]"
         aria-hidden="true"
       >
-        {{ icon() }}
+        <ng-icon [name]="icon()" size="1rem" aria-hidden="true" />
       </span>
       
       @if (!collapsed()) {
@@ -25,11 +25,12 @@
     </div>
 
     @if (!collapsed()) {
-      <span
-        class="text-xs transition-transform duration-300 ease-in-out motion-reduce:transition-none"
+      <ng-icon
+        name="lucideChevronDown" size="1rem"
+        class="transition-transform duration-300 ease-in-out motion-reduce:transition-none"
         [class.rotate-180]="expanded()"
         aria-hidden="true"
-      >˅</span>
+      />
     }
   </button>
 

@@ -3,6 +3,7 @@ import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet, Scroll } from '@angular/router';
 import { filter } from 'rxjs';
+import { NgIcon } from '@ng-icons/core';
 import { AuthService } from '../auth/auth.service';
 import { Sidebar } from './sidebar/sidebar';
 import { SidebarBrand } from './sidebar/sidebar-brand';
@@ -14,7 +15,7 @@ function isDesktopViewport(): boolean {
 }
 
 @Component({
-  imports: [RouterOutlet, Sidebar, SidebarBrand, Topbar],
+  imports: [NgIcon, RouterOutlet, Sidebar, SidebarBrand, Topbar],
   host: { class: 'block h-full' },
   selector: 'app-layout',
   templateUrl: './app-layout.html',

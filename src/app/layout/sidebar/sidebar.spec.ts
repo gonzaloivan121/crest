@@ -37,6 +37,18 @@ describe('Sidebar integration', () => {
     expect(peopleToggle?.getAttribute('aria-expanded')).toBe('true');
   });
 
+  it('renders decorative registered icons without changing navigation labels', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const overview = compiled.querySelector<HTMLAnchorElement>('app-sidebar-link a[href="/"]');
+    const icon = overview?.querySelector('ng-icon');
+
+    expect(overview?.textContent).toContain('Overview');
+    expect(icon?.getAttribute('aria-hidden')).toBe('true');
+    expect(icon?.querySelector('svg')).not.toBeNull();
+  });
+
   it('toggles the transportation submenu and removes closed links from focus order', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();

@@ -13,15 +13,7 @@
         [attr.aria-expanded]="sidebarOpen()"
         (click)="toggleSidebar()"
       >
-        <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          @if (sidebarOpen()) {
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" />
-          } @else {
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 12h16" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 18h16" />
-          }
-        </svg>
+        <ng-icon [name]="sidebarOpen() ? 'lucideX' : 'lucideMenu'" size="1.5rem" aria-hidden="true" />
       </button>
     </header>
     <app-sidebar
