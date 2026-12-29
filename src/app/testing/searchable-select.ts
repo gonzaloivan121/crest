@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-/** Opens a searchable select in the record editor and returns the options it offers. */
+/** Opens a searchable select and returns the options it offers. */
 export function openSelect(
   fixture: ComponentFixture<unknown>,
   id: string,

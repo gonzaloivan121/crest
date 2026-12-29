@@ -17,6 +17,10 @@ import { NgIcon } from '@ng-icons/core';
 import { EntityReferenceOption } from '../../domain/master-data';
 import { OptionLabel } from '../option-label/option-label';
 
+export interface SearchableSelectOption extends EntityReferenceOption {
+  readonly favorite?: boolean;
+}
+
 @Component({
   host: {
     class: 'grid min-w-0 gap-1.5',
@@ -26,21 +30,21 @@ import { OptionLabel } from '../option-label/option-label';
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
-      useExisting: forwardRef(() => RecordEditorSelectControl),
+      useExisting: forwardRef(() => SearchableSelect),
       multi: true,
     },
   ],
-  selector: 'app-record-editor-select-control',
-  templateUrl: './record-editor-select-control.html',
+  selector: 'app-searchable-select',
+  templateUrl: './searchable-select.html',
 })
-export class RecordEditorSelectControl implements ControlValueAccessor {
+export class SearchableSelect implements ControlValueAccessor {
   readonly id = input.required<string>();
   readonly label = input.required<string>();
   readonly required = input(false);
   readonly invalid = input(false);
   readonly errorId = input<string | null>(null);
   readonly placeholder = input('');
-  readonly options = input<readonly EntityReferenceOption[]>([]);
+  readonly options = input<readonly SearchableSelectOption[]>([]);
   readonly showEmptyMessage = input(false);
   readonly emptyMessage = input('');
   readonly fieldChange = output<void>();
@@ -53,7 +57,7 @@ export class RecordEditorSelectControl implements ControlValueAccessor {
   protected readonly selectedOption = computed(() =>
     this.options().find((option) => option.value === this.value()),
   );
-  protected readonly filteredOptions = computed<readonly EntityReferenceOption[]>(() => {
+  protected readonly filteredOptions = computed<readonly SearchableSelectOption[]>(() => {
     const query = this.query().trim().toLocaleLowerCase();
     if (query) {
       return this.options().filter((option) => option.label.toLocaleLowerCase().includes(query));
@@ -64,7 +68,7 @@ export class RecordEditorSelectControl implements ControlValueAccessor {
       : [{ value: '', label: this.placeholder() }, ...this.options()];
   });
   protected readonly activeValue = linkedSignal<
-    { opening: number; query: string; options: readonly EntityReferenceOption[] },
+    { opening: number; query: string; options: readonly SearchableSelectOption[] },
     string | null
   >({
     source: () => ({
@@ -186,7 +190,7 @@ export class RecordEditorSelectControl implements ControlValueAccessor {
     }
   }
 
-  protected select(option: EntityReferenceOption): void {
+  protected select(option: SearchableSelectOption): void {
     if (option.disabled) {
       return;
     }

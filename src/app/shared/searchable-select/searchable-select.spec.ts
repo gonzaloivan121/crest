@@ -3,7 +3,7 @@ import { FormControl } from '@angular/forms';
 import { provideIcons } from '@ng-icons/core';
 import { appIcons } from '../../app.icons';
 import { chooseOption, openSelect } from '../../testing/searchable-select';
-import { RecordEditorField } from './record-editor-field';
+import { RecordEditorField } from '../record-editor/record-editor-field';
 
 async function createSelect(initialValue = '', required = false) {
   await TestBed.configureTestingModule({
@@ -44,7 +44,7 @@ async function createSelect(initialValue = '', required = false) {
   return { fixture, control, page, trigger, search, type, press };
 }
 
-describe('RecordEditorSelectControl', () => {
+describe('SearchableSelect', () => {
   it('searches the options and selects a match', async () => {
     const { fixture, control, page, trigger, search, type } = await createSelect();
     const focus = vi.spyOn(HTMLInputElement.prototype, 'focus');

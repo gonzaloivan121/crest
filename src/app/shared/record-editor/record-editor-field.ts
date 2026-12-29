@@ -6,14 +6,14 @@ import {
 } from '../../domain/master-data';
 import { RecordEditorInputControl } from './record-editor-input-control';
 import { RecordEditorReferenceControl } from './record-editor-reference-control';
-import { RecordEditorSelectControl } from './record-editor-select-control';
+import { SearchableSelect } from '../searchable-select/searchable-select';
 
 @Component({
   imports: [
     ReactiveFormsModule,
     RecordEditorInputControl,
     RecordEditorReferenceControl,
-    RecordEditorSelectControl,
+    SearchableSelect,
   ],
   selector: 'app-record-editor-field',
   templateUrl: './record-editor-field.html',

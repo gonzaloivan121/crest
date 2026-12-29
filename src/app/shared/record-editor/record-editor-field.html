@@ -13,7 +13,7 @@
       (selectionChange)="referenceSelectionChange.emit($event)"
     />
   } @else if (selectField()) {
-    <app-record-editor-select-control
+    <app-searchable-select
       [id]="'field-' + field().key"
       [label]="label()"
       [formControl]="control()"
