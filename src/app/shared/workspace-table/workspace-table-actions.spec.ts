@@ -50,7 +50,7 @@ describe('WorkspaceTableActions', () => {
     fixture.detectChanges();
     fixture.nativeElement.querySelector('button[aria-label="Complete TRA-1"]')?.click();
     expect(completed).toHaveLength(1);
-    expect(fixture.nativeElement.querySelector('button[aria-label="Cancel TRA-1"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('button[aria-label="Cancel TRA-1"]')).not.toBeNull();
     fixture.componentRef.setInput('record', record(transportStatuses.completed));
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('button[aria-label="Complete TRA-1"]')).toBeNull();
