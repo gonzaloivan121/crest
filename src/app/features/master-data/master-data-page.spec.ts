@@ -138,7 +138,7 @@ describe('MasterDataPage integration', () => {
     );
     categoryLink?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
     fixture.detectChanges();
-    const categoryPopover = compiled.querySelector<HTMLElement>('[role="dialog"]');
+    const categoryPopover = compiled.querySelector<HTMLElement>('#record-item-0001 [role="dialog"]');
     expect(categoryLink?.hasAttribute('title')).toBe(false);
     expect(categoryPopover?.getAttribute('popover')).toBe('manual');
     expect(categoryPopover?.className).toContain('transition-discrete');
