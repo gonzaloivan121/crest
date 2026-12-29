@@ -1,5 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
+import { NgIcon } from '@ng-icons/core';
 import { Accordion } from '../../shared/accordion/accordion';
 import { PageHeader } from '../../shared/page-header/page-header';
 
@@ -27,7 +28,7 @@ function highlightMatches(text: string, query: string): readonly { text: string;
 }
 
 @Component({
-  imports: [Accordion, PageHeader, RouterLink, RouterLinkActive],
+  imports: [Accordion, PageHeader, RouterLink, RouterLinkActive, NgIcon],
   selector: 'app-help-page',
   templateUrl: './help-page.html',
 })

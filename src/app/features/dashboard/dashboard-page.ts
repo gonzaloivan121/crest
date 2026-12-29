@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { NgIcon } from '@ng-icons/core';
 import { AuthService } from '../../auth/auth.service';
 import { MASTER_DATA_REPOSITORY } from '../../data/master-data.store';
 import { getDashboardMetrics } from '../../domain/dashboard-metrics';
@@ -9,7 +10,7 @@ import { PageHeader } from '../../shared/page-header/page-header';
 import { Badge } from '../../shared/badge/badge';
 
 @Component({
-  imports: [Badge, MetricCard, PageHeader, RouterLink],
+  imports: [Badge, MetricCard, PageHeader, RouterLink, NgIcon],
   selector: 'app-dashboard-page',
   templateUrl: './dashboard-page.html',
 })

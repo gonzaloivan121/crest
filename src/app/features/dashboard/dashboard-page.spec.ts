@@ -14,5 +14,9 @@ describe('DashboardPage integration', () => {
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('h1')?.textContent).toContain('Operations overview');
+    const link = compiled.querySelector('app-dashboard-page aside a[href="/workspace/addresses"]');
+    expect(link?.textContent?.trim()).toBe('Review workspace records');
+    expect(link?.querySelector('ng-icon')?.getAttribute('aria-hidden')).toBe('true');
+    expect(link?.querySelector('ng-icon svg')).toBeTruthy();
   });
 });

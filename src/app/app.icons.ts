@@ -1,5 +1,6 @@
 import {
   lucideArrowDown,
+  lucideArrowRight,
   lucideArrowUp,
   lucideArrowUpDown,
   lucideBox,
@@ -33,6 +34,7 @@ import {
 
 export const appIcons = {
   lucideArrowDown,
+  lucideArrowRight,
   lucideArrowUp,
   lucideArrowUpDown,
   lucideBox,

@@ -50,6 +50,10 @@ describe('HelpPage', () => {
     const page = fixture.nativeElement as HTMLElement;
     expect(page.textContent).toContain('Workspace guide');
     expect(page.textContent).toContain('Frequently asked questions');
+    const tutorialLink = page.querySelector('#create-first-record a');
+    expect(tutorialLink?.textContent?.trim()).toBe('Go to Overview');
+    expect(tutorialLink?.querySelector('ng-icon')?.getAttribute('aria-hidden')).toBe('true');
+    expect(tutorialLink?.querySelector('ng-icon svg')).toBeTruthy();
     const question = Array.from(page.querySelectorAll('app-accordion button')).find((button) =>
       button.textContent?.includes('Why can I not delete a record?'),
     ) as HTMLButtonElement | undefined;
