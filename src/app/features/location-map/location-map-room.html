@@ -1,0 +1,46 @@
+<section
+  class="flex h-full flex-col gap-3 rounded-xl border p-4"
+  [class]="levelClasses()"
+  [attr.aria-labelledby]="headingId()"
+>
+  <header class="flex flex-wrap items-baseline justify-between gap-x-3">
+    <h3 class="m-0 text-sm font-semibold text-[#2a3c30]" [id]="headingId()">
+      <app-reference-link
+        kind="locations"
+        [recordId]="node().reference.recordId"
+        [label]="node().reference.label"
+        [preview]="node().reference.preview"
+        [descriptionId]="'location-map-location-' + node().id"
+      />
+    </h3>
+    <p class="m-0 text-xs text-[#53645a]">
+      {{ node().type }}@if (node().inactive) { · Inactive }
+    </p>
+  </header>
+
+  @if (visiblePlants().length > 0) {
+    <ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-1.5 p-0" [attr.aria-label]="node().name + ' plants'">
+      @for (plant of visiblePlants(); track plant.id) {
+        <li><app-location-map-plant-card [plant]="plant" /></li>
+      }
+    </ul>
+  }
+
+  @if (visiblePackages().length > 0) {
+    <ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-1.5 p-0" [attr.aria-label]="node().name + ' packages'">
+      @for (pkg of visiblePackages(); track pkg.id) {
+        <li><app-location-map-package-card [pkg]="pkg" /></li>
+      }
+    </ul>
+  }
+
+  @if (node().children.length > 0) {
+    <div class="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3">
+      @for (child of node().children; track child.id) {
+        <app-location-map-room [node]="child" [depth]="depth() + 1" [showPlants]="showPlants()" [showPackages]="showPackages()" />
+      }
+    </div>
+  } @else if (visiblePlants().length === 0 && visiblePackages().length === 0) {
+    <p class="m-0 text-xs text-[#53645a]">Empty</p>
+  }
+</section>
