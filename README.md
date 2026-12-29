@@ -112,6 +112,8 @@ An API-backed implementation can provide the same token by implementing `MasterD
 
 Templates use Tailwind utility classes rather than component-specific stylesheets. Shared component contracts use signal-based `input()` and `output()` APIs.
 
+Icons use ng-icons with Lucide. Register individual icons in [`src/app/app.icons.ts`](src/app/app.icons.ts), then import `NgIcon` in a component and refer to a registered icon by name. Icons accompanying text or accessible control labels should be hidden from assistive technology with `aria-hidden="true"`. The centralized registry is included in the initial application bundle.
+
 ## Development
 
 | Command | Purpose |
