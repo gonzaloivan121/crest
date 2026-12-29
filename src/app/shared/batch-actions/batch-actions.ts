@@ -1,7 +1,9 @@
 import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { NgIcon } from '@ng-icons/core';
 import { ExportFormat, exportFormatKeys, exportFormats } from '../export/record-export';
 
 @Component({
+  imports: [NgIcon],
   selector: 'app-batch-actions',
   templateUrl: './batch-actions.html',
   host: {

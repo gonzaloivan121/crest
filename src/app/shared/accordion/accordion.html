@@ -5,9 +5,8 @@
   (click)="expanded.set(!expanded())"
 >
   <span>{{ title() }}</span>
-  <svg class="size-4 shrink-0 text-[#42634d] transition-transform duration-300 ease-in-out motion-reduce:transition-none" [class.rotate-180]="expanded()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-    <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
-  </svg>
+  <ng-icon name="lucideChevronDown" size="1rem" aria-hidden="true"
+    class="shrink-0 text-[#42634d] transition-transform duration-300 ease-in-out motion-reduce:transition-none" [class.rotate-180]="expanded()" />
 </button>
 <div
   class="grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none"

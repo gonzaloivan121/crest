@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { provideIcons } from '@ng-icons/core';
+import { appIcons } from '../../app.icons';
 import { HelpPage } from './help-page';
 
 describe('HelpPage', () => {
@@ -9,7 +11,7 @@ describe('HelpPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [HelpPage],
-      providers: [provideRouter([{ path: 'help', component: HelpPage }])],
+      providers: [provideRouter([{ path: 'help', component: HelpPage }]), provideIcons(appIcons)],
     }).compileComponents();
 
     fixture = TestBed.createComponent(HelpPage);

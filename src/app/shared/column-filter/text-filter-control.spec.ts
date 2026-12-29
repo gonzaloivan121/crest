@@ -1,9 +1,11 @@
 import { TestBed } from '@angular/core/testing';
+import { provideIcons } from '@ng-icons/core';
+import { appIcons } from '../../app.icons';
 import { TextFilterControl } from './text-filter-control';
 
 describe('TextFilterControl', () => {
   it('updates, combines, and removes text conditions', async () => {
-    await TestBed.configureTestingModule({ imports: [TextFilterControl] }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [TextFilterControl], providers: [provideIcons(appIcons)] }).compileComponents();
     const fixture = TestBed.createComponent(TextFilterControl);
     fixture.componentRef.setInput('key', 'name');
     fixture.componentRef.setInput('label', 'Name');
@@ -42,7 +44,7 @@ describe('TextFilterControl', () => {
   });
 
   it('limits text conditions to five', async () => {
-    await TestBed.configureTestingModule({ imports: [TextFilterControl] }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [TextFilterControl], providers: [provideIcons(appIcons)] }).compileComponents();
     const fixture = TestBed.createComponent(TextFilterControl);
     fixture.componentRef.setInput('key', 'name');
     fixture.componentRef.setInput('label', 'Name');

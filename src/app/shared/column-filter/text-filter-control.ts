@@ -1,4 +1,5 @@
 import { Component, input, linkedSignal, output } from '@angular/core';
+import { NgIcon } from '@ng-icons/core';
 import {
   EntityColumnFilter,
   FilterJoin,
@@ -13,6 +14,7 @@ const maxConditions = 5;
 const blankCondition: TextFilterCondition = { operator: 'contains', value: '', join: 'and' };
 
 @Component({
+  imports: [NgIcon],
   host: { class: 'grid min-w-0 content-start gap-2' },
   selector: 'app-text-filter-control',
   templateUrl: './text-filter-control.html',

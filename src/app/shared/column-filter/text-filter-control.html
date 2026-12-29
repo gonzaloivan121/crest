@@ -24,7 +24,7 @@
           [attr.aria-label]="'Remove ' + label() + ' condition ' + (index + 1)"
           (click)="removeCondition(index)"
         >
-          <span aria-hidden="true">✕</span>
+          <ng-icon name="lucideX" size="0.875rem" aria-hidden="true" />
         </button>
       </div>
     }
@@ -41,9 +41,8 @@
           <option [value]="operator.key" [selected]="operator.key === condition.operator">{{ operator.label }}</option>
         }
       </select>
-      <svg class="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[#64736a]" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="m5 8 5 5 5-5" />
-      </svg>
+      <ng-icon name="lucideChevronDown" size="0.875rem" aria-hidden="true"
+        class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64736a]" />
     </div>
     <label class="sr-only" [for]="'filter-value-' + key() + suffix(index)">
       Filter {{ label() }}{{ index > 0 ? ' condition ' + (index + 1) : '' }}

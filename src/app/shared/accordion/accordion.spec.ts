@@ -1,5 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideIcons } from '@ng-icons/core';
+import { appIcons } from '../../app.icons';
 import { Accordion } from './accordion';
 
 @Component({
@@ -13,6 +15,7 @@ class AccordionHost {}
 
 describe('Accordion', () => {
   it('discloses projected content independently using native controls', async () => {
+    TestBed.configureTestingModule({ providers: [provideIcons(appIcons)] });
     const fixture = TestBed.createComponent(AccordionHost);
     await fixture.whenStable();
     const disclosures = Array.from(fixture.nativeElement.querySelectorAll('app-accordion button')) as HTMLButtonElement[];
