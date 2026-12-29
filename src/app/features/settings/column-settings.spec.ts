@@ -1,6 +1,8 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideIcons } from '@ng-icons/core';
 import { vi } from 'vitest';
+import { appIcons } from '../../app.icons';
 import { EntityColumn } from '../../domain/master-data';
 import { ColumnSettings } from './column-settings';
 import { ColumnPreference } from './settings.service';
@@ -39,7 +41,10 @@ describe('ColumnSettings', () => {
       configurable: true,
       value: vi.fn(),
     });
-    await TestBed.configureTestingModule({ imports: [ColumnSettingsTestHost] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [ColumnSettingsTestHost],
+      providers: [provideIcons(appIcons)],
+    }).compileComponents();
   });
 
   afterEach(() => {
@@ -65,6 +70,29 @@ describe('ColumnSettings', () => {
 
     expect(columnOrder(list)).toEqual(['second', 'first', 'third']);
     expect(HTMLLIElement.prototype.animate).toHaveBeenCalledTimes(2);
+  });
+
+  it('renders labeled arrow controls and preserves reorder boundaries', async () => {
+    const fixture = TestBed.createComponent(ColumnSettingsTestHost);
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    const list = host.querySelector('ul') as HTMLUListElement;
+    const up = host.querySelector<HTMLButtonElement>('button[aria-label="Move First up"]');
+    const down = host.querySelector<HTMLButtonElement>('button[aria-label="Move First down"]');
+    expect(up?.querySelector('ng-icon svg')).toBeTruthy();
+    expect(down?.querySelector('ng-icon svg')).toBeTruthy();
+    expect(up?.querySelector('ng-icon')?.getAttribute('aria-hidden')).toBe('true');
+    expect(down?.querySelector('ng-icon')?.getAttribute('aria-hidden')).toBe('true');
+    expect(up?.getAttribute('aria-disabled')).toBe('true');
+
+    up?.click();
+    fixture.detectChanges();
+    expect(columnOrder(list)).toEqual(['first', 'second', 'third']);
+
+    down?.click();
+    await fixture.whenStable();
+    expect(columnOrder(list)).toEqual(['second', 'first', 'third']);
+    expect(host.querySelector('button[aria-label="Move Third down"]')?.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('skips animations when the app reduced-motion preference is enabled', async () => {

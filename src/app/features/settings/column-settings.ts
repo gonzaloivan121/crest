@@ -1,8 +1,10 @@
 import { afterNextRender, Component, computed, inject, Injector, input, output, signal } from '@angular/core';
+import { NgIcon } from '@ng-icons/core';
 import { EntityColumn } from '../../domain/master-data';
 import { ColumnPreference, resolveColumns } from './settings.service';
 
 @Component({
+  imports: [NgIcon],
   selector: 'app-column-settings',
   templateUrl: './column-settings.html',
 })
