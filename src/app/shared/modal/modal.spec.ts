@@ -38,7 +38,11 @@ describe('Modal integration', () => {
         expect(dialog.classList.contains('closing')).toBe(false);
 
         if (method === 'close') {
-          dialog.querySelector<HTMLButtonElement>('button[aria-label="Close dialog"]')?.click();
+          const closeButton = dialog.querySelector<HTMLButtonElement>('button[aria-label="Close dialog"]');
+          const icon = closeButton?.querySelector('ng-icon');
+          expect(icon?.getAttribute('aria-hidden')).toBe('true');
+          expect(icon?.querySelector('svg')).toBeTruthy();
+          closeButton?.click();
         } else if (method === 'cancel') {
           Array.from(dialog.querySelectorAll('button')).find(
             (button) => button.textContent?.trim() === 'Cancel',

@@ -81,7 +81,7 @@
                 (click)="sortChange.emit(column.key)"
               >
                 <span>{{ column.label }}</span>
-                <span aria-hidden="true">{{ sortIndicator(column.key) }}</span>
+                <ng-icon [name]="sortIndicator(column.key)" size="0.875rem" class="shrink-0" aria-hidden="true" />
               </button>
             </div>
           </th>

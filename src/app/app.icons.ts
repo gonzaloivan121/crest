@@ -1,10 +1,15 @@
 import {
+  lucideArrowDown,
+  lucideArrowUp,
+  lucideArrowUpDown,
   lucideBox,
   lucideBoxes,
   lucideCar,
   lucideChevronDown,
   lucideChevronsLeft,
   lucideCircleHelp,
+  lucideEye,
+  lucideEyeClosed,
   lucideFolders,
   lucideKeyRound,
   lucideLayoutDashboard,
@@ -27,12 +32,17 @@ import {
 } from '@ng-icons/lucide';
 
 export const appIcons = {
+  lucideArrowDown,
+  lucideArrowUp,
+  lucideArrowUpDown,
   lucideBox,
   lucideBoxes,
   lucideCar,
   lucideChevronDown,
   lucideChevronsLeft,
   lucideCircleHelp,
+  lucideEye,
+  lucideEyeClosed,
   lucideFolders,
   lucideKeyRound,
   lucideLayoutDashboard,

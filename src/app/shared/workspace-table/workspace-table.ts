@@ -1,4 +1,6 @@
 import { Component, computed, input, linkedSignal, output } from '@angular/core';
+import { NgIcon } from '@ng-icons/core';
+import { AppIconName } from '../../app.icons';
 import {
   EntityColumn,
   DateZone,
@@ -22,6 +24,7 @@ import { idsBetween } from './selection-range';
   imports: [
     Badge,
     ColumnFilter,
+    NgIcon,
     WorkspaceTablePagination,
     WorkspaceTableRow,
   ],
@@ -142,12 +145,12 @@ export class WorkspaceTable {
     return `Sort by ${column.label}, ${nextDirection}`;
   }
 
-  protected sortIndicator(key: string): string {
+  protected sortIndicator(key: string): AppIconName {
     const sort = this.sort();
     if (sort?.key !== key) {
-      return '↕';
+      return 'lucideArrowUpDown';
     }
-    return sort.direction === 'asc' ? '↑' : '↓';
+    return sort.direction === 'asc' ? 'lucideArrowUp' : 'lucideArrowDown';
   }
 
   protected activeFilterCount(): number {

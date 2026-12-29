@@ -9,8 +9,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { NgIcon } from '@ng-icons/core';
 
 @Component({
+  imports: [NgIcon],
   selector: 'app-modal',
   templateUrl: './modal.html',
 })
