@@ -3,13 +3,8 @@
     <div class="grid min-w-0 content-start gap-1.5">
       <label for="saved-filter-preset" class="text-sm font-semibold text-[#25372b]">Saved filters</label>
       <div class="flex min-w-0 gap-2">
-        <select id="saved-filter-preset" (change)="select($event)"
-          class="min-h-10 min-w-0 flex-1 cursor-pointer rounded-lg border border-[#cbd8ce] bg-white px-3 text-sm text-[#25372b] hover:border-[#8aa995] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]">
-          <option value="" [selected]="!selectedPreset()">Choose a saved filter</option>
-          @for (preset of presets(); track preset.id) {
-            <option [value]="preset.id" [selected]="preset.id === selectedId()">{{ preset.favorite ? '★ ' : '' }}{{ preset.name }}</option>
-          }
-        </select>
+        <app-searchable-select class="flex-1" [id]="'saved-filter-preset'" label="Saved filters"
+          placeholder="Choose a saved filter" [options]="presetOptions()" [formControl]="selection" />
         <button type="button" [disabled]="!selectedPreset()" (click)="applySelected()"
           class="min-h-10 cursor-pointer rounded-lg border border-[#cbd8ce] bg-white px-4 text-sm font-semibold text-[#25372b] hover:bg-[#edf5ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white">Apply</button>
       </div>

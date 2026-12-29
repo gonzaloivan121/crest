@@ -2,11 +2,14 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { App } from '../../app';
 import { setupAppTest } from '../../testing/app-test-setup';
+import { chooseOption, openSelect } from '../../testing/searchable-select';
 import { SettingsService } from './settings.service';
 import { FilterPresetsService } from './filter-presets.service';
 
 describe('SettingsPage integration', () => {
   setupAppTest();
+
+  const presetId = () => TestBed.inject(FilterPresetsService).presets()[0].id;
 
   it('displays the correct workspace when opening and switching preset editors', async () => {
     const presets = TestBed.inject(FilterPresetsService);
@@ -121,10 +124,7 @@ describe('SettingsPage integration', () => {
     activeStatus.click();
     fixture.detectChanges();
     expect(activeStatus.checked).toBe(false);
-    const select = root.querySelector<HTMLSelectElement>('app-table-filter-presets select')!;
-    select.value = select.options[1].value;
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-    fixture.detectChanges();
+    chooseOption(fixture, 'saved-filter-preset', presetId());
     Array.from(root.querySelectorAll<HTMLButtonElement>('app-table-filter-presets button')).find((button) => button.textContent?.trim() === 'Apply')?.click();
     fixture.detectChanges();
     expect(status.textContent?.replace(/\s+/g, ' ').trim()).toBe('Applied Cannabis.');
@@ -162,11 +162,8 @@ describe('SettingsPage integration', () => {
     fixture.detectChanges();
     root.querySelector<HTMLButtonElement>('button[aria-controls="workspace-filters-panel"]')?.click();
     fixture.detectChanges();
-    const editedSelect = root.querySelector<HTMLSelectElement>('app-table-filter-presets select')!;
-    expect(editedSelect.options[1].textContent).toContain('Edited');
-    editedSelect.value = editedSelect.options[1].value;
-    editedSelect.dispatchEvent(new Event('change', { bubbles: true }));
-    fixture.detectChanges();
+    expect(openSelect(fixture, 'saved-filter-preset')[1].textContent).toContain('Edited');
+    chooseOption(fixture, 'saved-filter-preset', presetId());
     Array.from(root.querySelectorAll<HTMLButtonElement>('app-table-filter-presets button')).find((button) => button.textContent?.trim() === 'Apply')?.click();
     fixture.detectChanges();
     expect(root.querySelector<HTMLInputElement>('#data-toolbar-search')?.value).toBe('cannabis');
@@ -212,10 +209,7 @@ describe('SettingsPage integration', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    const select = root.querySelector<HTMLSelectElement>('app-table-filter-presets select')!;
-    select.value = select.options[1].value;
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-    fixture.detectChanges();
+    chooseOption(fixture, 'saved-filter-preset', presetId());
     Array.from(root.querySelectorAll<HTMLButtonElement>('app-table-filter-presets button'))
       .find((button) => button.textContent?.trim() === 'Apply')?.click();
     fixture.detectChanges();
