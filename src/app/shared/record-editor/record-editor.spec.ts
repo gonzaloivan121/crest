@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { App } from '../../app';
 import { MASTER_DATA_REPOSITORY } from '../../data/master-data.store';
 import { setupAppTest } from '../../testing/app-test-setup';
+import { chooseOption, openSelect } from '../../testing/searchable-select';
 
 describe('RecordEditor integration', () => {
   setupAppTest();
@@ -23,18 +24,13 @@ describe('RecordEditor integration', () => {
     if (!edit) throw new Error('Edit employee action is missing.');
     edit.click();
     fixture.detectChanges();
-    const status = page.querySelector<HTMLSelectElement>('app-record-editor #field-status');
-    if (!status) throw new Error('Employee status field is missing.');
-    status.value = 'Inactive';
-    status.dispatchEvent(new Event('change', { bubbles: true }));
-    fixture.detectChanges();
+    chooseOption(fixture, 'field-status', 'Inactive');
     page.querySelector<HTMLButtonElement>('app-record-editor button[type="submit"]')?.click();
     fixture.detectChanges();
     expect(page.querySelector('app-record-editor [role="alert"]')?.textContent)
       .toContain('You cannot deactivate your own profile');
     expect(repository.list('employees').find((record) => record.id === self.id)).toBe(self);
-    status.value = 'Active';
-    status.dispatchEvent(new Event('change', { bubbles: true }));
+    chooseOption(fixture, 'field-status', 'Active');
     const name = page.querySelector<HTMLInputElement>('app-record-editor #field-fullName');
     if (!name) throw new Error('Employee name field is missing.');
     name.value = 'Updated name';
@@ -96,15 +92,8 @@ describe('RecordEditor integration', () => {
       (button) => button.textContent?.includes('Add Permission'),
     )?.click();
     fixture.detectChanges();
-    const permissionWorkspace = compiled.querySelector<HTMLSelectElement>('#field-entityKind');
-    const permissionAction = compiled.querySelector<HTMLSelectElement>('#field-action');
-    if (!permissionWorkspace || !permissionAction) {
-      throw new Error('Permission editor fields are missing.');
-    }
-    permissionWorkspace.value = 'packages';
-    permissionWorkspace.dispatchEvent(new Event('change', { bubbles: true }));
-    permissionAction.value = 'Create';
-    permissionAction.dispatchEvent(new Event('change', { bubbles: true }));
+    chooseOption(fixture, 'field-entityKind', 'packages');
+    chooseOption(fixture, 'field-action', 'Create');
     compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
     fixture.detectChanges();
     expect(compiled.querySelector('[role="alert"]')?.textContent)
@@ -158,7 +147,7 @@ describe('RecordEditor integration', () => {
       'Create Packages',
     );
     customPermissionCheckbox?.click();
-    compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    compiled.querySelector<HTMLButtonElement>('app-record-editor button[type="submit"]')?.click();
     fixture.detectChanges();
     expect(compiled.querySelector('[role="alert"]')?.textContent)
       .toContain('Read permission is required for Packages');
@@ -171,7 +160,7 @@ describe('RecordEditor integration', () => {
     );
     expect(readPackagesCheckbox?.parentElement?.textContent).toContain('Read Packages');
     readPackagesCheckbox?.click();
-    compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    compiled.querySelector<HTMLButtonElement>('app-record-editor button[type="submit"]')?.click();
     fixture.detectChanges();
     compiled.querySelector('app-record-editor dialog')?.dispatchEvent(new Event('animationend'));
     fixture.detectChanges();
@@ -200,21 +189,12 @@ describe('RecordEditor integration', () => {
     addButton?.click();
     fixture.detectChanges();
 
-    const species = compiled.querySelector<HTMLSelectElement>('#field-species');
-    expect(species?.tagName).toBe('SELECT');
-    expect(Array.from(species?.options ?? []).map((option) => option.value)).toEqual([
-      '',
+    expect(openSelect(fixture, 'field-species').map((option) => option.dataset['value'])).toEqual([
       'Sativa',
       'Indica',
       'Hybrid',
     ]);
-    if (!species) {
-      return;
-    }
-
-    species.value = 'Hybrid';
-    species.dispatchEvent(new Event('change', { bubbles: true }));
-    fixture.detectChanges();
+    chooseOption(fixture, 'field-species', 'Hybrid');
 
     const sativa = compiled.querySelector<HTMLInputElement>('#field-sativaPercentage');
     const indica = compiled.querySelector<HTMLInputElement>('#field-indicaPercentage');
@@ -228,7 +208,7 @@ describe('RecordEditor integration', () => {
       strainName.value = 'Demo Hybrid';
       strainName.dispatchEvent(new Event('input', { bubbles: true }));
     }
-    compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    compiled.querySelector<HTMLButtonElement>('app-record-editor button[type="submit"]')?.click();
     fixture.detectChanges();
     expect(compiled.textContent).toContain('Sativa % is required.');
     expect(compiled.textContent).toContain('Indica % is required.');
@@ -276,9 +256,7 @@ describe('RecordEditor integration', () => {
     expect(compiled.textContent).not.toContain('Each percentage must be between 0 and 100.');
     expect(compiled.textContent).not.toContain('Sativa and Indica percentages must add up to 100%.');
 
-    species.value = 'Sativa';
-    species.dispatchEvent(new Event('change', { bubbles: true }));
-    fixture.detectChanges();
+    chooseOption(fixture, 'field-species', 'Sativa');
     expect(compiled.querySelector('#field-sativaPercentage')).toBeNull();
     expect(compiled.querySelector('#field-indicaPercentage')).toBeNull();
   });
@@ -299,34 +277,22 @@ describe('RecordEditor integration', () => {
     addButton?.click();
     fixture.detectChanges();
 
-    const assignedTo = compiled.querySelector<HTMLSelectElement>('#field-assignedEntity');
-    const assignedRecord = compiled.querySelector<HTMLSelectElement>('#field-assignedId');
-    expect(assignedTo).not.toBeNull();
-    expect(assignedRecord).not.toBeNull();
-
-    if (!assignedTo || !assignedRecord) {
-      return;
-    }
-
-    assignedTo.value = 'Plant';
-    assignedTo.dispatchEvent(new Event('change', { bubbles: true }));
-    fixture.detectChanges();
+    const assignedIds = () =>
+      openSelect(fixture, 'field-assignedId').map((option) => option.dataset['value']);
+    chooseOption(fixture, 'field-assignedEntity', 'Plant');
 
     expect(compiled.querySelector('label[for="field-assignedId"]')?.textContent).toContain('Plant');
-    expect(Array.from(assignedRecord.options).some((option) => option.value === 'plant-0001')).toBe(false);
-    expect(Array.from(assignedRecord.options).some((option) => option.value === 'plant-0002')).toBe(true);
-    expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-0001')).toBe(false);
+    expect(assignedIds()).not.toContain('plant-0001');
+    expect(assignedIds()).toContain('plant-0002');
+    expect(assignedIds()).not.toContain('package-0001');
 
-    assignedRecord.value = 'plant-0002';
-    assignedRecord.dispatchEvent(new Event('change', { bubbles: true }));
-    assignedTo.value = 'Package';
-    assignedTo.dispatchEvent(new Event('change', { bubbles: true }));
-    fixture.detectChanges();
+    chooseOption(fixture, 'field-assignedId', 'plant-0002');
+    chooseOption(fixture, 'field-assignedEntity', 'Package');
 
-    expect(assignedRecord.value).toBe('');
+    expect(compiled.querySelector('#field-assignedId')?.textContent).toContain('- Select -');
     expect(compiled.querySelector('label[for="field-assignedId"]')?.textContent).toContain('Package');
-    expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-0001')).toBe(false);
-    expect(Array.from(assignedRecord.options).some((option) => option.value === 'package-0002')).toBe(true);
+    expect(assignedIds()).not.toContain('package-0001');
+    expect(assignedIds()).toContain('package-0002');
 
     expect(compiled.querySelector('#field-tagId')).toBeNull();
     compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
@@ -392,23 +358,17 @@ describe('RecordEditor integration', () => {
     addButton?.click();
     fixture.detectChanges();
 
-    const vehicleOption = compiled.querySelector<HTMLOptionElement>(
-      '#field-vehicleId option[value="vehicle-0001"]',
-    );
-    expect(vehicleOption?.textContent?.trim()).toBe('Ford Transit 250 (NJ T82-KLM)');
-    const address = compiled.querySelector<HTMLSelectElement>('#field-addressId');
-    expect(address?.required).toBe(true);
-    expect(address?.querySelector('option[value="address-0001"]')?.textContent?.trim())
-      .toBe('Garden State Cultivation');
+    const optionLabel = (id: string, value: string) =>
+      openSelect(fixture, id)
+        .find((option) => option.dataset['value'] === value)?.textContent?.trim();
+    expect(optionLabel('field-vehicleId', 'vehicle-0001')).toBe('Ford Transit 250 (NJ T82-KLM)');
+    expect(compiled.querySelector('#field-addressId')?.getAttribute('aria-required')).toBe('true');
+    expect(optionLabel('field-addressId', 'address-0001')).toBe('Garden State Cultivation');
 
     expect(compiled.querySelector('#field-transportNumber')).toBeNull();
-    const driver = compiled.querySelector<HTMLSelectElement>('#field-driverId');
-    const vehicle = compiled.querySelector<HTMLSelectElement>('#field-vehicleId');
-    if (!driver || !vehicle || !address) throw new Error('Transport editor fields are missing.');
-    for (const [select, value] of [[driver, 'driver-0001'], [vehicle, 'vehicle-0001'], [address, 'address-0002']] as const) {
-      select.value = value;
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    }
+    chooseOption(fixture, 'field-driverId', 'driver-0001');
+    chooseOption(fixture, 'field-vehicleId', 'vehicle-0001');
+    chooseOption(fixture, 'field-addressId', 'address-0002');
     for (const [id, value] of [['#field-estimatedDeparture', '2026-06-01T08:00'], ['#field-estimatedArrival', '2026-06-01T12:00']] as const) {
       const input = compiled.querySelector<HTMLInputElement>(id);
       if (!input) throw new Error('Transport time input is missing.');

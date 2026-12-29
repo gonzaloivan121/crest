@@ -1,8 +1,10 @@
 import { Component, input, output, signal } from '@angular/core';
 import { EntityReferenceOption } from '../../domain/master-data';
+import { OptionLabel } from '../option-label/option-label';
 import { updateSelection } from '../selection';
 
 @Component({
+  imports: [OptionLabel],
   selector: 'app-multi-reference-select',
   templateUrl: './multi-reference-select.html',
 })

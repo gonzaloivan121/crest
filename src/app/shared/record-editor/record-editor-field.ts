@@ -1,5 +1,5 @@
 import { Component, input, output } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import {
   EntityField,
   EntityReferenceOption,
@@ -10,6 +10,7 @@ import { RecordEditorSelectControl } from './record-editor-select-control';
 
 @Component({
   imports: [
+    ReactiveFormsModule,
     RecordEditorInputControl,
     RecordEditorReferenceControl,
     RecordEditorSelectControl,

@@ -22,7 +22,7 @@
           [disabled]="option.disabled && !isSelected(option.value)"
           (change)="onToggle(option.value, $event)"
         />
-        <span class="truncate">{{ option.label }}{{ option.disabled ? ' (Inactive)' : '' }}</span>
+        <app-option-label class="flex-1" [label]="option.label" [inactive]="option.disabled" />
       </label>
     } @empty {
       <span class="py-2 text-xs text-[#68776e]">

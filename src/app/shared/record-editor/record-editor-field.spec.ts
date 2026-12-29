@@ -1,10 +1,16 @@
 import { FormControl } from '@angular/forms';
 import { TestBed } from '@angular/core/testing';
+import { provideIcons } from '@ng-icons/core';
+import { appIcons } from '../../app.icons';
+import { chooseOption, openSelect } from '../../testing/searchable-select';
 import { RecordEditorField } from './record-editor-field';
 
 describe('RecordEditorField', () => {
   it('renders labeled select options and forwards field changes', async () => {
-    await TestBed.configureTestingModule({ imports: [RecordEditorField] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [RecordEditorField],
+      providers: [provideIcons(appIcons)],
+    }).compileComponents();
     const fixture = TestBed.createComponent(RecordEditorField);
     fixture.componentRef.setInput('field', {
       key: 'status',
@@ -22,14 +28,12 @@ describe('RecordEditorField', () => {
     fixture.componentRef.setInput('selectField', true);
     fixture.detectChanges();
 
-    const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
-    expect(Array.from(select.options).map((option) => option.textContent?.trim()))
-      .toEqual(['Select status', 'Active', 'Inactive']);
-    expect(select.required).toBe(true);
+    const options = openSelect(fixture, 'field-status');
+    expect(options.map((option) => option.textContent?.trim())).toEqual(['Active', 'Inactive']);
+    expect(fixture.nativeElement.querySelector('#field-status').getAttribute('aria-required'))
+      .toBe('true');
 
-    select.value = 'active';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-    fixture.detectChanges();
+    chooseOption(fixture, 'field-status', 'active');
     expect(control.value).toBe('active');
   });
 

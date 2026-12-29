@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { App } from '../../app';
 import { MASTER_DATA_REPOSITORY } from '../../data/master-data.store';
 import { setupAppTest } from '../../testing/app-test-setup';
+import { openSelect } from '../../testing/searchable-select';
 
 describe('MasterDataPage integration', () => {
   setupAppTest();
@@ -170,7 +171,8 @@ describe('MasterDataPage integration', () => {
     addItemButton?.click();
     fixture.detectChanges();
     expect(
-      compiled.querySelector('#field-categoryId option[value="category-0001"]')?.textContent?.trim(),
+      openSelect(fixture, 'field-categoryId')
+        .find((option) => option.dataset['value'] === 'category-0001')?.textContent?.trim(),
     ).toBe('Usable cannabis');
 
     await router.navigateByUrl('/workspace/categories');

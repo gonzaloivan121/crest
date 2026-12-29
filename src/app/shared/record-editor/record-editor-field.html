@@ -15,7 +15,8 @@
   } @else if (selectField()) {
     <app-record-editor-select-control
       [id]="'field-' + field().key"
-      [control]="control()"
+      [label]="label()"
+      [formControl]="control()"
       [required]="required()"
       [invalid]="invalid()"
       [errorId]="'error-' + field().key"
