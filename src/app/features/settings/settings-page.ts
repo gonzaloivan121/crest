@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { AuthService } from '../../auth/auth.service';
 import {
@@ -13,18 +13,34 @@ import { FilterPresets } from './filter-presets';
 import { ProfileSettings } from './profile-settings';
 
 @Component({
-  imports: [PageHeader, ColumnSettings, FilterPresets, ProfileSettings, RouterLink, NgIcon],
+  imports: [
+    PageHeader,
+    ColumnSettings,
+    FilterPresets,
+    ProfileSettings,
+    RouterLink,
+    RouterLinkActive,
+    NgIcon,
+  ],
   selector: 'app-settings-page',
   templateUrl: './settings-page.html',
 })
 export class SettingsPage {
+  protected readonly topicLinkMatchOptions: IsActiveMatchOptions = {
+    paths: 'exact',
+    queryParams: 'ignored',
+    matrixParams: 'ignored',
+    fragment: 'exact',
+  };
   protected readonly settingsService = inject(SettingsService);
   private readonly auth = inject(AuthService);
-  protected readonly kinds = computed(() => entityKinds.filter((kind) => this.auth.hasPermission(kind, 'Read')));
+  protected readonly kinds = computed(() =>
+    entityKinds.filter((kind) => this.auth.hasPermission(kind, 'Read')),
+  );
   protected readonly selectedKind = signal<EntityKind | null>(null);
   protected readonly currentKind = computed(() => {
     const selected = this.selectedKind();
-    return selected && this.kinds().includes(selected) ? selected : this.kinds()[0] ?? null;
+    return selected && this.kinds().includes(selected) ? selected : (this.kinds()[0] ?? null);
   });
   protected readonly columns = computed(() => {
     const kind = this.currentKind();
@@ -33,11 +49,31 @@ export class SettingsPage {
   protected readonly entityLabels = entityLabels;
   protected readonly pageSizes = tablePageSizeOptions;
   protected readonly displayOptions = [
-    { key: 'sidebarCollapsed', label: 'Compact desktop sidebar', description: 'Make more room for your workspace with icon-only navigation.' },
-    { key: 'filtersOpen', label: 'Open table filters by default', description: 'Keep filtering tools ready when you open a workspace.' },
-    { key: 'compactRows', label: 'Compact table rows', description: 'Fit more records on screen with a denser table layout.' },
-    { key: 'stripedRows', label: 'Alternate table row shading', description: 'Make long tables easier to scan with subtle row stripes.' },
-    { key: 'reduceMotion', label: 'Reduce interface animations', description: 'Use simpler transitions for a calmer browsing experience.' },
+    {
+      key: 'sidebarCollapsed',
+      label: 'Compact desktop sidebar',
+      description: 'Make more room for your workspace with icon-only navigation.',
+    },
+    {
+      key: 'filtersOpen',
+      label: 'Open table filters by default',
+      description: 'Keep filtering tools ready when you open a workspace.',
+    },
+    {
+      key: 'compactRows',
+      label: 'Compact table rows',
+      description: 'Fit more records on screen with a denser table layout.',
+    },
+    {
+      key: 'stripedRows',
+      label: 'Alternate table row shading',
+      description: 'Make long tables easier to scan with subtle row stripes.',
+    },
+    {
+      key: 'reduceMotion',
+      label: 'Reduce interface animations',
+      description: 'Use simpler transitions for a calmer browsing experience.',
+    },
   ] as const;
 
   protected selectKind(event: Event): void {
@@ -65,7 +101,10 @@ export class SettingsPage {
     if (value === 'medium' || value === 'short') this.settingsService.update({ dateFormat: value });
   }
 
-  protected setBoolean(key: 'sidebarCollapsed' | 'filtersOpen' | 'compactRows' | 'stripedRows' | 'reduceMotion', event: Event): void {
+  protected setBoolean(
+    key: 'sidebarCollapsed' | 'filtersOpen' | 'compactRows' | 'stripedRows' | 'reduceMotion',
+    event: Event,
+  ): void {
     if (!(event.target instanceof HTMLInputElement)) return;
     this.settingsService.update({ [key]: event.target.checked } satisfies Partial<AppSettings>);
   }

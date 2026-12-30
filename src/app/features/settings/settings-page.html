@@ -4,18 +4,22 @@
 
   <div class="grid items-start gap-5 lg:grid-cols-[--spacing(60)_minmax(0,1fr)]">
     <aside class="grid gap-5 lg:sticky lg:top-5">
-      <nav aria-label="Settings sections" class="flex flex-wrap gap-1 rounded-xl border border-[#e5eae6] bg-white p-2 xl:grid">
-        <a routerLink="." fragment="profile" class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#25372b] hover:bg-[#edf5ef] hover:text-[#245c3b] focus-visible:outline-2 focus-visible:outline-[#538367]">
-          <ng-icon name="lucideUserRound" size="1.1rem" aria-hidden="true" />My profile
+      <nav class="grid gap-1.5 rounded-xl border border-[#e5eae6] bg-white p-3" aria-label="Settings sections">
+        <a [routerLink]="['/settings']" fragment="profile" routerLinkActive="bg-[#e4f0e7] font-bold" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[#25372b] hover:bg-[#edf5ef] hover:text-[#245c3b] focus-visible:outline-2 focus-visible:outline-[#538367]" [routerLinkActiveOptions]="topicLinkMatchOptions" ariaCurrentWhenActive="location">
+          <ng-icon name="lucideUserRound" size="1.1rem" aria-hidden="true" />
+          <span>My profile</span>
         </a>
-        <a routerLink="." fragment="preferences" class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#25372b] hover:bg-[#edf5ef] hover:text-[#245c3b] focus-visible:outline-2 focus-visible:outline-[#538367]">
-          <ng-icon name="lucideSettings" size="1.1rem" aria-hidden="true" />Preferences
+        <a [routerLink]="['/settings']" fragment="preferences" routerLinkActive="bg-[#e4f0e7] font-bold" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[#25372b] hover:bg-[#edf5ef] hover:text-[#245c3b] focus-visible:outline-2 focus-visible:outline-[#538367]" [routerLinkActiveOptions]="topicLinkMatchOptions" ariaCurrentWhenActive="location">
+          <ng-icon name="lucideSettings" size="1.1rem" aria-hidden="true" />
+          <span>Preferences</span>
         </a>
-        <a routerLink="." fragment="columns" class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#25372b] hover:bg-[#edf5ef] hover:text-[#245c3b] focus-visible:outline-2 focus-visible:outline-[#538367]">
-          <ng-icon name="lucideLayoutDashboard" size="1.1rem" aria-hidden="true" />Table columns
+        <a [routerLink]="['/settings']" fragment="columns" routerLinkActive="bg-[#e4f0e7] font-bold" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[#25372b] hover:bg-[#edf5ef] hover:text-[#245c3b] focus-visible:outline-2 focus-visible:outline-[#538367]" [routerLinkActiveOptions]="topicLinkMatchOptions" ariaCurrentWhenActive="location">
+          <ng-icon name="lucideLayoutDashboard" size="1.1rem" aria-hidden="true" />
+          <span>Table columns</span>
         </a>
-        <a routerLink="." fragment="filters" class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#25372b] hover:bg-[#edf5ef] hover:text-[#245c3b] focus-visible:outline-2 focus-visible:outline-[#538367]">
-          <ng-icon name="lucideStar" size="1.1rem" aria-hidden="true" />Saved filters
+        <a [routerLink]="['/settings']" fragment="filters" routerLinkActive="bg-[#e4f0e7] font-bold" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[#25372b] hover:bg-[#edf5ef] hover:text-[#245c3b] focus-visible:outline-2 focus-visible:outline-[#538367]" [routerLinkActiveOptions]="topicLinkMatchOptions" ariaCurrentWhenActive="location">
+          <ng-icon name="lucideStar" size="1.1rem" aria-hidden="true" />
+          <span>Saved filters</span>
         </a>
       </nav>
       <div class="hidden rounded-xl bg-[#eaf1ec] p-4 xl:block">
