@@ -1,66 +1,119 @@
 <section class="grid gap-5" aria-labelledby="page-title">
-  <app-page-header eyebrow="WORKSPACE / PREFERENCES" title="Settings"
-    description="Personalize this browser for your employee account. Changes are saved automatically." />
+  <app-page-header eyebrow="YOUR WORKSPACE, YOUR WAY" title="Settings"
+    description="Manage your profile and fine-tune your everyday workspace." />
 
-  <div class="grid items-start gap-5 xl:grid-cols-2">
-    <section class="grid gap-4 rounded-xl border border-[#e5eae6] bg-white p-5" aria-labelledby="general-settings-title">
-      <h2 id="general-settings-title" class="m-0 text-base font-semibold text-[#24372b]">General</h2>
-      <label for="default-rows-per-page" class="grid gap-1 text-sm font-medium text-[#25372b]">
-        Default rows per page
-        <select id="default-rows-per-page" class="min-h-10 w-full rounded-lg border border-[#d6dfd8] bg-white px-3 focus-visible:outline-2 focus-visible:outline-[#538367]"
-          (change)="selectPageSize($event)">
-          @for (size of pageSizes; track size) {
-            <option [value]="size" [selected]="size === settingsService.settings().pageSize">{{ size === 'all' ? 'All' : size }}</option>
+  <div class="grid items-start gap-5 lg:grid-cols-[--spacing(60)_minmax(0,1fr)]">
+    <aside class="grid gap-5 lg:sticky lg:top-5">
+      <nav aria-label="Settings sections" class="flex flex-wrap gap-1 rounded-xl border border-[#e5eae6] bg-white p-2 xl:grid">
+        <a routerLink="." fragment="profile" class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#25372b] hover:bg-[#edf5ef] hover:text-[#245c3b] focus-visible:outline-2 focus-visible:outline-[#538367]">
+          <ng-icon name="lucideUserRound" size="1.1rem" aria-hidden="true" />My profile
+        </a>
+        <a routerLink="." fragment="preferences" class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#25372b] hover:bg-[#edf5ef] hover:text-[#245c3b] focus-visible:outline-2 focus-visible:outline-[#538367]">
+          <ng-icon name="lucideSettings" size="1.1rem" aria-hidden="true" />Preferences
+        </a>
+        <a routerLink="." fragment="columns" class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#25372b] hover:bg-[#edf5ef] hover:text-[#245c3b] focus-visible:outline-2 focus-visible:outline-[#538367]">
+          <ng-icon name="lucideLayoutDashboard" size="1.1rem" aria-hidden="true" />Table columns
+        </a>
+        <a routerLink="." fragment="filters" class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#25372b] hover:bg-[#edf5ef] hover:text-[#245c3b] focus-visible:outline-2 focus-visible:outline-[#538367]">
+          <ng-icon name="lucideStar" size="1.1rem" aria-hidden="true" />Saved filters
+        </a>
+      </nav>
+      <div class="hidden rounded-xl bg-[#eaf1ec] p-4 xl:block">
+        <ng-icon name="lucideInfo" size="1.15rem" class="text-[#376448]" aria-hidden="true" />
+        <p class="mb-1 mt-2 text-xs font-semibold text-[#25372b]">Make yourself at home</p>
+        <p class="m-0 text-xs leading-5 text-[#52635a]">Your profile and preferences stay in this browser. They won't sync to other devices.</p>
+      </div>
+    </aside>
+
+    <div class="grid min-w-0 gap-5">
+      <app-profile-settings />
+
+      <section id="preferences" tabindex="-1" class="scroll-mt-5 overflow-hidden rounded-2xl border border-[#dfe7e1] bg-white shadow-sm focus-visible:outline-2 focus-visible:outline-[#538367]" aria-labelledby="general-settings-title">
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[#e5eae6] px-5 py-5 sm:px-7">
+          <div>
+            <h2 id="general-settings-title" class="m-0 text-lg font-semibold text-[#24372b]">Workspace preferences</h2>
+            <p class="mb-0 mt-1 text-sm text-[#52635a]">Small adjustments for a workspace that works for you.</p>
+          </div>
+          <span class="rounded-full bg-[#edf5ef] px-2.5 py-1 text-xs font-medium text-[#326343]">Automatically saved</span>
+        </div>
+        <div class="grid gap-5 px-5 py-5 sm:grid-cols-2 sm:px-7">
+          <label for="default-rows-per-page" class="grid content-start gap-2 text-sm font-medium text-[#25372b]">
+            Default rows per page
+            <select id="default-rows-per-page" class="min-h-11 w-full rounded-lg border border-[#cbd9cf] bg-white px-3 focus-visible:outline-2 focus-visible:outline-[#538367]"
+              (change)="selectPageSize($event)">
+              @for (size of pageSizes; track size) {
+                <option [value]="size" [selected]="size === settingsService.settings().pageSize">{{ size === 'all' ? 'All' : size }}</option>
+              }
+            </select>
+            <span class="text-xs font-normal text-[#52635a]">Choose how many records to see at a time.</span>
+          </label>
+          <label for="date-format" class="grid content-start gap-2 text-sm font-medium text-[#25372b]">
+            Date and time format
+            <select id="date-format" class="min-h-11 w-full rounded-lg border border-[#cbd9cf] bg-white px-3 focus-visible:outline-2 focus-visible:outline-[#538367]"
+              [value]="settingsService.settings().dateFormat" (change)="setDateFormat($event)">
+              <option value="medium">Detailed</option>
+              <option value="short">Short</option>
+            </select>
+          </label>
+          <label for="date-zone" class="grid content-start gap-2 text-sm font-medium text-[#25372b] sm:col-span-2">
+            Date and time zone
+            <select id="date-zone" class="min-h-11 w-full rounded-lg border border-[#cbd9cf] bg-white px-3 focus-visible:outline-2 focus-visible:outline-[#538367]"
+              [value]="settingsService.settings().dateZone" (change)="setDateZone($event)">
+              <option value="local">Browser local time</option>
+              <option value="utc">UTC</option>
+            </select>
+          </label>
+        </div>
+        <div class="border-t border-[#e5eae6] px-5 sm:px-7">
+          @for (option of displayOptions; track option.key) {
+            <label class="flex cursor-pointer items-center justify-between gap-5 border-b border-[#edf0ed] py-4 last:border-b-0">
+              <span>
+                <span class="block text-sm font-medium text-[#25372b]">{{ option.label }}</span>
+                <span class="mt-1 block text-xs leading-5 text-[#52635a]">{{ option.description }}</span>
+              </span>
+              <input type="checkbox" class="peer sr-only" [attr.aria-label]="option.label" [checked]="settingsService.settings()[option.key]" (change)="setBoolean(option.key, $event)" />
+              <span aria-hidden="true" class="relative h-6 w-11 shrink-0 rounded-full bg-[#798a7f] transition-colors after:absolute after:left-1 after:top-1 after:size-4 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-[#245c3b] peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#538367]"></span>
+            </label>
           }
-        </select>
-      </label>
-      <label for="date-format" class="grid gap-1 text-sm font-medium text-[#25372b]">
-        Date and time format
-        <select id="date-format" class="min-h-10 w-full rounded-lg border border-[#d6dfd8] bg-white px-3 focus-visible:outline-2 focus-visible:outline-[#538367]"
-          [value]="settingsService.settings().dateFormat" (change)="setDateFormat($event)">
-          <option value="medium">Detailed</option>
-          <option value="short">Short</option>
-        </select>
-      </label>
-      <label for="date-zone" class="grid gap-1 text-sm font-medium text-[#25372b]">
-        Date and time zone
-        <select id="date-zone" class="min-h-10 w-full rounded-lg border border-[#d6dfd8] bg-white px-3 focus-visible:outline-2 focus-visible:outline-[#538367]"
-          [value]="settingsService.settings().dateZone" (change)="setDateZone($event)">
-          <option value="local">Browser local time</option>
-          <option value="utc">UTC</option>
-        </select>
-      </label>
-      <label class="flex items-center gap-2 text-sm text-[#25372b]"><input type="checkbox" class="size-4 accent-[#245c3b]" [checked]="settingsService.settings().sidebarCollapsed" (change)="setBoolean('sidebarCollapsed', $event)" /> Compact desktop sidebar</label>
-      <label class="flex items-center gap-2 text-sm text-[#25372b]"><input type="checkbox" class="size-4 accent-[#245c3b]" [checked]="settingsService.settings().filtersOpen" (change)="setBoolean('filtersOpen', $event)" /> Open table filters by default</label>
-      <label class="flex items-center gap-2 text-sm text-[#25372b]"><input type="checkbox" class="size-4 accent-[#245c3b]" [checked]="settingsService.settings().compactRows" (change)="setBoolean('compactRows', $event)" /> Compact table rows</label>
-      <label class="flex items-center gap-2 text-sm text-[#25372b]"><input type="checkbox" class="size-4 accent-[#245c3b]" [checked]="settingsService.settings().stripedRows" (change)="setBoolean('stripedRows', $event)" /> Alternate table row shading</label>
-      <label class="flex items-center gap-2 text-sm text-[#25372b]"><input type="checkbox" class="size-4 accent-[#245c3b]" [checked]="settingsService.settings().reduceMotion" (change)="setBoolean('reduceMotion', $event)" /> Reduce interface animations</label>
-    </section>
+        </div>
+      </section>
 
-    <section class="grid gap-4 rounded-xl border border-[#e5eae6] bg-white p-5" aria-labelledby="columns-title">
-      <h2 id="columns-title" class="m-0 text-base font-semibold text-[#24372b]">Table columns</h2>
-      @if (currentKind(); as kind) {
-        <label for="workspace" class="grid gap-1 text-sm font-medium text-[#25372b]">
-          Workspace
-          <select id="workspace" class="min-h-10 w-full rounded-lg border border-[#d6dfd8] bg-white px-3 focus-visible:outline-2 focus-visible:outline-[#538367]"
-            (change)="selectKind($event)">
-            @for (option of kinds(); track option) {
-              <option [value]="option" [selected]="option === kind">{{ entityLabels[option] }}</option>
-            }
-          </select>
-        </label>
-        <app-column-settings [columns]="columns()" [preferences]="settingsService.settings().columns[kind]"
-          (columnsChange)="setColumns($event)" />
-      } @else {
-        <p class="m-0 text-sm text-[#52635a]">No workspaces are available for your role.</p>
-      }
-    </section>
-  </div>
+      <section id="columns" tabindex="-1" class="scroll-mt-5 overflow-hidden rounded-2xl border border-[#dfe7e1] bg-white shadow-sm focus-visible:outline-2 focus-visible:outline-[#538367]" aria-labelledby="columns-title">
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[#e5eae6] px-5 py-5 sm:px-7">
+          <div>
+            <h2 id="columns-title" class="m-0 text-lg font-semibold text-[#24372b]">Table columns</h2>
+            <p class="mb-0 mt-1 text-sm text-[#52635a]">Keep what matters in view. Choose and reorder columns for each workspace.</p>
+          </div>
+        </div>
+        @if (currentKind(); as kind) {
+          <div class="border-b border-[#e5eae6] px-5 py-5 sm:px-7">
+            <label for="workspace" class="grid content-start gap-2 text-sm font-medium text-[#25372b]">
+              Workspace
+              <select id="workspace" class="min-h-11 w-full rounded-lg border border-[#cbd9cf] bg-white px-3 focus-visible:outline-2 focus-visible:outline-[#538367]"
+                (change)="selectKind($event)">
+                @for (option of kinds(); track option) {
+                  <option [value]="option" [selected]="option === kind">{{ entityLabels[option] }}</option>
+                }
+              </select>
+            </label>
+          </div>
+          <app-column-settings [columns]="columns()" [preferences]="settingsService.settings().columns[kind]"
+            (columnsChange)="setColumns($event)" />
+        } @else {
+          <p class="m-0 text-sm text-[#52635a]">No workspaces are available for your role.</p>
+        }
+      </section>
 
-  <app-filter-presets />
+      <app-filter-presets />
 
-  <div>
-    <button type="button" class="cursor-pointer rounded-lg border border-[#d6dfd8] bg-white px-4 py-2 text-sm font-semibold text-[#25372b] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-[#538367]"
-      (click)="settingsService.reset()">Reset all settings</button>
+      <section class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#dfe7e1] p-5 sm:p-7" aria-labelledby="reset-title">
+        <div>
+          <h2 id="reset-title" class="m-0 text-sm font-semibold text-[#24372b]">A fresh start</h2>
+          <p class="mb-0 mt-1 max-w-md text-xs leading-5 text-[#52635a]">Restore default workspace preferences. Your profile, photo, saved filters, and records won't change.</p>
+        </div>
+        <button type="button" class="min-h-10 cursor-pointer rounded-lg border border-[#d6dfd8] bg-white px-4 py-2 text-sm font-semibold text-[#25372b] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-[#538367]"
+          (click)="settingsService.reset()">Reset all settings</button>
+      </section>
+    </div>
   </div>
 </section>

@@ -1,0 +1,5 @@
+@if (photo(); as source) {
+  <img [src]="source" alt="Profile avatar" class="size-full object-cover" />
+} @else {
+  {{ initials() }}
+}

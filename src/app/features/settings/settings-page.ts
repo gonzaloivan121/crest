@@ -1,4 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { NgIcon } from '@ng-icons/core';
 import { AuthService } from '../../auth/auth.service';
 import {
   EntityKind, entityDefinitions, entityKinds, entityLabels, getWorkspaceColumns,
@@ -8,9 +10,10 @@ import { PageHeader } from '../../shared/page-header/page-header';
 import { ColumnSettings } from './column-settings';
 import { AppSettings, ColumnPreference, SettingsService } from './settings.service';
 import { FilterPresets } from './filter-presets';
+import { ProfileSettings } from './profile-settings';
 
 @Component({
-  imports: [PageHeader, ColumnSettings, FilterPresets],
+  imports: [PageHeader, ColumnSettings, FilterPresets, ProfileSettings, RouterLink, NgIcon],
   selector: 'app-settings-page',
   templateUrl: './settings-page.html',
 })
@@ -29,6 +32,13 @@ export class SettingsPage {
   });
   protected readonly entityLabels = entityLabels;
   protected readonly pageSizes = tablePageSizeOptions;
+  protected readonly displayOptions = [
+    { key: 'sidebarCollapsed', label: 'Compact desktop sidebar', description: 'Make more room for your workspace with icon-only navigation.' },
+    { key: 'filtersOpen', label: 'Open table filters by default', description: 'Keep filtering tools ready when you open a workspace.' },
+    { key: 'compactRows', label: 'Compact table rows', description: 'Fit more records on screen with a denser table layout.' },
+    { key: 'stripedRows', label: 'Alternate table row shading', description: 'Make long tables easier to scan with subtle row stripes.' },
+    { key: 'reduceMotion', label: 'Reduce interface animations', description: 'Use simpler transitions for a calmer browsing experience.' },
+  ] as const;
 
   protected selectKind(event: Event): void {
     if (!(event.target instanceof HTMLSelectElement)) return;

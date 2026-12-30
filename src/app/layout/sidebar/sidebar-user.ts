@@ -1,8 +1,9 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
+import { UserAvatar } from '../../shared/user-avatar/user-avatar';
 
 @Component({
-  imports: [NgIcon],
+  imports: [NgIcon, UserAvatar],
   selector: 'app-sidebar-user',
   templateUrl: './sidebar-user.html',
 })
@@ -10,13 +11,6 @@ export class SidebarUser {
   readonly name = input.required<string>();
   readonly role = input('');
   readonly compact = input(false);
+  readonly photo = input<string | null>(null);
   readonly signOut = output<void>();
-  protected readonly initials = computed(() =>
-    this.name()
-      .split(/\s+/)
-      .filter((part) => part.length > 0)
-      .slice(0, 2)
-      .map((part) => part[0].toLocaleUpperCase())
-      .join(''),
-  );
 }

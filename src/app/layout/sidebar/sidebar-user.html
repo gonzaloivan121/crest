@@ -3,13 +3,12 @@
   [class.flex-col]="compact()"
   [class.gap-2]="compact()"
 >
-  <span
-    class="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#b7e4c7] text-xs font-bold text-[#173d2b]"
+  <app-user-avatar
+    class="size-8 text-xs"
+    [name]="name()"
+    [photo]="photo()"
     [attr.title]="compact() ? name() : null"
-    aria-hidden="true"
-  >
-    {{ initials() }}
-  </span>
+  />
   @if (!compact()) {
     <span class="min-w-0 flex-1">
       <strong class="block truncate text-sm text-white">{{ name() }}</strong>

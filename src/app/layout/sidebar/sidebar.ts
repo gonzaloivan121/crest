@@ -5,6 +5,7 @@ import { filter, map } from 'rxjs';
 import { NgIcon } from '@ng-icons/core';
 import { AppIconName } from '../../app.icons';
 import { AuthService } from '../../auth/auth.service';
+import { ProfileService } from '../../features/settings/profile.service';
 import { EntityKind, entityLabels } from '../../domain/master-data';
 import { SidebarBrand } from './sidebar-brand';
 import { SidebarDropdown } from './sidebar-dropdown';
@@ -84,6 +85,7 @@ export class Sidebar {
     { initialValue: this.router.url },
   );
   protected readonly auth = inject(AuthService);
+  protected readonly profile = inject(ProfileService);
   readonly open = input(false);
   readonly collapsed = input(false);
   readonly toggleCollapsed = output<void>();
@@ -100,7 +102,7 @@ export class Sidebar {
     icon: 'lucideMap',
   };
   protected readonly helpItem: SidebarLinkItem = {
-    label: 'Help and Support',
+    label: 'Help',
     url: '/help',
     icon: 'lucideCircleHelp',
   };

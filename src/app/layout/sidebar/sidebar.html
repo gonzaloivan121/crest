@@ -56,6 +56,7 @@
         <app-sidebar-user
           [name]="employee.fields['fullName']?.toString() ?? employee.id"
           [role]="auth.roleName()"
+          [photo]="profile.photo()"
           [compact]="collapsed()"
           (signOut)="signOut.emit()"
         />
