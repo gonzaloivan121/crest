@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { AppLayout } from './layout/app-layout';
+import { AppLayout } from '../app-layout/app-layout';
 
 @Component({
   imports: [AppLayout],

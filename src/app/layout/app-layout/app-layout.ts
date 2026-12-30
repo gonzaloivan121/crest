@@ -4,11 +4,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet, Scroll } from '@angular/router';
 import { filter } from 'rxjs';
 import { NgIcon } from '@ng-icons/core';
-import { AuthService } from '../auth/auth.service';
-import { Sidebar } from './sidebar/sidebar';
-import { SidebarBrand } from './sidebar/sidebar-brand';
-import { Topbar } from './topbar/topbar';
-import { SettingsService } from '../features/settings/settings.service';
+import { AuthService } from '../../core/services/auth-service/auth.service';
+import { Sidebar } from '../sidebar/sidebar';
+import { SidebarBrand } from '../sidebar/sidebar-brand/sidebar-brand';
+import { Topbar } from '../topbar/topbar';
+import { SettingsService } from '../../features/settings/services/settings-service/settings.service';
 
 function isDesktopViewport(): boolean {
   return typeof matchMedia !== 'function' || matchMedia('(min-width: 761px)').matches;
@@ -27,7 +27,9 @@ export class AppLayout {
   protected readonly sidebarOpen = signal(false);
   protected readonly settings = inject(SettingsService);
   private readonly desktop = signal(isDesktopViewport());
-  protected readonly collapsed = computed(() => this.settings.settings().sidebarCollapsed && this.desktop());
+  protected readonly collapsed = computed(
+    () => this.settings.settings().sidebarCollapsed && this.desktop(),
+  );
 
   constructor() {
     this.router.events

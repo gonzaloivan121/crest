@@ -16,7 +16,7 @@
       >
         <ng-icon [name]="icon()" size="1rem" aria-hidden="true" />
       </span>
-      
+
       @if (!collapsed()) {
         <span class="block truncate">{{ label() }}</span>
       }
@@ -24,7 +24,8 @@
 
     @if (!collapsed()) {
       <ng-icon
-        name="lucideChevronDown" size="1rem"
+        name="lucideChevronDown"
+        size="1rem"
         class="transition-transform duration-300 ease-in-out motion-reduce:transition-none"
         [class.rotate-180]="expanded()"
         aria-hidden="true"
@@ -40,10 +41,7 @@
       [attr.aria-hidden]="!expanded()"
       [attr.inert]="expanded() ? null : ''"
     >
-      <div
-        class="min-h-0 overflow-hidden transition-[margin]"
-        [class.-mt-2]="expanded()"
-      >
+      <div class="min-h-0 overflow-hidden transition-[margin]" [class.-mt-2]="expanded()">
         <div class="ml-4 grid gap-2 border-l border-[#324339] p-2 pt-4">
           @for (item of items(); track item.url) {
             <app-sidebar-link [item]="item" />

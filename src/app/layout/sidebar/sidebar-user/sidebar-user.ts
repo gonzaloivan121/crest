@@ -1,6 +1,6 @@
 import { Component, input, output } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { UserAvatar } from '../../shared/user-avatar/user-avatar';
+import { UserAvatar } from '../../../shared/components/user-avatar/user-avatar';
 
 @Component({
   imports: [NgIcon, UserAvatar],

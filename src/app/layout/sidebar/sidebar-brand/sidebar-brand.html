@@ -1,0 +1,21 @@
+<a
+  [class]="
+    compact()
+      ? 'flex h-11 items-center gap-3 rounded-xl pl-1 text-inherit no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]'
+      : 'mb-3 flex h-11 shrink-0 items-center gap-3 rounded-xl pl-1 text-inherit no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]'
+  "
+  routerLink="/"
+  aria-label="CREST operations home"
+>
+  <span
+    class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#b7e4c7] text-lg font-extrabold text-[#173d2b]"
+  >
+    C
+  </span>
+  @if (!collapsed()) {
+    <span class="block min-w-0 flex-1">
+      <strong class="block truncate text-lg tracking-widest">CREST</strong>
+      <small class="block truncate text-xs text-[#a8b7ae]">Regulatory operations</small>
+    </span>
+  }
+</a>

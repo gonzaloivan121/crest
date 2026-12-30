@@ -1,7 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { AppIconName } from '../../app.icons';
-import { SidebarLink, SidebarLinkItem } from './sidebar-link';
+import { AppIconName } from '../../../app.icons';
+import { SidebarLink, SidebarLinkItem } from '../sidebar-link/sidebar-link';
 
 @Component({
   imports: [NgIcon, SidebarLink],

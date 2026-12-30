@@ -4,14 +4,14 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { NgIcon } from '@ng-icons/core';
 import { AppIconName } from '../../app.icons';
-import { AuthService } from '../../auth/auth.service';
-import { ProfileService } from '../../features/settings/profile.service';
+import { AuthService } from '../../core/services/auth-service/auth.service';
+import { ProfileService } from '../../features/settings/services/profile-service/profile.service';
 import { EntityKind, entityLabels } from '../../domain/master-data';
-import { SidebarBrand } from './sidebar-brand';
-import { SidebarDropdown } from './sidebar-dropdown';
-import { SidebarLink, SidebarLinkItem } from './sidebar-link';
-import { SidebarSeparator } from './sidebar-separator';
-import { SidebarUser } from './sidebar-user';
+import { SidebarBrand } from './sidebar-brand/sidebar-brand';
+import { SidebarDropdown } from './sidebar-dropdown/sidebar-dropdown';
+import { SidebarLink, SidebarLinkItem } from './sidebar-link/sidebar-link';
+import { SidebarSeparator } from './sidebar-separator/sidebar-separator';
+import { SidebarUser } from './sidebar-user/sidebar-user';
 
 const entityIcons = {
   employees: 'lucideUsers',
@@ -131,8 +131,12 @@ export class Sidebar {
     ariaLabel: entityLabels['addresses'],
   };
   protected readonly expandedGroups = signal<Readonly<Record<string, boolean>>>({});
-  protected readonly canReadLocations = computed(() => this.auth.hasPermission('locations', 'Read'));
-  protected readonly canReadAddresses = computed(() => this.auth.hasPermission('addresses', 'Read'));
+  protected readonly canReadLocations = computed(() =>
+    this.auth.hasPermission('locations', 'Read'),
+  );
+  protected readonly canReadAddresses = computed(() =>
+    this.auth.hasPermission('addresses', 'Read'),
+  );
   protected readonly sidebarClasses = computed(() => {
     const mobileState = this.open()
       ? 'max-[760px]:visible max-[760px]:translate-x-0 max-[760px]:opacity-100'
@@ -151,8 +155,7 @@ export class Sidebar {
     return group.kinds.some(
       (kind) =>
         this.auth.hasPermission(kind, 'Read') &&
-        (currentPath === `/workspace/${kind}` ||
-          currentPath.startsWith(`/workspace/${kind}/`)),
+        (currentPath === `/workspace/${kind}` || currentPath.startsWith(`/workspace/${kind}/`)),
     );
   }
 
