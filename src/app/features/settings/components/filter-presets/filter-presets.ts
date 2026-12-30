@@ -1,15 +1,36 @@
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
-import { AuthService } from '../../auth/auth.service';
-import { MASTER_DATA_REPOSITORY } from '../../data/master-data.store';
 import {
-  EntityColumnFilter, EntityColumnFilters, EntityKind, entityDefinitions, entityKinds, entityLabels,
-  getEntityColumnFilterDefinitions, getEntityReferenceData, getWorkspaceColumns, isColumnFilterActive, isEntityKind,
-} from '../../domain/master-data';
-import { ColumnFilter } from '../../shared/column-filter/column-filter';
-import { DeleteConfirmation } from '../../shared/delete-confirmation/delete-confirmation';
-import { FilterPreset, FilterPresetsService } from './filter-presets.service';
-import { SettingsService } from './settings.service';
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { AuthService } from '../../../../core/services/auth-service/auth.service';
+import { MASTER_DATA_REPOSITORY } from '../../../../core/services/master-data-store/master-data.store';
+import {
+  EntityColumnFilter,
+  EntityColumnFilters,
+  EntityKind,
+  entityDefinitions,
+  entityKinds,
+  entityLabels,
+  getEntityColumnFilterDefinitions,
+  getEntityReferenceData,
+  getWorkspaceColumns,
+  isColumnFilterActive,
+  isEntityKind,
+} from '../../../../domain/master-data';
+import { ColumnFilter } from '../../../../shared/components/column-filter/column-filter';
+import { DeleteConfirmation } from '../../../../shared/components/delete-confirmation/delete-confirmation';
+import {
+  FilterPreset,
+  FilterPresetsService,
+} from '../../services/filter-presets-service/filter-presets.service';
+import { SettingsService } from '../../services/settings-service/settings.service';
 
 @Component({
   selector: 'app-filter-presets',
@@ -26,9 +47,13 @@ export class FilterPresets {
   private readonly filterSection = viewChild.required<ElementRef<HTMLElement>>('filterSection');
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
   private readonly createButton = viewChild<ElementRef<HTMLButtonElement>>('createButton');
-  protected readonly kinds = computed(() => entityKinds.filter((kind) => this.auth.hasPermission(kind, 'Read')));
+  protected readonly kinds = computed(() =>
+    entityKinds.filter((kind) => this.auth.hasPermission(kind, 'Read')),
+  );
   protected readonly labels = entityLabels;
-  protected readonly presets = computed(() => this.service.presets().filter((preset) => this.kinds().includes(preset.kind)));
+  protected readonly presets = computed(() =>
+    this.service.presets().filter((preset) => this.kinds().includes(preset.kind)),
+  );
   protected readonly editing = signal(false);
   protected readonly deleteTarget = signal<FilterPreset | null>(null);
   protected readonly id = signal<string | null>(null);
@@ -42,8 +67,18 @@ export class FilterPresets {
     if (!kind || !this.kinds().includes(kind)) return [];
     const definition = entityDefinitions[kind];
     const settings = this.settings.settings();
-    const references = getEntityReferenceData(kind, definition, this.repository.snapshot(), undefined, settings.dateZone, settings.dateFormat);
-    return getEntityColumnFilterDefinitions({ ...definition, columns: getWorkspaceColumns(definition) }, references);
+    const references = getEntityReferenceData(
+      kind,
+      definition,
+      this.repository.snapshot(),
+      undefined,
+      settings.dateZone,
+      settings.dateFormat,
+    );
+    return getEntityColumnFilterDefinitions(
+      { ...definition, columns: getWorkspaceColumns(definition) },
+      references,
+    );
   });
 
   constructor() {
@@ -73,7 +108,11 @@ export class FilterPresets {
   }
 
   protected setKind(event: Event): void {
-    if (event.target instanceof HTMLSelectElement && isEntityKind(event.target.value) && this.kinds().includes(event.target.value)) {
+    if (
+      event.target instanceof HTMLSelectElement &&
+      isEntityKind(event.target.value) &&
+      this.kinds().includes(event.target.value)
+    ) {
       this.kind.set(event.target.value);
       this.filters.set({});
     }
@@ -95,7 +134,11 @@ export class FilterPresets {
     if (!kind || !this.name().trim()) return;
     this.service.save({
       ...(this.id() ? { id: this.id() ?? undefined } : {}),
-      kind, name: this.name(), query: this.query(), filters: this.filters(), favorite: this.favorite(),
+      kind,
+      name: this.name(),
+      query: this.query(),
+      filters: this.filters(),
+      favorite: this.favorite(),
     });
     this.closeEditor();
   }

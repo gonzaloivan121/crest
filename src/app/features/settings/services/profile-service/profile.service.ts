@@ -1,6 +1,6 @@
 import { computed, inject, Service, signal } from '@angular/core';
-import { AuthService } from '../../auth/auth.service';
-import { MASTER_DATA_REPOSITORY } from '../../data/master-data.store';
+import { AuthService } from '../../../../core/services/auth-service/auth.service';
+import { MASTER_DATA_REPOSITORY } from '../../../../core/services/master-data-store/master-data.store';
 
 interface ProfileDetails {
   readonly fullName: string;
@@ -28,10 +28,15 @@ export class ProfileService {
     const fullName = details.fullName.trim();
     const email = details.email.trim();
     if (!fullName || !email) throw new Error('Full name and email are required.');
-    if (this.repository.list('employees').some((record) =>
-      record.id !== employee.id &&
-      String(record.fields['email'] ?? '').trim().toLocaleLowerCase() === email.toLocaleLowerCase(),
-    )) {
+    if (
+      this.repository.list('employees').some(
+        (record) =>
+          record.id !== employee.id &&
+          String(record.fields['email'] ?? '')
+            .trim()
+            .toLocaleLowerCase() === email.toLocaleLowerCase(),
+      )
+    ) {
       throw new Error('This email is already used by another employee.');
     }
     this.repository.update('employees', employee.id, {

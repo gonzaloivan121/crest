@@ -1,16 +1,25 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { AuthService } from '../../auth/auth.service';
+import { AuthService } from '../../../../core/services/auth-service/auth.service';
 import {
-  EntityKind, entityDefinitions, entityKinds, entityLabels, getWorkspaceColumns,
-  isEntityKind, tablePageSizeOptions,
-} from '../../domain/master-data';
-import { PageHeader } from '../../shared/page-header/page-header';
-import { ColumnSettings } from './column-settings';
-import { AppSettings, ColumnPreference, SettingsService } from './settings.service';
-import { FilterPresets } from './filter-presets';
-import { ProfileSettings } from './profile-settings';
+  EntityKind,
+  entityDefinitions,
+  entityKinds,
+  entityLabels,
+  getWorkspaceColumns,
+  isEntityKind,
+  tablePageSizeOptions,
+} from '../../../../domain/master-data';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { ColumnSettings } from '../column-settings/column-settings';
+import {
+  AppSettings,
+  ColumnPreference,
+  SettingsService,
+} from '../../services/settings-service/settings.service';
+import { FilterPresets } from '../filter-presets/filter-presets';
+import { ProfileSettings } from '../profile-settings/profile-settings';
 
 @Component({
   imports: [

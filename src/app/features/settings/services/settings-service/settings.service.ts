@@ -1,5 +1,5 @@
 import { computed, inject, Service, signal } from '@angular/core';
-import { AuthService } from '../../auth/auth.service';
+import { AuthService } from '../../../../core/services/auth-service/auth.service';
 import {
   EntityColumn,
   EntityKind,
@@ -8,7 +8,7 @@ import {
   isEntityKind,
   TablePageSize,
   tablePageSizeOptions,
-} from '../../domain/master-data';
+} from '../../../../domain/master-data';
 
 export interface ColumnPreference {
   readonly key: string;
@@ -50,8 +50,12 @@ export function resolveColumns(
     seen.add(column.key);
     return true;
   });
-  return [...ordered, ...columns.filter((column) => !seen.has(column.key))
-    .map((column) => ({ key: column.key, visible: true }))];
+  return [
+    ...ordered,
+    ...columns
+      .filter((column) => !seen.has(column.key))
+      .map((column) => ({ key: column.key, visible: true })),
+  ];
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -74,7 +78,8 @@ function isValidSettingsValue(value: unknown): value is ValidSettingsValue {
   if (!isObject(value)) {
     return false;
   }
-  return tablePageSizeOptions.some((size) => size === value['pageSize']) &&
+  return (
+    tablePageSizeOptions.some((size) => size === value['pageSize']) &&
     typeof value['sidebarCollapsed'] === 'boolean' &&
     typeof value['filtersOpen'] === 'boolean' &&
     typeof value['compactRows'] === 'boolean' &&
@@ -82,13 +87,14 @@ function isValidSettingsValue(value: unknown): value is ValidSettingsValue {
     (value['dateZone'] === 'local' || value['dateZone'] === 'utc') &&
     (value['dateFormat'] === 'medium' || value['dateFormat'] === 'short') &&
     typeof value['reduceMotion'] === 'boolean' &&
-    isObject(value['columns']);
+    isObject(value['columns'])
+  );
 }
 
 function isColumnPreference(value: unknown): value is ColumnPreference {
-  return isObject(value) &&
-    typeof value['key'] === 'string' &&
-    typeof value['visible'] === 'boolean';
+  return (
+    isObject(value) && typeof value['key'] === 'string' && typeof value['visible'] === 'boolean'
+  );
 }
 
 function isColumnPreferences(value: unknown): value is ColumnPreference[] {

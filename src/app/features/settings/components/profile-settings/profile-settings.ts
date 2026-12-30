@@ -1,9 +1,17 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
-import { email, form, FormField, maxLength, required, submit, validate } from '@angular/forms/signals';
+import {
+  email,
+  form,
+  FormField,
+  maxLength,
+  required,
+  submit,
+  validate,
+} from '@angular/forms/signals';
 import { NgIcon } from '@ng-icons/core';
-import { AuthService } from '../../auth/auth.service';
-import { UserAvatar } from '../../shared/user-avatar/user-avatar';
-import { ProfileService } from './profile.service';
+import { AuthService } from '../../../../core/services/auth-service/auth.service';
+import { UserAvatar } from '../../../../shared/components/user-avatar/user-avatar';
+import { ProfileService } from '../../services/profile-service/profile.service';
 
 @Component({
   selector: 'app-profile-settings',
@@ -26,15 +34,17 @@ export class ProfileSettings {
     required(path.fullName, { message: 'Enter your full name.' });
     maxLength(path.fullName, 100, { message: 'Use 100 characters or fewer.' });
     validate(path.fullName, ({ value }) =>
-      value().length > 0 && !value().trim() ? { kind: 'required', message: 'Enter your full name.' } : null,
+      value().length > 0 && !value().trim()
+        ? { kind: 'required', message: 'Enter your full name.' }
+        : null,
     );
     required(path.email, { message: 'Enter your email address.' });
     email(path.email, { message: 'Enter a valid email address.' });
     maxLength(path.email, 254, { message: 'Use 254 characters or fewer.' });
     maxLength(path.phone, 50, { message: 'Use 50 characters or fewer.' });
   });
-  protected readonly changed = computed(() =>
-    JSON.stringify(this.details()) !== JSON.stringify(this.savedDetails()),
+  protected readonly changed = computed(
+    () => JSON.stringify(this.details()) !== JSON.stringify(this.savedDetails()),
   );
   protected readonly savingPhoto = signal(false);
   protected readonly photoError = signal('');
@@ -54,7 +64,8 @@ export class ProfileSettings {
           this.saveMessage.set('Your profile has been updated.');
           return undefined;
         } catch (error) {
-          const message = error instanceof Error ? error.message : 'Your profile could not be saved. Try again.';
+          const message =
+            error instanceof Error ? error.message : 'Your profile could not be saved. Try again.';
           this.saveError.set(message);
           return { kind: 'save', message };
         }
@@ -81,9 +92,13 @@ export class ProfileSettings {
       await this.profile.uploadPhoto(file);
       this.photoMessage.set('Profile photo updated.');
     } catch (error) {
-      this.photoError.set(error instanceof DOMException && error.name === 'QuotaExceededError'
-        ? 'Browser storage is full. Try a smaller photo or free up space.'
-        : error instanceof Error ? error.message : 'Your photo could not be saved. Try again.');
+      this.photoError.set(
+        error instanceof DOMException && error.name === 'QuotaExceededError'
+          ? 'Browser storage is full. Try a smaller photo or free up space.'
+          : error instanceof Error
+            ? error.message
+            : 'Your photo could not be saved. Try again.',
+      );
     } finally {
       this.savingPhoto.set(false);
     }
@@ -96,7 +111,9 @@ export class ProfileSettings {
       this.profile.removePhoto();
       this.photoMessage.set('Profile photo removed. Your initials will be shown instead.');
     } catch (error) {
-      this.photoError.set(error instanceof Error ? error.message : 'Your photo could not be removed. Try again.');
+      this.photoError.set(
+        error instanceof Error ? error.message : 'Your photo could not be removed. Try again.',
+      );
     }
   }
 }
