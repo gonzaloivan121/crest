@@ -2,54 +2,7 @@
   <app-page-header eyebrow="WORKSPACE / PREFERENCES" title="Help"
     description="Documentation and tutorials for navigating CREST and managing operational records." />
 
-  <div class="rounded-xl border border-[#cfe0d3] bg-[#edf5ef] p-4 sm:p-5">
-    <label for="help-search" class="mb-2 block text-sm font-semibold text-[#294735]">Search this guide</label>
-    <div class="flex gap-2">
-      <input id="help-search" type="search" [value]="searchQuery()" (input)="updateSearch($event, helpContent)"
-        placeholder="Search tutorials, workspaces, settings, and FAQs"
-        class="min-h-11 w-full rounded-lg border border-[#b9ccbf] bg-white px-4 text-sm text-[#24372b] placeholder:text-[#7b897f] focus:border-[#538367] focus:outline-2 focus:outline-offset-0 focus:outline-[#538367]" />
-      @if (searchQuery()) {
-        <button type="button" (click)="clearSearch()"
-          class="min-h-11 shrink-0 cursor-pointer rounded-lg border border-[#b9ccbf] bg-white px-3 text-sm font-semibold text-[#355840] hover:bg-[#f7faf8] focus-visible:outline-2 focus-visible:outline-[#538367]">
-          Clear
-        </button>
-      }
-    </div>
-  </div>
-
-  @if (searchQuery()) {
-    <section class="rounded-xl border border-[#e5eae6] bg-white p-5" aria-live="polite" aria-labelledby="help-search-results-title">
-      <div class="flex items-center justify-between gap-3">
-        <h2 id="help-search-results-title" class="m-0 text-base font-semibold text-[#24372b]">Search results</h2>
-        <span class="text-sm text-[#66766d]">{{ searchResults().length }} found</span>
-      </div>
-      @if (searchResults().length > 0) {
-        <ul class="m-0 mt-3 grid list-none gap-3 p-0">
-          @for (result of highlightedResults(); track result.target + result.title) {
-            <li>
-              <a [routerLink]="['/help']" [fragment]="result.target"
-                class="block rounded-lg border border-[#edf0ed] p-3 text-sm no-underline hover:bg-[#f6f9f7] focus-visible:outline-2 focus-visible:outline-[#538367]">
-                <span class="block font-semibold text-[#285d3b]">
-                  @for (part of result.titleParts; track $index) {
-                    @if (part.match) {<strong class="font-bold">{{ part.text }}</strong>} @else {{{ part.text }}}
-                  }
-                </span>
-                <span class="mt-1 block leading-6 text-[#425348]">
-                  @for (part of result.excerptParts; track $index) {
-                    @if (part.match) {<strong class="font-bold">{{ part.text }}</strong>} @else {{{ part.text }}}
-                  }
-                </span>
-              </a>
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="mb-0 mt-3 text-sm leading-6 text-[#425348]">No matches found. Try another word or clear your search.</p>
-      }
-    </section>
-  }
-
-  <div class="grid items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+  <div class="grid items-start gap-5 lg:grid-cols-[--spacing(60)_minmax(0,1fr)]">
     <aside class="lg:sticky lg:top-5">
       <nav class="rounded-xl border border-[#e5eae6] bg-white p-3" aria-label="Help topics">
         <p class="m-0 p-2 text-xs font-bold tracking-wider text-[#66766d]">ON THIS PAGE</p>
@@ -63,6 +16,53 @@
     </aside>
 
     <div #helpContent class="grid min-w-0 gap-5">
+      <div class="rounded-xl border border-[#cfe0d3] bg-[#edf5ef] p-4 sm:p-5">
+        <label for="help-search" class="mb-2 block text-sm font-semibold text-[#294735]">Search this guide</label>
+        <div class="flex gap-2">
+          <input id="help-search" type="search" [value]="searchQuery()" (input)="updateSearch($event, helpContent)"
+            placeholder="Search tutorials, workspaces, settings, and FAQs"
+            class="min-h-11 w-full rounded-lg border border-[#b9ccbf] bg-white px-4 text-sm text-[#24372b] placeholder:text-[#7b897f] focus:border-[#538367] focus:outline-2 focus:outline-offset-0 focus:outline-[#538367]" />
+          @if (searchQuery()) {
+            <button type="button" (click)="clearSearch()"
+              class="min-h-11 shrink-0 cursor-pointer rounded-lg border border-[#b9ccbf] bg-white px-3 text-sm font-semibold text-[#355840] hover:bg-[#f7faf8] focus-visible:outline-2 focus-visible:outline-[#538367]">
+              Clear
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (searchQuery()) {
+        <section class="rounded-xl border border-[#e5eae6] bg-white p-5" aria-live="polite" aria-labelledby="help-search-results-title">
+          <div class="flex items-center justify-between gap-3">
+            <h2 id="help-search-results-title" class="m-0 text-base font-semibold text-[#24372b]">Search results</h2>
+            <span class="text-sm text-[#66766d]">{{ searchResults().length }} found</span>
+          </div>
+          @if (searchResults().length > 0) {
+            <ul class="m-0 mt-3 grid list-none gap-3 p-0">
+              @for (result of highlightedResults(); track result.target + result.title) {
+                <li>
+                  <a [routerLink]="['/help']" [fragment]="result.target"
+                    class="block rounded-lg border border-[#edf0ed] p-3 text-sm no-underline hover:bg-[#f6f9f7] focus-visible:outline-2 focus-visible:outline-[#538367]">
+                    <span class="block font-semibold text-[#285d3b]">
+                      @for (part of result.titleParts; track $index) {
+                        @if (part.match) {<strong class="font-bold">{{ part.text }}</strong>} @else {{{ part.text }}}
+                      }
+                    </span>
+                    <span class="mt-1 block leading-6 text-[#425348]">
+                      @for (part of result.excerptParts; track $index) {
+                        @if (part.match) {<strong class="font-bold">{{ part.text }}</strong>} @else {{{ part.text }}}
+                      }
+                    </span>
+                  </a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="mb-0 mt-3 text-sm leading-6 text-[#425348]">No matches found. Try another word or clear your search.</p>
+          }
+        </section>
+      }
+
       <section id="quick-start" tabindex="-1" data-help-searchable class="scroll-mt-5" aria-labelledby="quick-start-title">
         <p class="m-0 text-xs font-bold tracking-wider text-[#426b50]">START HERE</p>
         <h2 id="quick-start-title" class="mb-4 mt-2 text-xl font-semibold text-[#24372b]">Quick start</h2>
