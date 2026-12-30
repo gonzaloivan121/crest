@@ -11,9 +11,9 @@ CREST is an Angular 22 application with an operations dashboard and searchable, 
 
 ## At a glance
 
-### Operations overview
+### Overview
 
-![Operations overview showing demo metrics and master-data workspaces](docs/screenshots/overview.png)
+![Overview showing demo metrics and master-data workspaces](docs/screenshots/overview.png)
 
 The overview screenshot contains an outdated in-app storage notice. The default repository persists records in browser local storage, as described below.
 
