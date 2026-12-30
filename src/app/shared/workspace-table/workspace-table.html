@@ -55,8 +55,8 @@
     <thead class="bg-[#f7f9f7]">
       <tr>
         @if (selectable()) {
-          <th class="relative w-10 px-4 py-3" scope="col">
-            <div class="absolute inset-0 flex items-center justify-center">
+          <th class="px-4" [class]="compactRows() ? 'py-2' : 'py-4'" scope="col">
+            <div class="flex items-center justify-center">
               <input
                 class="block size-4 accent-[#245c3b]"
                 type="checkbox"
@@ -71,7 +71,8 @@
         }
         @for (column of columns(); track column.key) {
           <th
-            class="px-3 py-3 text-left text-[0.67rem] font-bold uppercase tracking-wider text-[#64736a]"
+            class="px-4 text-left text-[0.67rem] font-bold uppercase tracking-wider text-[#64736a]"
+            [class]="compactRows() ? 'py-2' : 'py-4'"
             [attr.aria-sort]="sortDirection(column.key)"
             scope="col"
           >
