@@ -3,15 +3,32 @@
     description="Documentation and tutorials for navigating CREST and managing operational records." />
 
   <div class="grid items-start gap-5 lg:grid-cols-[--spacing(60)_minmax(0,1fr)]">
-    <aside class="lg:sticky lg:top-5">
-      <nav class="rounded-xl border border-[#e5eae6] bg-white p-3" aria-label="Help topics">
-        <p class="m-0 p-2 text-xs font-bold tracking-wider text-[#66766d]">ON THIS PAGE</p>
-        <a [routerLink]="['/help']" fragment="quick-start" routerLinkActive="bg-[#e4f0e7] font-bold" [routerLinkActiveOptions]="topicLinkMatchOptions" ariaCurrentWhenActive="location" class="block rounded-md p-2 text-sm text-[#425348] no-underline hover:bg-[#f2f6f3] focus-visible:outline-2 focus-visible:outline-[#538367]">Quick start</a>
-        <a [routerLink]="['/help']" fragment="tutorials" routerLinkActive="bg-[#e4f0e7] font-bold" [routerLinkActiveOptions]="topicLinkMatchOptions" ariaCurrentWhenActive="location" class="block rounded-md p-2 text-sm text-[#425348] no-underline hover:bg-[#f2f6f3] focus-visible:outline-2 focus-visible:outline-[#538367]">Tutorials</a>
-        <a [routerLink]="['/help']" fragment="workspace-guide" routerLinkActive="bg-[#e4f0e7] font-bold" [routerLinkActiveOptions]="topicLinkMatchOptions" ariaCurrentWhenActive="location" class="block rounded-md p-2 text-sm text-[#425348] no-underline hover:bg-[#f2f6f3] focus-visible:outline-2 focus-visible:outline-[#538367]">Workspace guide</a>
-        <a [routerLink]="['/help']" fragment="record-guide" routerLinkActive="bg-[#e4f0e7] font-bold" [routerLinkActiveOptions]="topicLinkMatchOptions" ariaCurrentWhenActive="location" class="block rounded-md p-2 text-sm text-[#425348] no-underline hover:bg-[#f2f6f3] focus-visible:outline-2 focus-visible:outline-[#538367]">Working with records</a>
-        <a [routerLink]="['/help']" fragment="settings-guide" routerLinkActive="bg-[#e4f0e7] font-bold" [routerLinkActiveOptions]="topicLinkMatchOptions" ariaCurrentWhenActive="location" class="block rounded-md p-2 text-sm text-[#425348] no-underline hover:bg-[#f2f6f3] focus-visible:outline-2 focus-visible:outline-[#538367]">Settings</a>
-        <a [routerLink]="['/help']" fragment="faq-title" routerLinkActive="bg-[#e4f0e7] font-bold" [routerLinkActiveOptions]="topicLinkMatchOptions" ariaCurrentWhenActive="location" class="block rounded-md p-2 text-sm text-[#425348] no-underline hover:bg-[#f2f6f3] focus-visible:outline-2 focus-visible:outline-[#538367]">FAQ</a>
+    <aside class="grid gap-5 lg:sticky lg:top-5">
+      <nav class="grid gap-1.5 rounded-xl border border-[#e5eae6] bg-white p-3" aria-label="Help topics">
+        <a [routerLink]="['/help']" fragment="quick-start" routerLinkActive="bg-[#e4f0e7] font-bold" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[#25372b] hover:bg-[#edf5ef] hover:text-[#245c3b] focus-visible:outline-2 focus-visible:outline-[#538367]" [routerLinkActiveOptions]="topicLinkMatchOptions" ariaCurrentWhenActive="location">
+          <ng-icon name="lucideRocket" size="1.1rem" aria-hidden="true" />
+          <span>Quick start</span>
+        </a>
+        <a [routerLink]="['/help']" fragment="tutorials" routerLinkActive="bg-[#e4f0e7] font-bold" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[#25372b] hover:bg-[#edf5ef] hover:text-[#245c3b] focus-visible:outline-2 focus-visible:outline-[#538367]" [routerLinkActiveOptions]="topicLinkMatchOptions" ariaCurrentWhenActive="location">
+          <ng-icon name="lucideBookOpen" size="1.1rem" aria-hidden="true" />
+          <span>Tutorials</span>
+        </a>
+        <a [routerLink]="['/help']" fragment="workspace-guide" routerLinkActive="bg-[#e4f0e7] font-bold" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[#25372b] hover:bg-[#edf5ef] hover:text-[#245c3b] focus-visible:outline-2 focus-visible:outline-[#538367]" [routerLinkActiveOptions]="topicLinkMatchOptions" ariaCurrentWhenActive="location">
+          <ng-icon name="lucideLayoutDashboard" size="1.1rem" aria-hidden="true" />
+          <span>Workspace guide</span>
+        </a>
+        <a [routerLink]="['/help']" fragment="record-guide" routerLinkActive="bg-[#e4f0e7] font-bold" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[#25372b] hover:bg-[#edf5ef] hover:text-[#245c3b] focus-visible:outline-2 focus-visible:outline-[#538367]" [routerLinkActiveOptions]="topicLinkMatchOptions" ariaCurrentWhenActive="location">
+          <ng-icon name="lucideFiles" size="1.1rem" aria-hidden="true" />
+          <span>Working with records</span>
+        </a>
+        <a [routerLink]="['/help']" fragment="settings-guide" routerLinkActive="bg-[#e4f0e7] font-bold" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[#25372b] hover:bg-[#edf5ef] hover:text-[#245c3b] focus-visible:outline-2 focus-visible:outline-[#538367]" [routerLinkActiveOptions]="topicLinkMatchOptions" ariaCurrentWhenActive="location">
+          <ng-icon name="lucideSettings" size="1.1rem" aria-hidden="true" />
+          <span>Settings</span>
+        </a>
+        <a [routerLink]="['/help']" fragment="faq-title" routerLinkActive="bg-[#e4f0e7] font-bold" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[#25372b] hover:bg-[#edf5ef] hover:text-[#245c3b] focus-visible:outline-2 focus-visible:outline-[#538367]" [routerLinkActiveOptions]="topicLinkMatchOptions" ariaCurrentWhenActive="location">
+          <ng-icon name="lucideCircleHelp" size="1.1rem" aria-hidden="true" />
+          <span>FAQ</span>
+        </a>
       </nav>
     </aside>
 

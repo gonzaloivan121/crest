@@ -23,6 +23,16 @@ describe('HelpPage', () => {
     expect(component).toBeTruthy();
   });
 
+  it('renders distinct decorative icons for each help topic', () => {
+    const page = fixture.nativeElement as HTMLElement;
+    const icons = Array.from(page.querySelectorAll('nav[aria-label="Help topics"] a ng-icon'));
+    expect(icons).toHaveLength(6);
+    expect(icons.every((icon) => icon.getAttribute('aria-hidden') === 'true')).toBe(true);
+    const rendered = icons.map((icon) => icon.querySelector('svg')?.outerHTML);
+    expect(rendered.every(Boolean)).toBe(true);
+    expect(new Set(rendered).size).toBe(6);
+  });
+
   it('marks only the link matching the current fragment as active', async () => {
     const router = TestBed.inject(Router);
     const page = fixture.nativeElement as HTMLElement;
