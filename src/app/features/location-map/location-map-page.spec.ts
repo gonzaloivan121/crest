@@ -13,7 +13,7 @@ describe('LocationMapPage integration', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Location map');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Location Map');
     expect(compiled.textContent).toContain('Flower Room 1');
     expect(compiled.textContent).toContain('Flower - 3.5 g');
     expect(compiled.textContent).toContain('240 Each');

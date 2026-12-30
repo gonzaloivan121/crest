@@ -31,6 +31,8 @@ import {
   lucideWarehouse,
   lucideWheat,
   lucideX,
+  lucideInfo,
+  lucideChevronRight,
 } from '@ng-icons/lucide';
 
 export const appIcons = {
@@ -66,6 +68,8 @@ export const appIcons = {
   lucideWarehouse,
   lucideWheat,
   lucideX,
+  lucideInfo,
+  lucideChevronRight,
 };
 
 export type AppIconName = keyof typeof appIcons;

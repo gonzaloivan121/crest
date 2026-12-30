@@ -49,8 +49,8 @@
           <span>Collapse</span>
         }
       </button>
-      <app-sidebar-link [item]="helpItem" [transparent]="true" [collapsed]="collapsed()" />
-      <app-sidebar-link [item]="settingsItem" [transparent]="true" [collapsed]="collapsed()" />
+      <app-sidebar-link [item]="helpItem" [collapsed]="collapsed()" />
+      <app-sidebar-link [item]="settingsItem" [collapsed]="collapsed()" />
 
       @if (auth.employee(); as employee) {
         <app-sidebar-user

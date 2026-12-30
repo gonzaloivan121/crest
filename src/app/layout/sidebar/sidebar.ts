@@ -95,7 +95,7 @@ export class Sidebar {
     exact: true,
   };
   protected readonly mapItem: SidebarLinkItem = {
-    label: 'Location map',
+    label: 'Location Map',
     url: '/map',
     icon: 'lucideMap',
   };

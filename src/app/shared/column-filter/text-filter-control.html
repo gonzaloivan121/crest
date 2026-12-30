@@ -3,13 +3,13 @@
     @if (index > 0) {
       <div class="flex items-center justify-between gap-2">
         <div
-          class="inline-flex overflow-hidden rounded-full border border-[#cfdad2] bg-[#f4f7f4] p-0.5"
+          class="inline-flex overflow-hidden rounded-md border border-[#cfdad2] bg-[#f4f7f4] p-0.5"
           role="group"
           [attr.aria-label]="label() + ' condition ' + (index + 1) + ' combines with previous using'"
         >
           @for (join of joins; track join.key) {
             <button
-              class="min-h-6 cursor-pointer rounded-full px-3 text-[0.68rem] font-bold tracking-wide text-[#52635a] transition-colors hover:text-[#22563b] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#538367] aria-pressed:bg-[#245c3b] aria-pressed:text-white"
+              class="min-h-6 cursor-pointer rounded-md px-2 text-[0.68rem] font-bold tracking-wide text-[#52635a] transition-colors hover:text-[#22563b] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#538367] aria-pressed:bg-[#245c3b] aria-pressed:text-white"
               type="button"
               [attr.aria-pressed]="join.key === condition.join"
               (click)="setConditionJoin(index, join.key)"
@@ -60,7 +60,7 @@
 @if (canAddCondition()) {
   <div class="flex gap-2">
     <button
-      class="min-h-7 cursor-pointer rounded-full border border-[#cfdad2] bg-white px-3 text-[0.68rem] font-bold tracking-wide text-[#22563b] transition-colors hover:bg-[#edf5ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
+      class="min-h-7 cursor-pointer rounded-md border border-[#cfdad2] bg-white px-2 text-[0.68rem] font-bold tracking-wide text-[#22563b] transition-colors hover:bg-[#edf5ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
       type="button"
       [attr.aria-label]="'Add AND condition to ' + label()"
       (click)="addCondition('and')"
@@ -68,7 +68,7 @@
       + AND
     </button>
     <button
-      class="min-h-7 cursor-pointer rounded-full border border-[#cfdad2] bg-white px-3 text-[0.68rem] font-bold tracking-wide text-[#22563b] transition-colors hover:bg-[#edf5ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
+      class="min-h-7 cursor-pointer rounded-md border border-[#cfdad2] bg-white px-2 text-[0.68rem] font-bold tracking-wide text-[#22563b] transition-colors hover:bg-[#edf5ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#538367]"
       type="button"
       [attr.aria-label]="'Add OR condition to ' + label()"
       (click)="addCondition('or')"

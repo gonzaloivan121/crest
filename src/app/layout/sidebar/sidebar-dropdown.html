@@ -1,11 +1,9 @@
 <div class="relative shrink-0">
   <button
-    class="cursor-pointer flex min-h-10 w-full items-center transition-[border-radius] justify-between rounded-lg border-0 p-2 text-left text-sm text-[#c3d0c8] bg-[#22372c] hover:bg-[#2f4a3b] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a] focus-visible:relative focus-visible:z-10 motion-reduce:transition-none"
+    class="cursor-pointer flex min-h-10 w-full items-center justify-between rounded-lg border-0 p-2 text-left text-sm text-[#c3d0c8] hover:bg-[#2f4a3b] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a] focus-visible:relative focus-visible:z-10 motion-reduce:transition-none"
     type="button"
     [attr.aria-controls]="submenuId()"
     [class.justify-center]="collapsed()"
-    [class.rounded-b-none]="expanded()"
-    [class.bg-transparent]="transparent()"
     [attr.aria-expanded]="collapsed() ? false : expanded()"
     [attr.aria-label]="collapsed() ? label() : null"
     [attr.title]="collapsed() ? label() : null"
@@ -13,7 +11,7 @@
   >
     <div class="flex items-center gap-2">
       <span
-        class="flex shrink-0 h-6 w-7 items-center justify-center rounded-lg transition-[border-radius] border border-[#53675b] text-[0.6rem] font-bold text-[#b7d3c2]"
+        class="flex shrink-0 h-6 w-7 items-center justify-center rounded-lg border border-[#53675b] text-[0.6rem] font-bold text-[#b7d3c2]"
         aria-hidden="true"
       >
         <ng-icon [name]="icon()" size="1rem" aria-hidden="true" />
@@ -36,12 +34,9 @@
 
   @if (!collapsed()) {
     <div
-      class="grid bg-[#22372c] transition-grid-template-rows duration-300 ease-in-out motion-reduce:transition-none"
+      class="grid transition-grid-template-rows duration-300 ease-in-out motion-reduce:transition-none"
       [id]="submenuId()"
       [class]="expanded() ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
-      [class.rounded-b-lg]="expanded()"
-      [class.rounded-t-lg]="!expanded()"
-      [class.bg-transparent]="transparent()"
       [attr.aria-hidden]="!expanded()"
       [attr.inert]="expanded() ? null : ''"
     >
@@ -49,7 +44,7 @@
         class="min-h-0 overflow-hidden transition-[margin]"
         [class.-mt-2]="expanded()"
       >
-        <div class="ml-3 grid gap-2 border-l border-[#324339] p-2 pt-4">
+        <div class="ml-4 grid gap-2 border-l border-[#324339] p-2 pt-4">
           @for (item of items(); track item.url) {
             <app-sidebar-link [item]="item" />
           }

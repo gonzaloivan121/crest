@@ -14,7 +14,6 @@ export class SidebarDropdown {
   readonly icon = input.required<AppIconName>();
   readonly items = input.required<readonly SidebarLinkItem[]>();
   readonly expanded = input.required<boolean>();
-  readonly transparent = input(false);
   readonly collapsed = input(false);
   readonly toggle = output<void>();
 }

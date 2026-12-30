@@ -1,7 +1,7 @@
 <section class="grid gap-7" aria-labelledby="page-title">
   <app-page-header
     eyebrow="NEW JERSEY WORKSPACE · DEMO DATA"
-    title="Operations overview"
+    title="Overview"
     description="A consolidated view of the records in this local workspace."
     [actionLabel]="auth.hasPermission('packages', 'Read') ? 'View packages' : ''"
     [actionLink]="auth.hasPermission('packages', 'Read') ? '/workspace/packages' : null"
@@ -42,7 +42,9 @@
               <span>{{ entity.label }}</span>
             </span>
             <span class="text-xs text-[#75837a]">
-              {{ entity.count }} <span class="ml-1 text-base" aria-hidden="true">›</span>
+              {{ entity.count }} <span class="ml-1 text-base" aria-hidden="true">
+                <ng-icon name="lucideChevronRight" size="0.625rem" class="shrink-0" aria-hidden="true" />
+              </span>
             </span>
           </a>
         }
@@ -55,9 +57,7 @@
         <p class="mt-1 text-xs text-[#7a877f]">Designed for safe development and testing.</p>
       </div>
       <div class="mx-5 flex items-start gap-3 rounded-lg bg-[#f1f7f2] p-3">
-        <span class="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-[#6c9678] text-[0.65rem] font-bold text-[#477354]" aria-hidden="true">
-          i
-        </span>
+        <ng-icon name="lucideInfo" size="1rem" color="#477354" class="mt-0.5 shrink-0" aria-hidden="true"></ng-icon>
         <p class="m-0 text-xs leading-relaxed text-[#53645a]">
           Records are in-memory demo fixtures. Changes are temporary and reset when this app reloads.
         </p>
