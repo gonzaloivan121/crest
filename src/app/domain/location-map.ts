@@ -46,7 +46,10 @@ export interface LocationMapNode {
   readonly reference: LocationMapReference;
 }
 
-const absentPackageStatuses: readonly string[] = [packageStatuses.finished, packageStatuses.transported];
+const absentPackageStatuses: readonly string[] = [
+  packageStatuses.finished,
+  packageStatuses.transported,
+];
 
 export function buildLocationMap(data: MasterDataSeed): readonly LocationMapNode[] {
   const locationIds = new Set(data.locations.map((location) => location.id));
@@ -56,23 +59,26 @@ export function buildLocationMap(data: MasterDataSeed): readonly LocationMapNode
     const preview = getEntityRecordPreview(kind, record, data);
     return { kind, recordId: record.id, label: preview.label, preview };
   };
-  const lookup = (kind: EntityKind, records: ReadonlyMap<string, MasterDataRecord>, id: EntityValue | undefined) => {
+  const lookup = (
+    kind: EntityKind,
+    records: ReadonlyMap<string, MasterDataRecord>,
+    id: EntityValue | undefined,
+  ) => {
     const record = records.get(text(id));
     return record ? toReference(kind, record) : null;
   };
 
-  const plantsByLocation = groupByLocation(
-    data.plants,
-    (plant): LocationMapPlant => ({
-      id: plant.id,
-      plant: toReference('plants', plant),
-      strain: lookup('strains', strains, plant.fields['strainId']),
-      growthStage: text(plant.fields['growthStage']),
-      status: text(plant.fields['status']),
-    }),
-  );
+  const plantsByLocation = groupByLocation(data.plants, (plant): LocationMapPlant => ({
+    id: plant.id,
+    plant: toReference('plants', plant),
+    strain: lookup('strains', strains, plant.fields['strainId']),
+    growthStage: text(plant.fields['growthStage']),
+    status: text(plant.fields['status']),
+  }));
   const packagesByLocation = groupByLocation(
-    data.packages.filter((record) => !absentPackageStatuses.includes(text(record.fields['status']))),
+    data.packages.filter(
+      (record) => !absentPackageStatuses.includes(text(record.fields['status'])),
+    ),
     (record): LocationMapPackage => ({
       id: record.id,
       package: toReference('packages', record),
@@ -111,7 +117,8 @@ export function buildLocationMap(data: MasterDataSeed): readonly LocationMapNode
       plants,
       packages,
       totalPlants: plants.length + children.reduce((sum, child) => sum + child.totalPlants, 0),
-      totalPackages: packages.length + children.reduce((sum, child) => sum + child.totalPackages, 0),
+      totalPackages:
+        packages.length + children.reduce((sum, child) => sum + child.totalPackages, 0),
     };
   };
 
@@ -171,7 +178,8 @@ export function filterLocationMap(
       packages,
       children,
       totalPlants: plants.length + children.reduce((sum, child) => sum + child.totalPlants, 0),
-      totalPackages: packages.length + children.reduce((sum, child) => sum + child.totalPackages, 0),
+      totalPackages:
+        packages.length + children.reduce((sum, child) => sum + child.totalPackages, 0),
     };
   };
 

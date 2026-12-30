@@ -30,8 +30,7 @@ export interface MasterDataRecord {
   readonly fields: Readonly<Record<string, EntityValue>>;
 }
 
-export type MasterDataSeed = Readonly<Record<EntityKind, readonly MasterDataRecord[]>> & {
-};
+export type MasterDataSeed = Readonly<Record<EntityKind, readonly MasterDataRecord[]>> & {};
 
 export interface EntityField {
   readonly key: string;
@@ -68,9 +67,7 @@ export interface EntityReferenceData {
   readonly labels: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly kinds: Readonly<Record<string, EntityKind>>;
   readonly targets: Readonly<Record<string, Readonly<Record<string, EntityKind>>>>;
-  readonly previews: Readonly<
-    Record<string, Readonly<Record<string, EntityReferencePreview>>>
-  >;
+  readonly previews: Readonly<Record<string, Readonly<Record<string, EntityReferencePreview>>>>;
 }
 
 export interface EntityReferencePreview {
@@ -115,7 +112,13 @@ export function getWorkspaceColumns(definition: EntityDefinition): readonly Enti
   return [...definition.columns, ...timestampColumns];
 }
 
-const timestampKeys: ReadonlySet<string> = new Set(['createdAt', 'updatedAt', 'estimatedDeparture', 'estimatedArrival', 'finishDate']);
+const timestampKeys: ReadonlySet<string> = new Set([
+  'createdAt',
+  'updatedAt',
+  'estimatedDeparture',
+  'estimatedArrival',
+  'finishDate',
+]);
 
 export function isTimestampField(key: string): boolean {
   return timestampKeys.has(key);
@@ -129,12 +132,25 @@ const timestampFormatters: Record<DateZone, Record<DateFormat, Intl.DateTimeForm
     short: new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' }),
   },
   utc: {
-    medium: new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' }),
-    short: new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' }),
+    medium: new Intl.DateTimeFormat(undefined, {
+      dateStyle: 'medium',
+      timeStyle: 'medium',
+      timeZone: 'UTC',
+    }),
+    short: new Intl.DateTimeFormat(undefined, {
+      dateStyle: 'short',
+      timeStyle: 'short',
+      timeZone: 'UTC',
+    }),
   },
 };
 
-function formatFieldValue(key: string, value: EntityValue, dateZone: DateZone = 'local', dateFormat: DateFormat = 'medium'): string {
+function formatFieldValue(
+  key: string,
+  value: EntityValue,
+  dateZone: DateZone = 'local',
+  dateFormat: DateFormat = 'medium',
+): string {
   if (!isTimestampField(key)) {
     return String(value);
   }
@@ -145,7 +161,9 @@ function formatFieldValue(key: string, value: EntityValue, dateZone: DateZone = 
   if (!Number.isFinite(date.getTime())) {
     throw new Error(`Invalid ${key} timestamp: ${value}`);
   }
-  return timestampFormatters[dateZone][dateFormat].format(date) + (dateZone === 'utc' ? ' UTC' : '');
+  return (
+    timestampFormatters[dateZone][dateFormat].format(date) + (dateZone === 'utc' ? ' UTC' : '')
+  );
 }
 
 type FilterOperator = keyof typeof filterOperators;
@@ -179,15 +197,11 @@ export type EntityColumnFilter =
       readonly to: string | null;
     };
 
-export function textFilter(
-  operator: FilterOperator,
-  value: string,
-): Extract<EntityColumnFilter, { type: 'text' }> {
-  return { type: 'text', conditions: [{ operator, value, join: 'and' }] };
-}
-
 /** Date-valued fields that get a date range filter. Add future date fields here. */
-const dateFilterFieldKeys: readonly string[] = [...timestampColumns.map((column) => column.key), 'finishDate'];
+const dateFilterFieldKeys: readonly string[] = [
+  ...timestampColumns.map((column) => column.key),
+  'finishDate',
+];
 
 function isDateFilterField(key: string): boolean {
   return dateFilterFieldKeys.includes(key);
@@ -220,7 +234,10 @@ function matchesTextCondition(value: string, condition: TextFilterCondition): bo
   }
 }
 
-export function isDateRangeInvalid(filter: { readonly from: string | null; readonly to: string | null }): boolean {
+export function isDateRangeInvalid(filter: {
+  readonly from: string | null;
+  readonly to: string | null;
+}): boolean {
   return filter.from !== null && filter.to !== null && filter.from > filter.to;
 }
 
@@ -279,10 +296,13 @@ export type RecordStatus = (typeof recordStatuses)[keyof typeof recordStatuses];
 const activeOptions = Object.values(recordStatuses);
 
 export function supportsRecordStatus(definition: EntityDefinition): boolean {
-  return definition.fields.some((field) =>
-    field.key === 'status' && field.type === 'select' && !field.readOnly &&
-    field.options?.length === activeOptions.length &&
-    activeOptions.every((status) => field.options?.includes(status)),
+  return definition.fields.some(
+    (field) =>
+      field.key === 'status' &&
+      field.type === 'select' &&
+      !field.readOnly &&
+      field.options?.length === activeOptions.length &&
+      activeOptions.every((status) => field.options?.includes(status)),
   );
 }
 export const growthStageOptions = ['Seedling', 'Vegetative', 'Flowering', 'Harvested'] as const;
@@ -290,7 +310,11 @@ export const strainSpecies = { sativa: 'Sativa', indica: 'Indica', hybrid: 'Hybr
 const strainOptions = Object.values(strainSpecies);
 export const tagAssignmentKinds = { package: 'Package', plant: 'Plant' } as const;
 const tagAssignmentOptions = Object.values(tagAssignmentKinds);
-export const tagStatuses = { available: 'Available', assigned: 'Assigned', retired: 'Retired' } as const;
+export const tagStatuses = {
+  available: 'Available',
+  assigned: 'Assigned',
+  retired: 'Retired',
+} as const;
 const tagStatusOptions = Object.values(tagStatuses);
 export const packageStatuses = {
   active: recordStatuses.active,
@@ -352,8 +376,20 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'status', label: 'Status' },
     ],
     fields: [
-      { key: 'fullName', label: 'Full name', type: 'text', required: true, placeholder: 'Enter full name' },
-      { key: 'agentNumber', label: 'Agent number', type: 'text', required: true, placeholder: 'Enter agent number' },
+      {
+        key: 'fullName',
+        label: 'Full name',
+        type: 'text',
+        required: true,
+        placeholder: 'Enter full name',
+      },
+      {
+        key: 'agentNumber',
+        label: 'Agent number',
+        type: 'text',
+        required: true,
+        placeholder: 'Enter agent number',
+      },
       { key: 'roleId', label: 'Role', type: 'select', referenceKind: 'roles', required: true },
       { key: 'email', label: 'Email', type: 'email', placeholder: 'Enter email' },
       { key: 'phone', label: 'Phone', type: 'tel', placeholder: 'Enter phone number' },
@@ -372,7 +408,13 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'status', label: 'Status' },
     ],
     fields: [
-      { key: 'roleName', label: 'Role name', type: 'text', required: true, placeholder: 'Enter role name' },
+      {
+        key: 'roleName',
+        label: 'Role name',
+        type: 'text',
+        required: true,
+        placeholder: 'Enter role name',
+      },
       { key: 'description', label: 'Description', type: 'text', placeholder: 'Enter description' },
       {
         key: 'permissions',
@@ -432,12 +474,30 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'zipCode', label: 'ZIP code' },
     ],
     fields: [
-      { key: 'label', label: 'Address name', type: 'text', required: true, placeholder: 'Enter address name' },
-      { key: 'address1', label: 'Street address', type: 'text', required: true, placeholder: 'Enter street address' },
+      {
+        key: 'label',
+        label: 'Address name',
+        type: 'text',
+        required: true,
+        placeholder: 'Enter address name',
+      },
+      {
+        key: 'address1',
+        label: 'Street address',
+        type: 'text',
+        required: true,
+        placeholder: 'Enter street address',
+      },
       { key: 'address2', label: 'Suite / unit', type: 'text', placeholder: 'Enter suite / unit' },
       { key: 'city', label: 'City', type: 'text', required: true, placeholder: 'Enter city' },
       { key: 'state', label: 'State', type: 'text', required: true, placeholder: 'Enter state' },
-      { key: 'zipCode', label: 'ZIP code', type: 'text', required: true, placeholder: 'Enter ZIP code' },
+      {
+        key: 'zipCode',
+        label: 'ZIP code',
+        type: 'text',
+        required: true,
+        placeholder: 'Enter ZIP code',
+      },
     ],
   },
   drivers: {
@@ -459,7 +519,13 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
         required: true,
         uniqueReference: true,
       },
-      { key: 'driverLicense', label: 'Driver license number', type: 'text', required: true, placeholder: 'Enter driver license number' },
+      {
+        key: 'driverLicense',
+        label: 'Driver license number',
+        type: 'text',
+        required: true,
+        placeholder: 'Enter driver license number',
+      },
       { key: 'status', label: 'Status', type: 'select', options: activeOptions, required: true },
     ],
   },
@@ -480,7 +546,13 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'make', label: 'Make', type: 'text', required: true, placeholder: 'Enter make' },
       { key: 'model', label: 'Model', type: 'text', required: true, placeholder: 'Enter model' },
       { key: 'description', label: 'Description', type: 'text', placeholder: 'Enter description' },
-      { key: 'plate', label: 'License plate', type: 'text', required: true, placeholder: 'Enter license plate' },
+      {
+        key: 'plate',
+        label: 'License plate',
+        type: 'text',
+        required: true,
+        placeholder: 'Enter license plate',
+      },
       { key: 'vin', label: 'VIN', type: 'text', placeholder: 'Enter VIN' },
       { key: 'status', label: 'Status', type: 'select', options: activeOptions, required: true },
     ],
@@ -496,7 +568,13 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'status', label: 'Status' },
     ],
     fields: [
-      { key: 'categoryName', label: 'Category name', type: 'text', required: true, placeholder: 'Enter category name' },
+      {
+        key: 'categoryName',
+        label: 'Category name',
+        type: 'text',
+        required: true,
+        placeholder: 'Enter category name',
+      },
       { key: 'description', label: 'Description', type: 'text', placeholder: 'Enter description' },
       { key: 'status', label: 'Status', type: 'select', options: activeOptions, required: true },
     ],
@@ -515,10 +593,29 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'status', label: 'Status' },
     ],
     fields: [
-      { key: 'itemName', label: 'Item name', type: 'text', required: true, placeholder: 'Enter item name' },
-      { key: 'categoryId', label: 'Category', type: 'select', referenceKind: 'categories', required: true },
+      {
+        key: 'itemName',
+        label: 'Item name',
+        type: 'text',
+        required: true,
+        placeholder: 'Enter item name',
+      },
+      {
+        key: 'categoryId',
+        label: 'Category',
+        type: 'select',
+        referenceKind: 'categories',
+        required: true,
+      },
       { key: 'sku', label: 'SKU', type: 'text', required: true, placeholder: 'Enter SKU' },
-      { key: 'price', label: 'Price', type: 'number', step: 'any', required: true, placeholder: 'Enter price' },
+      {
+        key: 'price',
+        label: 'Price',
+        type: 'number',
+        step: 'any',
+        required: true,
+        placeholder: 'Enter price',
+      },
       {
         key: 'unit',
         label: 'Unit of measure',
@@ -544,7 +641,13 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'status', label: 'Status' },
     ],
     fields: [
-      { key: 'strainName', label: 'Strain name', type: 'text', required: true, placeholder: 'Enter strain name' },
+      {
+        key: 'strainName',
+        label: 'Strain name',
+        type: 'text',
+        required: true,
+        placeholder: 'Enter strain name',
+      },
       {
         key: 'species',
         label: 'Species',
@@ -588,9 +691,27 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'status', label: 'Status' },
     ],
     fields: [
-      { key: 'plantLabel', label: 'Plant', type: 'text', autoLabelPrefix: 'PLT', placeholder: 'Enter plant label' },
-      { key: 'strainId', label: 'Strain', type: 'select', referenceKind: 'strains', required: true },
-      { key: 'locationId', label: 'Location', type: 'select', referenceKind: 'locations', required: true },
+      {
+        key: 'plantLabel',
+        label: 'Plant',
+        type: 'text',
+        autoLabelPrefix: 'PLT',
+        placeholder: 'Enter plant label',
+      },
+      {
+        key: 'strainId',
+        label: 'Strain',
+        type: 'select',
+        referenceKind: 'strains',
+        required: true,
+      },
+      {
+        key: 'locationId',
+        label: 'Location',
+        type: 'select',
+        referenceKind: 'locations',
+        required: true,
+      },
       {
         key: 'growthStage',
         label: 'Growth stage',
@@ -613,9 +734,26 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'status', label: 'Status' },
     ],
     fields: [
-      { key: 'locationName', label: 'Location name', type: 'text', required: true, placeholder: 'Enter location name' },
-      { key: 'locationType', label: 'Location type', type: 'text', required: true, placeholder: 'Enter location type' },
-      { key: 'parentLocationId', label: 'Parent location', type: 'select', referenceKind: 'locations' },
+      {
+        key: 'locationName',
+        label: 'Location name',
+        type: 'text',
+        required: true,
+        placeholder: 'Enter location name',
+      },
+      {
+        key: 'locationType',
+        label: 'Location type',
+        type: 'text',
+        required: true,
+        placeholder: 'Enter location type',
+      },
+      {
+        key: 'parentLocationId',
+        label: 'Parent location',
+        type: 'select',
+        referenceKind: 'locations',
+      },
       { key: 'status', label: 'Status', type: 'select', options: activeOptions, required: true },
     ],
   },
@@ -674,7 +812,13 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
       { key: 'packageLabel', label: 'Package', type: 'text', autoLabelPrefix: 'PKG' },
       { key: 'itemId', label: 'Item', type: 'select', referenceKind: 'items', required: true },
       { key: 'strainId', label: 'Strain', type: 'select', referenceKind: 'strains' },
-      { key: 'quantity', label: 'Quantity', type: 'number', required: true, placeholder: 'Enter quantity' },
+      {
+        key: 'quantity',
+        label: 'Quantity',
+        type: 'number',
+        required: true,
+        placeholder: 'Enter quantity',
+      },
       {
         key: 'unit',
         label: 'Unit of measure',
@@ -683,8 +827,20 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
         defaultValue: '',
         required: true,
       },
-      { key: 'locationId', label: 'Location', type: 'select', referenceKind: 'locations', required: true },
-      { key: 'status', label: 'Status', type: 'select', options: packageStatusOptions, required: true },
+      {
+        key: 'locationId',
+        label: 'Location',
+        type: 'select',
+        referenceKind: 'locations',
+        required: true,
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: packageStatusOptions,
+        required: true,
+      },
       { key: 'finishDate', label: 'Finish date', type: 'datetime', readOnly: true },
     ],
     validate: validatePackage,
@@ -708,8 +864,21 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     ],
     fields: [
       { key: 'transportNumber', label: 'Transport number', type: 'text', autoLabelPrefix: 'TRA' },
-      { key: 'type', label: 'Type', type: 'select', options: transportTypeOptions, defaultValue: transportTypes.affiliated, required: true },
-      { key: 'driverId', label: 'Driver', type: 'select', referenceKind: 'drivers', required: true },
+      {
+        key: 'type',
+        label: 'Type',
+        type: 'select',
+        options: transportTypeOptions,
+        defaultValue: transportTypes.affiliated,
+        required: true,
+      },
+      {
+        key: 'driverId',
+        label: 'Driver',
+        type: 'select',
+        referenceKind: 'drivers',
+        required: true,
+      },
       {
         key: 'vehicleId',
         label: 'Vehicle',
@@ -718,7 +887,13 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
         referenceOptionDisplay: 'labelWithLicensePlate',
         required: true,
       },
-      { key: 'addressId', label: 'Address', type: 'select', referenceKind: 'addresses', required: true },
+      {
+        key: 'addressId',
+        label: 'Address',
+        type: 'select',
+        referenceKind: 'addresses',
+        required: true,
+      },
       { key: 'estimatedDeparture', label: 'Estimated departure', type: 'datetime', required: true },
       { key: 'estimatedArrival', label: 'Estimated arrival', type: 'datetime', required: true },
       {
@@ -729,7 +904,13 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
         multipleReference: true,
         required: false,
       },
-      { key: 'status', label: 'Status', type: 'select', options: transportStatusOptions, required: true },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: transportStatusOptions,
+        required: true,
+      },
     ],
     validate: validateTransport,
   },
@@ -750,9 +931,21 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
     fields: [
       { key: 'harvestLabel', label: 'Harvest', type: 'text', autoLabelPrefix: 'HRV' },
       { key: 'plantId', label: 'Plant', type: 'select', referenceKind: 'plants', required: true },
-      { key: 'packageId', label: 'Package', type: 'select', referenceKind: 'packages', required: true },
+      {
+        key: 'packageId',
+        label: 'Package',
+        type: 'select',
+        referenceKind: 'packages',
+        required: true,
+      },
       { key: 'strainId', label: 'Strain', type: 'select', referenceKind: 'strains' },
-      { key: 'quantity', label: 'Quantity', type: 'number', required: true, placeholder: 'Enter quantity' },
+      {
+        key: 'quantity',
+        label: 'Quantity',
+        type: 'number',
+        required: true,
+        placeholder: 'Enter quantity',
+      },
       {
         key: 'unit',
         label: 'Unit of measure',
@@ -761,7 +954,13 @@ export const entityDefinitions: Readonly<Record<EntityKind, EntityDefinition>> =
         defaultValue: '',
         required: true,
       },
-      { key: 'locationId', label: 'Location', type: 'select', referenceKind: 'locations', required: true },
+      {
+        key: 'locationId',
+        label: 'Location',
+        type: 'select',
+        referenceKind: 'locations',
+        required: true,
+      },
     ],
   },
 };
@@ -800,7 +999,8 @@ export function getEntityReferenceData(
             .filter((record) => record.id !== currentRecordId)
             .flatMap((record) => {
               const value = record.fields[field.key];
-              const referenceKind = field.referenceKind ??
+              const referenceKind =
+                field.referenceKind ??
                 (field.referenceKindField
                   ? field.referenceKindByValue?.[String(record.fields[field.referenceKindField])]
                   : undefined);
@@ -817,7 +1017,14 @@ export function getEntityReferenceData(
           value: record.id,
           label,
           optionLabel: getReferenceOptionLabel(field, referenceKind, record, label),
-          preview: getEntityRecordPreview(referenceKind, record, data, new Set(), dateZone, dateFormat),
+          preview: getEntityRecordPreview(
+            referenceKind,
+            record,
+            data,
+            new Set(),
+            dateZone,
+            dateFormat,
+          ),
           kind: referenceKind,
           ...(record.fields['status'] === recordStatuses.inactive ? { disabled: true } : {}),
         };
@@ -829,11 +1036,14 @@ export function getEntityReferenceData(
           !(choice.kind === kind && choice.value === currentRecordId) &&
           (!assignedReferenceIds?.has(`${choice.kind}:${choice.value}`) ||
             (currentRecordId !== undefined &&
-              data[kind].some((record) =>
-                record.id === currentRecordId &&
-                record.fields[field.key] === choice.value &&
-                (!field.referenceKindField ||
-                  field.referenceKindByValue?.[String(record.fields[field.referenceKindField])] === choice.kind),
+              data[kind].some(
+                (record) =>
+                  record.id === currentRecordId &&
+                  record.fields[field.key] === choice.value &&
+                  (!field.referenceKindField ||
+                    field.referenceKindByValue?.[
+                      String(record.fields[field.referenceKindField])
+                    ] === choice.kind),
               ))),
       )
       .map((choice) => ({
@@ -844,9 +1054,7 @@ export function getEntityReferenceData(
     labels[field.key] = Object.fromEntries(
       choices.map((choice) => [choice.value, choice.optionLabel]),
     );
-    targets[field.key] = Object.fromEntries(
-      choices.map((choice) => [choice.value, choice.kind]),
-    );
+    targets[field.key] = Object.fromEntries(choices.map((choice) => [choice.value, choice.kind]));
     previews[field.key] = Object.fromEntries(
       choices.map((choice) => [choice.value, choice.preview]),
     );
@@ -922,10 +1130,12 @@ export function getEntityRecordPreview(
       });
     }
 
-    return [{
-      label: field.label,
-      value: field.optionLabels?.[String(rawValue)] ?? String(rawValue),
-    }];
+    return [
+      {
+        label: field.label,
+        value: field.optionLabels?.[String(rawValue)] ?? String(rawValue),
+      },
+    ];
   });
   return {
     label,
@@ -953,8 +1163,8 @@ export function findRecordReferences(
 ): readonly RecordReference[] {
   return entityKinds.flatMap((sourceKind) => {
     const sourceDefinition = entityDefinitions[sourceKind];
-    const referenceFields = sourceDefinition.fields.filter(
-      (field) => getFieldReferenceKinds(field).includes(kind),
+    const referenceFields = sourceDefinition.fields.filter((field) =>
+      getFieldReferenceKinds(field).includes(kind),
     );
 
     return referenceFields.flatMap((field) =>
@@ -963,9 +1173,8 @@ export function findRecordReferences(
           (record) =>
             getReferenceIds(field, record.fields[field.key]).includes(recordId) &&
             (!field.referenceKindField ||
-              field.referenceKindByValue?.[
-                String(record.fields[field.referenceKindField])
-              ] === kind),
+              field.referenceKindByValue?.[String(record.fields[field.referenceKindField])] ===
+                kind),
         )
         .map((record) => {
           const labelColumn = sourceDefinition.columns[0];
@@ -1014,9 +1223,7 @@ export function getEntityRecordLabel(
           ? field.referenceKindByValue?.[String(record.fields[field.referenceKindField])]
           : undefined);
       if (referenceKind && typeof value === 'string') {
-        const referencedRecord = data[referenceKind].find(
-          (candidate) => candidate.id === value,
-        );
+        const referencedRecord = data[referenceKind].find((candidate) => candidate.id === value);
         if (referencedRecord) {
           return getEntityRecordLabel(referenceKind, referencedRecord, data);
         }
@@ -1037,27 +1244,33 @@ export function validateTagAssignment(
   const assignedId = fields['assignedId'];
   if (!data || !assignedEntity || !assignedId) return null;
 
-  return data.tags.some((tag) =>
-    tag.id !== currentRecordId &&
-    tag.fields['assignedEntity'] === assignedEntity &&
-    tag.fields['assignedId'] === assignedId,
+  return data.tags.some(
+    (tag) =>
+      tag.id !== currentRecordId &&
+      tag.fields['assignedEntity'] === assignedEntity &&
+      tag.fields['assignedId'] === assignedId,
   )
     ? 'This record is already assigned to another tag.'
     : null;
 }
 
 function hasZeroPackageQuantity(value: EntityValue | undefined): boolean {
-  return (typeof value === 'number' && value === 0) ||
-    (typeof value === 'string' && value.trim() !== '' && Number(value) === 0);
+  return (
+    (typeof value === 'number' && value === 0) ||
+    (typeof value === 'string' && value.trim() !== '' && Number(value) === 0)
+  );
 }
 
 export function isPackageFinishable(record: MasterDataRecord): boolean {
   const status = record.fields['status'];
-  return typeof status === 'string' && status !== '' &&
+  return (
+    typeof status === 'string' &&
+    status !== '' &&
     status !== packageStatuses.finished &&
     status !== packageStatuses.transporting &&
     status !== packageStatuses.transported &&
-    hasZeroPackageQuantity(record.fields['quantity']);
+    hasZeroPackageQuantity(record.fields['quantity'])
+  );
 }
 
 export function validatePackage(
@@ -1070,8 +1283,11 @@ export function validatePackage(
     return 'Only packages with zero quantity can be finished.';
   }
   const previous = data?.packages.find((record) => record.id === currentRecordId);
-  if (previous && (previous.fields['status'] === packageStatuses.transporting ||
-    previous.fields['status'] === packageStatuses.transported)) {
+  if (
+    previous &&
+    (previous.fields['status'] === packageStatuses.transporting ||
+      previous.fields['status'] === packageStatuses.transported)
+  ) {
     return 'Transporting or transported packages cannot be finished.';
   }
   return null;
@@ -1085,19 +1301,19 @@ export function calculateTransportPrice(
     return 0;
   }
 
-  const packageIds = typeof fields['packageIds'] === 'string'
-    ? splitReferenceIds(fields['packageIds'])
-    : [];
+  const packageIds =
+    typeof fields['packageIds'] === 'string' ? splitReferenceIds(fields['packageIds']) : [];
   return packageIds.reduce((total, packageId) => {
     const packageRecord = data.packages.find((record) => record.id === packageId);
     const itemId = packageRecord?.fields['itemId'];
-    const item = typeof itemId === 'string'
-      ? data.items.find((record) => record.id === itemId)
-      : undefined;
+    const item =
+      typeof itemId === 'string' ? data.items.find((record) => record.id === itemId) : undefined;
     const itemPrice = Number(item?.fields['price'] ?? 0);
     const quantity = Number(packageRecord?.fields['quantity'] ?? 0);
-    return total + (Number.isFinite(itemPrice) ? itemPrice : 0) *
-      (Number.isFinite(quantity) ? quantity : 0);
+    return (
+      total +
+      (Number.isFinite(itemPrice) ? itemPrice : 0) * (Number.isFinite(quantity) ? quantity : 0)
+    );
   }, 0);
 }
 
@@ -1121,10 +1337,11 @@ export function validateTransport(
   const alreadyIncluded = new Set(idsOf(currentTransport?.fields['packageIds']));
   const claimed = new Set(
     data.transports
-      .filter((transport) =>
-        transport.id !== currentRecordId &&
-        (transport.fields['status'] === transportStatuses.scheduled ||
-          transport.fields['status'] === transportStatuses.inProgress),
+      .filter(
+        (transport) =>
+          transport.id !== currentRecordId &&
+          (transport.fields['status'] === transportStatuses.scheduled ||
+            transport.fields['status'] === transportStatuses.inProgress),
       )
       .flatMap((transport) => idsOf(transport.fields['packageIds'])),
   );
@@ -1135,9 +1352,11 @@ export function validateTransport(
     if (claimed.has(id)) {
       return 'A selected package is already part of another open transport.';
     }
-    if (alreadyIncluded.has(id) &&
+    if (
+      alreadyIncluded.has(id) &&
       (currentTransport?.fields['status'] === transportStatuses.scheduled ||
-        currentTransport?.fields['status'] === transportStatuses.inProgress)) {
+        currentTransport?.fields['status'] === transportStatuses.inProgress)
+    ) {
       continue;
     }
     const record = data.packages.find((candidate) => candidate.id === id);
@@ -1148,7 +1367,7 @@ export function validateTransport(
   return null;
 }
 
-export function validateRolePermissionAssignments(
+function validateRolePermissionAssignments(
   fields: Readonly<Record<string, EntityValue>>,
   data?: MasterDataSeed,
 ): string | null {
@@ -1157,9 +1376,7 @@ export function validateRolePermissionAssignments(
   }
 
   const selectedIds = new Set(
-    typeof fields['permissions'] === 'string'
-      ? splitReferenceIds(fields['permissions'])
-      : [],
+    typeof fields['permissions'] === 'string' ? splitReferenceIds(fields['permissions']) : [],
   );
   const selectedPermissions = data.permissions.filter((permission) =>
     selectedIds.has(permission.id),
@@ -1193,7 +1410,7 @@ export function validateRolePermissionAssignments(
   return `Read permission is required for ${names} before assigning Create, Update, or Delete permissions.`;
 }
 
-export function validatePermissionConfiguration(
+function validatePermissionConfiguration(
   fields: Readonly<Record<string, EntityValue>>,
   data?: MasterDataSeed,
   currentRecordId?: string,
@@ -1265,9 +1482,14 @@ export function filterRecords(
   }
 
   return records.filter((record) =>
-    [record.id, ...Object.entries(record.fields).flatMap(([key, value]) =>
-      isTimestampField(key) ? [String(value), formatFieldValue(key, value, dateZone, dateFormat)] : [String(value)],
-    )].some((value) => value.toLowerCase().includes(normalizedQuery)),
+    [
+      record.id,
+      ...Object.entries(record.fields).flatMap(([key, value]) =>
+        isTimestampField(key)
+          ? [String(value), formatFieldValue(key, value, dateZone, dateFormat)]
+          : [String(value)],
+      ),
+    ].some((value) => value.toLowerCase().includes(normalizedQuery)),
   );
 }
 
@@ -1278,7 +1500,9 @@ export function filterRecordsByColumns(
   dateZone: DateZone = 'local',
   dateFormat: DateFormat = 'medium',
 ): readonly MasterDataRecord[] {
-  const activeFilters = Object.entries(filters).filter(([, filter]) => isColumnFilterActive(filter));
+  const activeFilters = Object.entries(filters).filter(([, filter]) =>
+    isColumnFilterActive(filter),
+  );
   if (activeFilters.length === 0) {
     return records;
   }
@@ -1317,9 +1541,8 @@ function matchesMultiSelectFilter(
   labels: EntityReferenceData['labels'][string],
 ): boolean {
   const value = rawValue === undefined || rawValue === '' ? '' : String(rawValue);
-  const values = value.includes('|') || (labels && value.includes(','))
-    ? splitReferenceIds(value)
-    : [value];
+  const values =
+    value.includes('|') || (labels && value.includes(',')) ? splitReferenceIds(value) : [value];
   return values.some((candidate) => filter.values.includes(candidate));
 }
 
@@ -1327,14 +1550,17 @@ function matchesNumberRangeFilter(
   rawValue: EntityValue | undefined,
   filter: Extract<EntityColumnFilter, { type: 'numberRange' }>,
 ): boolean {
-  const numericValue = typeof rawValue === 'number'
-    ? rawValue
-    : typeof rawValue === 'string' && rawValue.trim()
-      ? Number(rawValue)
-      : Number.NaN;
-  return Number.isFinite(numericValue) &&
+  const numericValue =
+    typeof rawValue === 'number'
+      ? rawValue
+      : typeof rawValue === 'string' && rawValue.trim()
+        ? Number(rawValue)
+        : Number.NaN;
+  return (
+    Number.isFinite(numericValue) &&
     (filter.min === null || numericValue >= filter.min) &&
-    (filter.max === null || numericValue <= filter.max);
+    (filter.max === null || numericValue <= filter.max)
+  );
 }
 
 function matchesDateRangeFilter(
@@ -1343,10 +1569,12 @@ function matchesDateRangeFilter(
   dateZone: DateZone,
 ): boolean {
   const date = typeof rawValue === 'string' ? calendarDate(rawValue, dateZone) : null;
-  return date !== null &&
+  return (
+    date !== null &&
     !isDateRangeInvalid(filter) &&
     (filter.from === null || date >= filter.from) &&
-    (filter.to === null || date <= filter.to);
+    (filter.to === null || date <= filter.to)
+  );
 }
 
 function matchesTextFilter(
@@ -1360,13 +1588,15 @@ function matchesTextFilter(
   const value = displayRecordField(record, key, labels, dateZone, dateFormat)
     .trim()
     .toLocaleLowerCase();
-  return conditions
-    .filter((condition) => condition.value.trim().length > 0)
-    .reduce<boolean | null>((result, condition) => {
-      const matches = matchesTextCondition(value, condition);
-      if (result === null) return matches;
-      return condition.join === 'or' ? result || matches : result && matches;
-    }, null) ?? true;
+  return (
+    conditions
+      .filter((condition) => condition.value.trim().length > 0)
+      .reduce<boolean | null>((result, condition) => {
+        const matches = matchesTextCondition(value, condition);
+        if (result === null) return matches;
+        return condition.join === 'or' ? result || matches : result && matches;
+      }, null) ?? true
+  );
 }
 
 export function getEntityColumnFilterDefinitions(
@@ -1454,7 +1684,8 @@ export function sortRecords(
 
       const comparison =
         isTimestampField(sort.key) &&
-        typeof leftRawValue === 'string' && typeof rightRawValue === 'string'
+        typeof leftRawValue === 'string' &&
+        typeof rightRawValue === 'string'
           ? leftRawValue.localeCompare(rightRawValue)
           : typeof leftRawValue === 'number' && typeof rightRawValue === 'number'
             ? leftRawValue - rightRawValue
@@ -1498,12 +1729,19 @@ function displayRecordField(
   return resolveDisplayLabel(key, rawValue, labels);
 }
 
-export function fieldDisplayValue(record: MasterDataRecord, key: string, dateZone: DateZone = 'local', dateFormat: DateFormat = 'medium'): string {
+export function fieldDisplayValue(
+  record: MasterDataRecord,
+  key: string,
+  dateZone: DateZone = 'local',
+  dateFormat: DateFormat = 'medium',
+): string {
   if (key === 'id') {
     return record.id;
   }
   const value = record.fields[key];
-  return value === undefined || value === '' ? '—' : formatFieldValue(key, value, dateZone, dateFormat);
+  return value === undefined || value === ''
+    ? '—'
+    : formatFieldValue(key, value, dateZone, dateFormat);
 }
 
 export function displayRecordValue(
@@ -1531,7 +1769,10 @@ function resolveDisplayLabel(
 }
 
 export function splitReferenceIds(value: string): readonly string[] {
-  return value.split(',').map((id) => id.trim()).filter(Boolean);
+  return value
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
 }
 
 function getReferenceIds(field: EntityField, value: EntityValue | undefined): readonly string[] {
@@ -1561,16 +1802,19 @@ export function normalizeFormValues(
   );
 }
 
-export function validateStrainPercentages(
-  fields: Readonly<Record<string, EntityValue>>,
-): string | null {
+function validateStrainPercentages(fields: Readonly<Record<string, EntityValue>>): string | null {
   if (fields['species'] !== strainSpecies.hybrid) {
     return null;
   }
 
   const sativaValue = fields['sativaPercentage'];
   const indicaValue = fields['indicaPercentage'];
-  if (sativaValue === undefined || sativaValue === '' || indicaValue === undefined || indicaValue === '') {
+  if (
+    sativaValue === undefined ||
+    sativaValue === '' ||
+    indicaValue === undefined ||
+    indicaValue === ''
+  ) {
     return null;
   }
 
