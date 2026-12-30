@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { App } from './app';
+import { AuthService } from './auth/auth.service';
 import { entityDefinitions, entityKinds } from './domain/master-data';
 import { setupAppTest } from './testing/app-test-setup';
 
@@ -13,7 +14,7 @@ describe('App routes', () => {
     const router = TestBed.inject(Router);
 
     await router.navigateByUrl('/');
-    expect(document.title).toBe('Operations overview | CREST');
+    expect(document.title).toBe('Overview | CREST');
 
     for (const entity of entityKinds) {
       await router.navigateByUrl(`/workspace/${entity}`);
@@ -33,6 +34,7 @@ describe('App routes', () => {
     await router.navigateByUrl('/workspace/not-an-entity');
     expect(document.title).toBe('Master data | CREST');
 
+    TestBed.inject(AuthService).logout();
     await router.navigateByUrl('/login');
     expect(document.title).toBe('Employee sign in | CREST');
   });

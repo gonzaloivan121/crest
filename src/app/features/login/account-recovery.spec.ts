@@ -1,14 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { App } from '../../app';
-import { AUTH_SESSION_KEY, DEMO_LOGIN_PASSWORD } from '../../auth/auth.service';
+import { AuthService, DEMO_LOGIN_PASSWORD } from '../../auth/auth.service';
 import { setupAppTest } from '../../testing/app-test-setup';
 
 describe('AccountRecovery integration', () => {
   setupAppTest();
 
   it('resets a forgotten password and activates accounts with one-time codes', async () => {
-    sessionStorage.removeItem(AUTH_SESSION_KEY);
+    TestBed.inject(AuthService).logout();
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const router = TestBed.inject(Router);
@@ -104,7 +104,7 @@ describe('AccountRecovery integration', () => {
     await fixture.whenStable();
     expect(router.url).toBe('/');
 
-    sessionStorage.removeItem(AUTH_SESSION_KEY);
+    TestBed.inject(AuthService).logout();
     await router.navigateByUrl('/login');
     fixture.detectChanges();
     await fixture.whenStable();
@@ -119,7 +119,7 @@ describe('AccountRecovery integration', () => {
   });
 
   it('activates an account and returns to sign in with a cleared password field', async () => {
-    sessionStorage.removeItem(AUTH_SESSION_KEY);
+    TestBed.inject(AuthService).logout();
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const router = TestBed.inject(Router);

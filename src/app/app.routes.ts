@@ -1,5 +1,5 @@
 import { ResolveFn, Routes } from '@angular/router';
-import { authGuard } from './auth/auth.guard';
+import { authGuard, alreadyAuthenticatedGuard } from './auth/auth.guard';
 import { entityDefinitions, isEntityKind } from './domain/master-data';
 
 const workspaceTitle: ResolveFn<string> = (route) => {
@@ -11,18 +11,19 @@ export const routes: Routes = [
   {
     path: 'login',
     title: 'Employee sign in | CREST',
+    canActivate: [alreadyAuthenticatedGuard],
     loadComponent: () => import('./features/login/login-page').then((module) => module.LoginPage),
   },
   {
     path: '',
-    title: 'Operations overview | CREST',
+    title: 'Overview | CREST',
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/dashboard/dashboard-page').then((module) => module.DashboardPage),
   },
   {
     path: 'map',
-    title: 'Location map | CREST',
+    title: 'Location Map | CREST',
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/location-map/location-map-page').then((module) => module.LocationMapPage),

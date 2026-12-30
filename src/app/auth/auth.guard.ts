@@ -9,3 +9,11 @@ export const authGuard: CanActivateFn = (_route, state) => {
     ? true
     : router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
+
+export const alreadyAuthenticatedGuard: CanActivateFn = (_route, _state) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  return auth.isAuthenticated()
+    ? router.createUrlTree(['/'])
+    : true;
+};
