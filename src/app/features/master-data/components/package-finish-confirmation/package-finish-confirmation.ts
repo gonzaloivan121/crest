@@ -1,6 +1,9 @@
 import { Component, input, output, viewChild } from '@angular/core';
-import { Modal } from '../../shared/modal/modal';
-import { RecordReference, RecordReferenceList } from '../../shared/reference-link/record-reference-list';
+import { Modal } from '../../../../shared/components/modal/modal';
+import {
+  RecordReference,
+  RecordReferenceList,
+} from '../../../../shared/components/record-reference-list/record-reference-list';
 
 @Component({
   imports: [Modal, RecordReferenceList],
@@ -16,17 +19,29 @@ import { RecordReference, RecordReferenceList } from '../../shared/reference-lin
         The finish date will be recorded.
       </p>
       <div class="p-4">
-        <app-record-reference-list kind="packages" [records]="records()" idPrefix="finish-package" label="Packages to finish" (navigated)="cancel.emit()" />
+        <app-record-reference-list
+          kind="packages"
+          [records]="records()"
+          idPrefix="finish-package"
+          label="Packages to finish"
+          (navigated)="cancel.emit()"
+        />
       </div>
       <div class="flex justify-end gap-4 p-4 border-t border-[#e5eae6]">
         <button
           class="cursor-pointer min-h-10 rounded-lg border border-[#d9e0db] bg-white px-4 py-2 text-sm font-semibold text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
-          type="button" (click)="modal().close()"
-        >Cancel</button>
+          type="button"
+          (click)="modal().close()"
+        >
+          Cancel
+        </button>
         <button
           class="cursor-pointer min-h-10 rounded-lg bg-[#245c3b] px-4 py-2 text-sm font-semibold text-white hover:bg-[#19482d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
-          type="button" (click)="requestConfirm()"
-        >{{ records().length === 1 ? 'Finish package' : 'Finish packages' }}</button>
+          type="button"
+          (click)="requestConfirm()"
+        >
+          {{ records().length === 1 ? 'Finish package' : 'Finish packages' }}
+        </button>
       </div>
     </app-modal>
   `,

@@ -1,6 +1,10 @@
-<app-modal [title]="'Harvest ' + plants().length + (plants().length === 1 ? ' plant' : ' plants')" (closed)="onClosed()">
+<app-modal
+  [title]="'Harvest ' + plants().length + (plants().length === 1 ? ' plant' : ' plants')"
+  (closed)="onClosed()"
+>
   <p class="mt-0 text-sm text-[#68776e] px-4 pt-4">
-    Each harvested plant becomes a new package with an automatically generated label and is marked as Harvested. Values are prefilled from the plant and can be changed.
+    Each harvested plant becomes a new package with an automatically generated label and is marked
+    as Harvested. Values are prefilled from the plant and can be changed.
   </p>
   <form class="grid" novalidate (submit)="$event.preventDefault(); submit()">
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 px-4 pt-4">
@@ -13,17 +17,23 @@
           class="min-h-10 w-full min-w-0 rounded-lg border border-[#d6dfd8] bg-white px-3 py-2 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
           required
           [attr.aria-invalid]="visibleError(sharedErrors().itemId) ? 'true' : null"
-          [attr.aria-describedby]="visibleError(sharedErrors().itemId) ? 'harvest-item-error' : null"
+          [attr.aria-describedby]="
+            visibleError(sharedErrors().itemId) ? 'harvest-item-error' : null
+          "
           #item
           (change)="itemId.set(item.value)"
         >
           <option value="" [selected]="itemId() === ''">Select item</option>
           @for (option of items(); track option.id) {
-            <option [value]="option.id" [selected]="option.id === itemId()">{{ recordLabel('items', option) }}</option>
+            <option [value]="option.id" [selected]="option.id === itemId()">
+              {{ recordLabel('items', option) }}
+            </option>
           }
         </select>
         @if (visibleError(sharedErrors().itemId); as message) {
-          <span id="harvest-item-error" class="text-xs text-[#a23832]" role="alert">{{ message }}</span>
+          <span id="harvest-item-error" class="text-xs text-[#a23832]" role="alert">{{
+            message
+          }}</span>
         }
       </div>
       <div class="grid min-w-0 gap-1.5">
@@ -44,7 +54,9 @@
           }
         </select>
         @if (visibleError(sharedErrors().unit); as message) {
-          <span id="harvest-unit-error" class="text-xs text-[#a23832]" role="alert">{{ message }}</span>
+          <span id="harvest-unit-error" class="text-xs text-[#a23832]" role="alert">{{
+            message
+          }}</span>
         }
       </div>
     </div>
@@ -54,7 +66,14 @@
         <fieldset class="m-0 grid gap-4 rounded-lg border border-[#e1e8e3] p-4">
           <legend class="px-1 text-sm font-semibold text-[#24372b]">
             @if (previews().get(row.plantId); as preview) {
-              <app-reference-link kind="plants" [recordId]="row.plantId" [label]="plantTitle(row.plantId)" [preview]="preview" [descriptionId]="'harvest-plant-' + row.plantId" (navigated)="cancel.emit()" />
+              <app-reference-link
+                kind="plants"
+                [recordId]="row.plantId"
+                [label]="plantTitle(row.plantId)"
+                [preview]="preview"
+                [descriptionId]="'harvest-plant-' + row.plantId"
+                (navigated)="cancel.emit()"
+              />
             } @else {
               {{ plantTitle(row.plantId) }}
             }
@@ -64,7 +83,10 @@
           }
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div class="grid min-w-0 gap-1.5">
-              <label class="text-xs font-semibold text-[#405147]" [for]="'harvest-quantity-' + index">
+              <label
+                class="text-xs font-semibold text-[#405147]"
+                [for]="'harvest-quantity-' + index"
+              >
                 Weight ({{ unit() }}) <span class="text-[#b24640]" aria-hidden="true">*</span>
               </label>
               <input
@@ -78,16 +100,26 @@
                 [max]="maxQuantity"
                 [value]="row.quantity"
                 [attr.aria-invalid]="visibleError(errors()[index].quantity) ? 'true' : null"
-                [attr.aria-describedby]="visibleError(errors()[index].quantity) ? 'harvest-quantity-error-' + index : null"
+                [attr.aria-describedby]="
+                  visibleError(errors()[index].quantity) ? 'harvest-quantity-error-' + index : null
+                "
                 #quantity
                 (input)="updateRow(index, { quantity: quantity.value })"
               />
               @if (visibleError(errors()[index].quantity); as message) {
-                <span class="text-xs text-[#a23832]" [id]="'harvest-quantity-error-' + index" role="alert">{{ message }}</span>
+                <span
+                  class="text-xs text-[#a23832]"
+                  [id]="'harvest-quantity-error-' + index"
+                  role="alert"
+                  >{{ message }}</span
+                >
               }
             </div>
             <div class="grid min-w-0 gap-1.5">
-              <label class="text-xs font-semibold text-[#405147]" [for]="'harvest-location-' + index">
+              <label
+                class="text-xs font-semibold text-[#405147]"
+                [for]="'harvest-location-' + index"
+              >
                 Location <span class="text-[#b24640]" aria-hidden="true">*</span>
               </label>
               <select
@@ -95,17 +127,28 @@
                 required
                 [id]="'harvest-location-' + index"
                 [attr.aria-invalid]="visibleError(errors()[index].locationId) ? 'true' : null"
-                [attr.aria-describedby]="visibleError(errors()[index].locationId) ? 'harvest-location-error-' + index : null"
+                [attr.aria-describedby]="
+                  visibleError(errors()[index].locationId)
+                    ? 'harvest-location-error-' + index
+                    : null
+                "
                 #location
                 (change)="updateRow(index, { locationId: location.value })"
               >
                 <option value="" [selected]="row.locationId === ''">Select location</option>
                 @for (option of locations(); track option.id) {
-                  <option [value]="option.id" [selected]="option.id === row.locationId">{{ recordLabel('locations', option) }}</option>
+                  <option [value]="option.id" [selected]="option.id === row.locationId">
+                    {{ recordLabel('locations', option) }}
+                  </option>
                 }
               </select>
               @if (visibleError(errors()[index].locationId); as message) {
-                <span class="text-xs text-[#a23832]" [id]="'harvest-location-error-' + index" role="alert">{{ message }}</span>
+                <span
+                  class="text-xs text-[#a23832]"
+                  [id]="'harvest-location-error-' + index"
+                  role="alert"
+                  >{{ message }}</span
+                >
               }
             </div>
           </div>

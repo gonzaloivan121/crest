@@ -1,5 +1,5 @@
 import { Component, computed, input, output, signal, viewChild } from '@angular/core';
-import { fromDateTimeInput } from '../../../domain/date-time-input';
+import { fromDateTimeInput } from '../../../../domain/date-time-input';
 import {
   EntityReferenceOption,
   MasterDataRecord,
@@ -8,15 +8,18 @@ import {
   calculateTransportPrice,
   getEntityReferenceData,
   transportTypes,
-} from '../../../domain/master-data';
+} from '../../../../domain/master-data';
 import {
   TransportEntry,
   TransportEntryErrors,
   hasTransportErrors,
   validateTransportEntry,
-} from '../../../domain/transport';
-import { Modal } from '../../../shared/modal/modal';
-import { RecordReference, RecordReferenceList } from '../../../shared/reference-link/record-reference-list';
+} from '../../../../domain/transport';
+import { Modal } from '../../../../shared/components/modal/modal';
+import {
+  RecordReference,
+  RecordReferenceList,
+} from '../../../../shared/components/record-reference-list/record-reference-list';
 
 @Component({
   imports: [Modal, RecordReferenceList],
@@ -54,7 +57,9 @@ export class TransportDialog {
     const price = calculateTransportPrice(
       {
         type: this.type(),
-        packageIds: this.packages().map((record) => record.id).join(','),
+        packageIds: this.packages()
+          .map((record) => record.id)
+          .join(','),
       },
       this.data(),
     );
@@ -80,7 +85,7 @@ export class TransportDialog {
   }
 
   protected error(key: keyof TransportEntryErrors): string | null {
-    return this.submitted() ? this.errors()[key] ?? null : null;
+    return this.submitted() ? (this.errors()[key] ?? null) : null;
   }
 
   protected submit(): void {

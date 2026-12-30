@@ -1,9 +1,20 @@
-<app-modal [title]="'Transport ' + packages().length + (packages().length === 1 ? ' package' : ' packages')" (closed)="onClosed()">
+<app-modal
+  [title]="'Transport ' + packages().length + (packages().length === 1 ? ' package' : ' packages')"
+  (closed)="onClosed()"
+>
   <p class="text-sm text-[#68776e] p-4">
-    Creates a scheduled transport. Packages become Transporting, then On hold when the transport starts.
+    Creates a scheduled transport. Packages become Transporting, then On hold when the transport
+    starts.
   </p>
   <form class="grid" novalidate (submit)="$event.preventDefault(); submit()">
-    <app-record-reference-list kind="packages" [records]="references()" idPrefix="transport-package" label="Packages to transport" (navigated)="cancel.emit()" class="px-4" />
+    <app-record-reference-list
+      kind="packages"
+      [records]="references()"
+      idPrefix="transport-package"
+      label="Packages to transport"
+      (navigated)="cancel.emit()"
+      class="px-4"
+    />
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 p-4">
       <div class="grid min-w-0 gap-1.5">
@@ -25,7 +36,9 @@
           <option value="Wholesale">Wholesale</option>
         </select>
         @if (error('type'); as message) {
-          <span class="text-xs text-[#a23832]" id="transport-error-type" role="alert">{{ message }}</span>
+          <span class="text-xs text-[#a23832]" id="transport-error-type" role="alert">{{
+            message
+          }}</span>
         }
       </div>
       @if (type() === 'Wholesale') {
@@ -34,7 +47,8 @@
           <output
             class="min-h-10 w-full rounded-lg border border-[#d6dfd8] bg-[#f4f7f4] px-3 py-2 text-sm font-semibold text-[#25372b]"
             id="transport-price"
-          >${{ calculatedPrice() }}</output>
+            >${{ calculatedPrice() }}</output
+          >
         </div>
       }
       @for (select of selects; track select.key) {
@@ -51,13 +65,26 @@
             #control
             (change)="select.value.set(control.value)"
           >
-            <option value="" [selected]="select.value() === ''">Select {{ select.label.toLowerCase() }}</option>
+            <option value="" [selected]="select.value() === ''">
+              Select {{ select.label.toLowerCase() }}
+            </option>
             @for (option of optionsFor(select.key); track option.value) {
-              <option [value]="option.value" [disabled]="option.disabled" [selected]="option.value === select.value()">{{ option.label }}</option>
+              <option
+                [value]="option.value"
+                [disabled]="option.disabled"
+                [selected]="option.value === select.value()"
+              >
+                {{ option.label }}
+              </option>
             }
           </select>
           @if (error(select.key); as message) {
-            <span class="text-xs text-[#a23832]" [id]="'transport-error-' + select.key" role="alert">{{ message }}</span>
+            <span
+              class="text-xs text-[#a23832]"
+              [id]="'transport-error-' + select.key"
+              role="alert"
+              >{{ message }}</span
+            >
           }
         </div>
       }
@@ -78,7 +105,12 @@
             (input)="field.value.set(input.value)"
           />
           @if (error(field.key); as message) {
-            <span class="text-xs text-[#a23832]" [id]="'transport-error-' + field.key" role="alert">{{ message }}</span>
+            <span
+              class="text-xs text-[#a23832]"
+              [id]="'transport-error-' + field.key"
+              role="alert"
+              >{{ message }}</span
+            >
           }
         </div>
       }

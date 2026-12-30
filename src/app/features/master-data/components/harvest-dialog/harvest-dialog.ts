@@ -5,7 +5,7 @@ import {
   getEntityRecordLabel,
   recordStatuses,
   unitOfMeasureOptions,
-} from '../../../domain/master-data';
+} from '../../../../domain/master-data';
 import {
   HarvestEntry,
   HarvestEntryErrors,
@@ -13,10 +13,10 @@ import {
   hasHarvestErrors,
   harvestMaxQuantity,
   validateHarvestEntries,
-} from '../../../domain/harvest';
-import { Modal } from '../../../shared/modal/modal';
-import { RecordReference } from '../../../shared/reference-link/record-reference-list';
-import { ReferenceLink } from '../../../shared/reference-link/reference-link';
+} from '../../../../domain/harvest';
+import { Modal } from '../../../../shared/components/modal/modal';
+import { RecordReference } from '../../../../shared/components/record-reference-list/record-reference-list';
+import { ReferenceLink } from '../../../../shared/components/reference-link/reference-link';
 
 interface HarvestRow {
   readonly plantId: string;
@@ -37,7 +37,9 @@ export class HarvestDialog {
   readonly cancel = output<void>();
 
   protected readonly modal = viewChild.required(Modal);
-  protected readonly previews = computed(() => new Map(this.references().map((reference) => [reference.id, reference.preview])));
+  protected readonly previews = computed(
+    () => new Map(this.references().map((reference) => [reference.id, reference.preview])),
+  );
   protected readonly units = unitOfMeasureOptions;
   protected readonly maxQuantity = harvestMaxQuantity;
   protected readonly submitted = signal(false);
@@ -47,7 +49,10 @@ export class HarvestDialog {
   protected readonly locations = computed(() => this.data().locations);
   protected readonly itemId = linkedSignal(() => {
     const items = this.items();
-    return (items.find((item) => String(item.fields['itemName']).startsWith('Flower')) ?? items[0])?.id ?? '';
+    return (
+      (items.find((item) => String(item.fields['itemName']).startsWith('Flower')) ?? items[0])
+        ?.id ?? ''
+    );
   });
   protected readonly unit = signal<string>(defaultHarvestUnit);
   protected readonly rows = linkedSignal<readonly HarvestRow[]>(() => {
@@ -92,7 +97,9 @@ export class HarvestDialog {
   }
 
   protected updateRow(index: number, change: Partial<HarvestRow>): void {
-    this.rows.update((rows) => rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...change } : row)));
+    this.rows.update((rows) =>
+      rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...change } : row)),
+    );
   }
 
   protected visibleError(message: string | undefined): string | null {

@@ -1,9 +1,17 @@
-import { Component, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+  untracked,
+} from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { AuthService } from '../../auth/auth.service';
-import { MASTER_DATA_REPOSITORY } from '../../data/master-data.store';
+import { AuthService } from '../../../../core/services/auth-service/auth.service';
+import { MASTER_DATA_REPOSITORY } from '../../../../core/services/master-data-store/master-data.store';
 import {
   CrudAction,
   EntityReferenceData,
@@ -38,30 +46,45 @@ import {
   sortRecords,
   supportsRecordStatus,
   transportStatuses,
-} from '../../domain/master-data';
-import { DataToolbar } from '../../shared/data-toolbar/data-toolbar';
-import { HarvestEntry, isHarvestable } from '../../domain/harvest';
-import { TransportEntry, canTransitionTransportStatus, isTransportable } from '../../domain/transport';
-import { HarvestDialog } from './harvest-dialog/harvest-dialog';
-import { TransportDialog } from './transport-dialog/transport-dialog';
-import { TransportStatusConfirmation } from './transport-dialog/transport-status-confirmation';
-import { PackageFinishConfirmation } from './package-finish-confirmation';
-import { StatusConfirmation } from './status-confirmation';
-import { BatchActions } from '../../shared/batch-actions/batch-actions';
-import { ExportFormat, RecordExporter, buildExportTable } from '../../shared/export/record-export';
-import { DeleteConfirmation } from '../../shared/delete-confirmation/delete-confirmation';
-import { PageHeader } from '../../shared/page-header/page-header';
-import { RecordEditor } from '../../shared/record-editor/record-editor';
-import { WorkspaceTable } from '../../shared/workspace-table/workspace-table';
-import { RecordReference } from '../../shared/reference-link/record-reference-list';
-import { resolveColumns, SettingsService } from '../settings/settings.service';
-import { FilterPreset } from '../settings/filter-presets.service';
-import { TableFilterPresets } from './table-filter-presets';
+} from '../../../../domain/master-data';
+import { DataToolbar } from '../../../../shared/components/data-toolbar/data-toolbar';
+import { HarvestEntry, isHarvestable } from '../../../../domain/harvest';
+import {
+  TransportEntry,
+  canTransitionTransportStatus,
+  isTransportable,
+} from '../../../../domain/transport';
+import { HarvestDialog } from '../harvest-dialog/harvest-dialog';
+import { TransportDialog } from '../transport-dialog/transport-dialog';
+import { TransportStatusConfirmation } from '../transport-status-confirmation/transport-status-confirmation';
+import { PackageFinishConfirmation } from '../package-finish-confirmation/package-finish-confirmation';
+import { StatusConfirmation } from '../status-confirmation/status-confirmation';
+import { BatchActions } from '../../../../shared/components/batch-actions/batch-actions';
+import {
+  ExportFormat,
+  RecordExporter,
+  buildExportTable,
+} from '../../../../shared/services/record-exporter/record-export';
+import { DeleteConfirmation } from '../../../../shared/components/delete-confirmation/delete-confirmation';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { RecordEditor } from '../../../../shared/components/record-editor/record-editor';
+import { WorkspaceTable } from '../../../../shared/components/workspace-table/workspace-table';
+import { RecordReference } from '../../../../shared/components/record-reference-list/record-reference-list';
+import {
+  resolveColumns,
+  SettingsService,
+} from '../../../settings/services/settings-service/settings.service';
+import { FilterPreset } from '../../../settings/services/filter-presets-service/filter-presets.service';
+import { TableFilterPresets } from '../table-filter-presets/table-filter-presets';
 
 interface CreatedRecordNotice {
   readonly prefix: string;
   readonly suffix: string;
-  readonly records: readonly { readonly kind: EntityKind; readonly id: string; readonly label: string }[];
+  readonly records: readonly {
+    readonly kind: EntityKind;
+    readonly id: string;
+    readonly label: string;
+  }[];
 }
 
 @Component({
@@ -109,7 +132,12 @@ export class MasterDataPage {
   });
   protected readonly validationData = computed(() => this.repository.snapshot());
   protected readonly searchFilteredRecords = computed(() =>
-    filterRecords(this.records(), this.query(), this.settings.settings().dateZone, this.settings.settings().dateFormat),
+    filterRecords(
+      this.records(),
+      this.query(),
+      this.settings.settings().dateZone,
+      this.settings.settings().dateFormat,
+    ),
   );
   protected readonly columnFilteredRecords = computed(() =>
     filterRecordsByColumns(
@@ -121,11 +149,7 @@ export class MasterDataPage {
     ),
   );
   protected readonly filteredRecords = computed(() =>
-    sortRecords(
-      this.columnFilteredRecords(),
-      this.sort(),
-      this.referenceData().labels,
-    ),
+    sortRecords(this.columnFilteredRecords(), this.sort(), this.referenceData().labels),
   );
   protected readonly pageCount = computed(() => {
     const pageSize = this.pageSize();
@@ -161,8 +185,7 @@ export class MasterDataPage {
         Object.fromEntries(
           Object.entries(previewsById).flatMap(([recordId, preview]) => {
             const referenceKind =
-              referenceData.targets[fieldKey]?.[recordId] ??
-              referenceData.kinds[fieldKey];
+              referenceData.targets[fieldKey]?.[recordId] ?? referenceData.kinds[fieldKey];
             return referenceKind && this.auth.hasPermission(referenceKind, 'Read')
               ? [[recordId, this.filterReferencePreview(preview)]]
               : [];
@@ -172,20 +195,28 @@ export class MasterDataPage {
     );
     return { ...referenceData, previews };
   });
-  protected readonly columnFilterDefinitions = computed<readonly EntityColumnFilterDefinition[]>(() => {
-    const definition = this.definition();
-    const visibleColumns = this.columns();
-    return definition
-      ? getEntityColumnFilterDefinitions(
-          { ...definition, columns: [
-            ...visibleColumns,
-            ...getWorkspaceColumns(definition).filter((column) =>
-              !visibleColumns.some((visible) => visible.key === column.key) && !!this.columnFilters()[column.key]),
-          ] },
-          this.referenceData(),
-        )
-      : [];
-  });
+  protected readonly columnFilterDefinitions = computed<readonly EntityColumnFilterDefinition[]>(
+    () => {
+      const definition = this.definition();
+      const visibleColumns = this.columns();
+      return definition
+        ? getEntityColumnFilterDefinitions(
+            {
+              ...definition,
+              columns: [
+                ...visibleColumns,
+                ...getWorkspaceColumns(definition).filter(
+                  (column) =>
+                    !visibleColumns.some((visible) => visible.key === column.key) &&
+                    !!this.columnFilters()[column.key],
+                ),
+              ],
+            },
+            this.referenceData(),
+          )
+        : [];
+    },
+  );
   protected readonly columns = computed(() => {
     const definition = this.definition();
     const kind = this.kind();
@@ -215,7 +246,7 @@ export class MasterDataPage {
       validate: (fields, data, id) =>
         fields['status'] === recordStatuses.inactive
           ? 'You cannot deactivate your own profile.'
-          : definition.validate?.(fields, data, id) ?? null,
+          : (definition.validate?.(fields, data, id) ?? null),
     };
   });
   protected readonly deleteTarget = signal<MasterDataRecord | null>(null);
@@ -235,8 +266,9 @@ export class MasterDataPage {
     this.selectedRecords().some((record) => record.fields['status'] === recordStatuses.inactive),
   );
   protected readonly canDeactivate = computed(() =>
-    this.selectedRecords().some((record) =>
-      record.fields['status'] === recordStatuses.active && !this.isCurrentEmployee(record),
+    this.selectedRecords().some(
+      (record) =>
+        record.fields['status'] === recordStatuses.active && !this.isCurrentEmployee(record),
     ),
   );
   protected readonly selfSelected = computed(() =>
@@ -264,29 +296,37 @@ export class MasterDataPage {
       this.selectedRecords().every(isHarvestable),
   );
   protected readonly transportOpen = signal(false);
-  protected readonly canTransport = computed(() =>
-    this.kind() === 'packages' &&
-    this.auth.hasPermission('transports', 'Create') &&
-    this.auth.hasPermission('packages', 'Update') &&
-    this.selectedRecords().length > 0 &&
-    this.selectedRecords().every(isTransportable),
+  protected readonly canTransport = computed(
+    () =>
+      this.kind() === 'packages' &&
+      this.auth.hasPermission('transports', 'Create') &&
+      this.auth.hasPermission('packages', 'Update') &&
+      this.selectedRecords().length > 0 &&
+      this.selectedRecords().every(isTransportable),
   );
-  protected readonly canManageTransport = computed(() =>
-    this.kind() === 'transports' &&
-    this.auth.hasPermission('transports', 'Update') &&
-    this.auth.hasPermission('packages', 'Update'),
+  protected readonly canManageTransport = computed(
+    () =>
+      this.kind() === 'transports' &&
+      this.auth.hasPermission('transports', 'Update') &&
+      this.auth.hasPermission('packages', 'Update'),
   );
   protected readonly pendingPackageFinish = signal<readonly MasterDataRecord[] | null>(null);
   protected readonly packageFinishReferences = computed(() =>
     this.recordReferences('packages', this.pendingPackageFinish() ?? []),
   );
-  protected readonly canFinishPackages = computed(() =>
-    this.kind() === 'packages' && this.can('Update') &&
-    this.selectedRecords().length > 0 && this.selectedRecords().every(isPackageFinishable),
+  protected readonly canFinishPackages = computed(
+    () =>
+      this.kind() === 'packages' &&
+      this.can('Update') &&
+      this.selectedRecords().length > 0 &&
+      this.selectedRecords().every(isPackageFinishable),
   );
   protected readonly pendingTransportAction = signal<{
     readonly records: readonly MasterDataRecord[];
-    readonly status: typeof transportStatuses.inProgress | typeof transportStatuses.completed | typeof transportStatuses.cancelled;
+    readonly status:
+      | typeof transportStatuses.inProgress
+      | typeof transportStatuses.completed
+      | typeof transportStatuses.cancelled;
   } | null>(null);
   protected readonly transportActionReferences = computed(() =>
     this.recordReferences('transports', this.pendingTransportAction()?.records ?? []),
@@ -302,20 +342,31 @@ export class MasterDataPage {
     const target = this.deleteTarget();
     return kind && target ? this.recordReferences(kind, [target]) : [];
   });
-  protected readonly canCompleteTransports = computed(() =>
-    this.canManageTransport() && this.selectedRecords().length > 0 &&
-    this.selectedRecords().every((record) => record.fields['status'] === transportStatuses.inProgress),
+  protected readonly canCompleteTransports = computed(
+    () =>
+      this.canManageTransport() &&
+      this.selectedRecords().length > 0 &&
+      this.selectedRecords().every(
+        (record) => record.fields['status'] === transportStatuses.inProgress,
+      ),
   );
-  protected readonly canStartTransports = computed(() =>
-    this.canManageTransport() && this.selectedRecords().length > 0 &&
-    this.selectedRecords().every((record) => record.fields['status'] === transportStatuses.scheduled),
+  protected readonly canStartTransports = computed(
+    () =>
+      this.canManageTransport() &&
+      this.selectedRecords().length > 0 &&
+      this.selectedRecords().every(
+        (record) => record.fields['status'] === transportStatuses.scheduled,
+      ),
   );
-  protected readonly canCancelTransports = computed(() =>
-    this.canManageTransport() && this.selectedRecords().length > 0 &&
-    this.selectedRecords().every((record) =>
-      record.fields['status'] === transportStatuses.scheduled ||
-      record.fields['status'] === transportStatuses.inProgress,
-    ),
+  protected readonly canCancelTransports = computed(
+    () =>
+      this.canManageTransport() &&
+      this.selectedRecords().length > 0 &&
+      this.selectedRecords().every(
+        (record) =>
+          record.fields['status'] === transportStatuses.scheduled ||
+          record.fields['status'] === transportStatuses.inProgress,
+      ),
   );
   // Keep the last non-empty values so the toolbar content stays stable while it collapses.
   protected readonly batchVisible = computed(() => this.selectedRecords().length > 0);
@@ -383,8 +434,18 @@ export class MasterDataPage {
     return this.auth.hasPermission(kind, 'Read');
   }
 
-  protected async navigateToCreated(event: MouseEvent, kind: EntityKind, id: string): Promise<void> {
-    if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+  protected async navigateToCreated(
+    event: MouseEvent,
+    kind: EntityKind,
+    id: string,
+  ): Promise<void> {
+    if (
+      event.button === 0 &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey &&
+      !event.altKey
+    ) {
       event.preventDefault();
       const target = this.router.createUrlTree(['/workspace', kind, id]);
       if (await this.router.navigateByUrl(target)) {
@@ -397,7 +458,10 @@ export class MasterDataPage {
     }
   }
 
-  private recordReferences(kind: EntityKind, records: readonly MasterDataRecord[]): readonly RecordReference[] {
+  private recordReferences(
+    kind: EntityKind,
+    records: readonly MasterDataRecord[],
+  ): readonly RecordReference[] {
     const data = this.repository.snapshot();
     const { dateZone, dateFormat } = this.settings.settings();
     return records.map((record) => ({
@@ -419,9 +483,7 @@ export class MasterDataPage {
     const seen = new Set<string>();
     return ids
       .flatMap((id) => findRecordReferences(kind, id, data))
-      .filter(
-        (reference) => !(reference.entityKind === kind && removed.has(reference.recordId)),
-      )
+      .filter((reference) => !(reference.entityKind === kind && removed.has(reference.recordId)))
       .filter((reference) => {
         const key = `${reference.entityKind}|${reference.recordId}|${reference.fieldLabel}`;
         if (seen.has(key)) return false;
@@ -444,7 +506,14 @@ export class MasterDataPage {
           recordLabel: readable ? reference.recordLabel : 'Restricted record',
           preview: readable
             ? this.filterReferencePreview(
-                getEntityRecordPreview(reference.entityKind, record, data, new Set(), this.settings.settings().dateZone, this.settings.settings().dateFormat),
+                getEntityRecordPreview(
+                  reference.entityKind,
+                  record,
+                  data,
+                  new Set(),
+                  this.settings.settings().dateZone,
+                  this.settings.settings().dateFormat,
+                ),
               )
             : { label: 'Restricted record', fields: [] },
         };
@@ -453,12 +522,11 @@ export class MasterDataPage {
 
   protected recordLabel(record: MasterDataRecord): string {
     const kind = this.kind();
-    return kind
-      ? getEntityRecordLabel(kind, record, this.repository.snapshot())
-      : record.id;
+    return kind ? getEntityRecordLabel(kind, record, this.repository.snapshot()) : record.id;
   }
 
-  protected readonly recordLabelForTable = (record: MasterDataRecord): string => this.recordLabel(record);
+  protected readonly recordLabelForTable = (record: MasterDataRecord): string =>
+    this.recordLabel(record);
 
   protected can(action: CrudAction): boolean {
     const kind = this.kind();
@@ -490,9 +558,7 @@ export class MasterDataPage {
     effect(() => {
       this.kind();
       const targetRecordId = this.targetRecordId();
-      const targetPageIndex = untracked(() =>
-        this.pageIndexForRecord(targetRecordId),
-      );
+      const targetPageIndex = untracked(() => this.pageIndexForRecord(targetRecordId));
       this.query.set('');
       this.columnFilters.set({});
       this.sort.set(null);
@@ -557,8 +623,7 @@ export class MasterDataPage {
 
     this.sort.set({
       key,
-      direction:
-        currentSort?.key === key && currentSort.direction === 'asc' ? 'desc' : 'asc',
+      direction: currentSort?.key === key && currentSort.direction === 'asc' ? 'desc' : 'asc',
     });
     this.pageIndex.set(0);
   }
@@ -607,7 +672,9 @@ export class MasterDataPage {
       this.announcement.set(`${definition.singularLabel} has been updated.`);
     } else {
       const created = this.repository.create(kind, fields);
-      this.announceCreated(`${definition.singularLabel} `, ' has been added.', [{ kind, record: created }]);
+      this.announceCreated(`${definition.singularLabel} `, ' has been added.', [
+        { kind, record: created },
+      ]);
     }
     this.editorOpen.set(false);
   }
@@ -677,15 +744,19 @@ export class MasterDataPage {
   protected openStatusAction(status: RecordStatus): void {
     const kind = this.kind();
     if (!kind || !this.showStatusActions()) return;
-    const expected = status === recordStatuses.active ? recordStatuses.inactive : recordStatuses.active;
-    const records = this.selectedRecords().filter((record) =>
-      record.fields['status'] === expected &&
-      (status !== recordStatuses.inactive || !this.isCurrentEmployee(record)),
+    const expected =
+      status === recordStatuses.active ? recordStatuses.inactive : recordStatuses.active;
+    const records = this.selectedRecords().filter(
+      (record) =>
+        record.fields['status'] === expected &&
+        (status !== recordStatuses.inactive || !this.isCurrentEmployee(record)),
     );
     if (records.length === 0) return;
     this.announcement.set('');
     this.pendingStatusAction.set({
-      kind, records, status,
+      kind,
+      records,
+      status,
       skippedSelf: status === recordStatuses.inactive && this.selfSelected(),
     });
   }
@@ -700,12 +771,16 @@ export class MasterDataPage {
       this.announcement.set('You no longer have permission to change these records.');
       return;
     }
-    const expected = action.status === recordStatuses.active ? recordStatuses.inactive : recordStatuses.active;
+    const expected =
+      action.status === recordStatuses.active ? recordStatuses.inactive : recordStatuses.active;
     const current = this.repository.list(action.kind);
-    if (action.records.some((record) =>
-      (action.status === recordStatuses.inactive && this.isCurrentEmployee(record)) ||
-      !current.some((item) => item.id === record.id && item.fields['status'] === expected),
-    )) {
+    if (
+      action.records.some(
+        (record) =>
+          (action.status === recordStatuses.inactive && this.isCurrentEmployee(record)) ||
+          !current.some((item) => item.id === record.id && item.fields['status'] === expected),
+      )
+    ) {
       this.announcement.set('The record status has changed. Refresh and try again.');
       return;
     }
@@ -713,7 +788,9 @@ export class MasterDataPage {
     this.repository.updateRecordStatuses(action.kind, ids, action.status);
     this.deselect(ids);
     const label = (ids.length === 1 ? definition.singularLabel : definition.label).toLowerCase();
-    this.announcement.set(`${ids.length} ${label} ${action.status === recordStatuses.active ? 'activated' : 'deactivated'}.`);
+    this.announcement.set(
+      `${ids.length} ${label} ${action.status === recordStatuses.active ? 'activated' : 'deactivated'}.`,
+    );
   }
 
   private isCurrentEmployee(record: MasterDataRecord): boolean {
@@ -738,7 +815,9 @@ export class MasterDataPage {
         displayRecordValue(record, key, labels, dateZone, dateFormat),
       ),
     );
-    this.announcement.set(`Exported ${records.length} ${records.length === 1 ? 'row' : 'rows'} to ${fileName}.`);
+    this.announcement.set(
+      `Exported ${records.length} ${records.length === 1 ? 'row' : 'rows'} to ${fileName}.`,
+    );
   }
 
   protected openHarvest(): void {
@@ -761,7 +840,8 @@ export class MasterDataPage {
     const packages = this.repository.list('packages');
     const created = harvests.flatMap((harvest) => {
       const harvestedPackage = packages.find((record) => record.id === harvest.fields['packageId']);
-      if (!harvestedPackage) throw new Error(`Created package is missing for harvest: ${harvest.id}`);
+      if (!harvestedPackage)
+        throw new Error(`Created package is missing for harvest: ${harvest.id}`);
       return [
         { kind: 'packages' as const, record: harvestedPackage },
         { kind: 'harvests' as const, record: harvest },
@@ -806,8 +886,13 @@ export class MasterDataPage {
   }
 
   protected openFinishPackages(records: readonly MasterDataRecord[]): void {
-    if (this.kind() !== 'packages' || !this.can('Update') || records.length === 0 ||
-      !records.every(isPackageFinishable)) return;
+    if (
+      this.kind() !== 'packages' ||
+      !this.can('Update') ||
+      records.length === 0 ||
+      !records.every(isPackageFinishable)
+    )
+      return;
     this.announcement.set('');
     this.pendingPackageFinish.set([...records]);
   }
@@ -819,23 +904,34 @@ export class MasterDataPage {
     if (!records || this.kind() !== 'packages' || !this.can('Update')) return;
     const current = this.repository.list('packages');
     const ids = records.map((record) => record.id);
-    if (ids.some((id) => !current.some((record) => record.id === id && isPackageFinishable(record)))) {
+    if (
+      ids.some((id) => !current.some((record) => record.id === id && isPackageFinishable(record)))
+    ) {
       this.announcement.set('The package details have changed. Refresh and try again.');
       return;
     }
     this.repository.finishPackages(ids);
     this.announcement.set(
-      ids.length === 1 ? `Package ${this.recordLabel(records[0])} finished.` : `${ids.length} packages finished.`,
+      ids.length === 1
+        ? `Package ${this.recordLabel(records[0])} finished.`
+        : `${ids.length} packages finished.`,
     );
     this.deselect(ids);
   }
 
   protected openTransportAction(
     records: readonly MasterDataRecord[],
-    status: typeof transportStatuses.inProgress | typeof transportStatuses.completed | typeof transportStatuses.cancelled,
+    status:
+      | typeof transportStatuses.inProgress
+      | typeof transportStatuses.completed
+      | typeof transportStatuses.cancelled,
   ): void {
-    if (!this.canManageTransport() || records.length === 0 ||
-      records.some((record) => !canTransitionTransportStatus(record.fields['status'], status))) return;
+    if (
+      !this.canManageTransport() ||
+      records.length === 0 ||
+      records.some((record) => !canTransitionTransportStatus(record.fields['status'], status))
+    )
+      return;
     this.announcement.set('');
     this.pendingTransportAction.set({ records: [...records], status });
   }
@@ -849,14 +945,23 @@ export class MasterDataPage {
 
   private changeTransportStatus(
     records: readonly MasterDataRecord[],
-    status: typeof transportStatuses.inProgress | typeof transportStatuses.completed | typeof transportStatuses.cancelled,
+    status:
+      | typeof transportStatuses.inProgress
+      | typeof transportStatuses.completed
+      | typeof transportStatuses.cancelled,
   ): void {
     if (!this.canManageTransport() || records.length === 0) return;
     const current = this.repository.list('transports');
     const ids = records.map((record) => record.id);
-    if (ids.some((id) => !current.some((record) =>
-      record.id === id && canTransitionTransportStatus(record.fields['status'], status),
-    ))) {
+    if (
+      ids.some(
+        (id) =>
+          !current.some(
+            (record) =>
+              record.id === id && canTransitionTransportStatus(record.fields['status'], status),
+          ),
+      )
+    ) {
       this.announcement.set('The transport status has changed. Refresh and try again.');
       return;
     }
@@ -899,7 +1004,9 @@ export class MasterDataPage {
     for (const id of ids) {
       this.repository.remove(kind, id);
     }
-    this.announcement.set(`${ids.length} ${(ids.length === 1 ? definition.singularLabel : definition.label).toLowerCase()} deleted.`);
+    this.announcement.set(
+      `${ids.length} ${(ids.length === 1 ? definition.singularLabel : definition.label).toLowerCase()} deleted.`,
+    );
     this.batchDeleteOpen.set(false);
     this.deselect(ids);
   }

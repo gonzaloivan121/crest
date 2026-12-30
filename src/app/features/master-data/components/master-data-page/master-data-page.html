@@ -9,19 +9,32 @@
     />
 
     @if (announcement(); as notice) {
-      <div class="m-0 rounded-lg border border-[#c8e6c9] bg-[#eaf5ed] px-4 py-3 text-sm text-[#285d3b]" role="status">
+      <div
+        class="m-0 rounded-lg border border-[#c8e6c9] bg-[#eaf5ed] px-4 py-3 text-sm text-[#285d3b]"
+        role="status"
+      >
         @if (typeof notice === 'string') {
           {{ notice }}
         } @else {
-          {{ notice.prefix }}@for (record of notice.records; track record.kind + record.id; let last = $last) {
-            <strong>{{ record.label }}</strong>@if (!last) {, }
-          }{{ notice.suffix }}
+          {{ notice.prefix }}
+          @for (record of notice.records; track record.kind + record.id; let last = $last) {
+            <strong>{{ record.label }}</strong>
+            @if (!last) {
+              ,
+            }
+          }
+          {{ notice.suffix }}
           @for (record of notice.records; track record.kind + record.id) {
             @if (canReadCreated(record.kind)) {
-              <a class="ml-3 inline-block rounded font-semibold text-[#205535] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2"
-                [href]="router.serializeUrl(router.createUrlTree(['/workspace', record.kind, record.id]))"
+              <a
+                class="ml-3 inline-block rounded font-semibold text-[#205535] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+                [href]="
+                  router.serializeUrl(router.createUrlTree(['/workspace', record.kind, record.id]))
+                "
                 [attr.aria-label]="'Go to ' + record.label"
-                (click)="navigateToCreated($event, record.kind, record.id)">Go to {{ record.label }}</a>
+                (click)="navigateToCreated($event, record.kind, record.id)"
+                >Go to {{ record.label }}</a
+              >
             }
           }
         }
@@ -29,7 +42,10 @@
     }
 
     @if (can('Read')) {
-      <section class="overflow-hidden rounded-xl border border-[#e5eae6] bg-white shadow-sm" [attr.aria-label]="entity.label + ' records'">
+      <section
+        class="overflow-hidden rounded-xl border border-[#e5eae6] bg-white shadow-sm"
+        [attr.aria-label]="entity.label + ' records'"
+      >
         <app-data-toolbar
           [recordCount]="filteredRecords().length"
           [selectedCount]="selectedRecords().length"
@@ -61,9 +77,15 @@
               (harvestSelected)="openHarvest()"
               (transportSelected)="openTransport()"
               (finishPackages)="openFinishPackages(selectedRecords())"
-              (completeTransports)="openTransportAction(selectedRecords(), transportStatuses.completed)"
-              (startTransports)="openTransportAction(selectedRecords(), transportStatuses.inProgress)"
-              (cancelTransports)="openTransportAction(selectedRecords(), transportStatuses.cancelled)"
+              (completeTransports)="
+                openTransportAction(selectedRecords(), transportStatuses.completed)
+              "
+              (startTransports)="
+                openTransportAction(selectedRecords(), transportStatuses.inProgress)
+              "
+              (cancelTransports)="
+                openTransportAction(selectedRecords(), transportStatuses.cancelled)
+              "
               (deleteSelected)="openBatchDelete()"
               (activateSelected)="openStatusAction(recordStatuses.active)"
               (deactivateSelected)="openStatusAction(recordStatuses.inactive)"
@@ -114,13 +136,21 @@
           (finishPackage)="openFinishPackages([$event])"
         >
           @if (kind(); as currentKind) {
-            <app-table-filter-presets filter-presets [kind]="currentKind" [query]="query()" [filters]="columnFilters()"
-              (apply)="applyPreset($event)" />
+            <app-table-filter-presets
+              filter-presets
+              [kind]="currentKind"
+              [query]="query()"
+              [filters]="columnFilters()"
+              (apply)="applyPreset($event)"
+            />
           }
         </app-workspace-table>
       </section>
     } @else {
-      <p class="m-0 rounded-lg border border-[#e5c7a2] bg-[#fff8ed] px-4 py-3 text-sm text-[#704b1f]" role="alert">
+      <p
+        class="m-0 rounded-lg border border-[#e5c7a2] bg-[#fff8ed] px-4 py-3 text-sm text-[#704b1f]"
+        role="alert"
+      >
         You do not have Read permission for {{ entity.label }}.
       </p>
     }
