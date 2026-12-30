@@ -6,7 +6,9 @@
     [preview]="pkg().package.preview"
     [descriptionId]="'location-map-package-' + pkg().id"
   />
-  <span class="rounded-full bg-[#edf4ef] px-2 py-0.5 font-semibold text-[#2d6542]">{{ pkg().status }}</span>
+  <span class="rounded-full bg-[#edf4ef] px-2 py-0.5 font-semibold text-[#2d6542]">{{
+    pkg().status
+  }}</span>
 </div>
 <div class="flex items-center justify-between gap-2">
   @if (pkg().item; as item) {

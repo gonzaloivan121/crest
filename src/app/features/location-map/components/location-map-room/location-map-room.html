@@ -14,12 +14,18 @@
       />
     </h3>
     <p class="m-0 text-xs text-[#53645a]">
-      {{ node().type }}@if (node().inactive) { · Inactive }
+      {{ node().type }}
+      @if (node().inactive) {
+        · Inactive
+      }
     </p>
   </header>
 
   @if (visiblePlants().length > 0) {
-    <ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-1.5 p-0" [attr.aria-label]="node().name + ' plants'">
+    <ul
+      class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-1.5 p-0"
+      [attr.aria-label]="node().name + ' plants'"
+    >
       @for (plant of visiblePlants(); track plant.id) {
         <li><app-location-map-plant-card [plant]="plant" /></li>
       }
@@ -27,7 +33,10 @@
   }
 
   @if (visiblePackages().length > 0) {
-    <ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-1.5 p-0" [attr.aria-label]="node().name + ' packages'">
+    <ul
+      class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-1.5 p-0"
+      [attr.aria-label]="node().name + ' packages'"
+    >
       @for (pkg of visiblePackages(); track pkg.id) {
         <li><app-location-map-package-card [pkg]="pkg" /></li>
       }
@@ -37,7 +46,12 @@
   @if (node().children.length > 0) {
     <div class="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3">
       @for (child of node().children; track child.id) {
-        <app-location-map-room [node]="child" [depth]="depth() + 1" [showPlants]="showPlants()" [showPackages]="showPackages()" />
+        <app-location-map-room
+          [node]="child"
+          [depth]="depth() + 1"
+          [showPlants]="showPlants()"
+          [showPackages]="showPackages()"
+        />
       }
     </div>
   } @else if (visiblePlants().length === 0 && visiblePackages().length === 0) {

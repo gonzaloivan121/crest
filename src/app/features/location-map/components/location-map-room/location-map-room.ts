@@ -1,8 +1,8 @@
 import { Component, computed, input } from '@angular/core';
-import { LocationMapNode } from '../../domain/location-map';
-import { LocationMapPackageCard } from './location-map-package-card';
-import { LocationMapPlantCard } from './location-map-plant-card';
-import { ReferenceLink } from '../../shared/reference-link/reference-link';
+import { LocationMapNode } from '../../../../domain/location-map';
+import { LocationMapPackageCard } from '../location-map-package-card/location-map-package-card';
+import { LocationMapPlantCard } from '../location-map-plant-card/location-map-plant-card';
+import { ReferenceLink } from '../../../../shared/components/reference-link/reference-link';
 
 const levelShades = [
   'border-[#d6dfd8] bg-white',
@@ -29,5 +29,7 @@ export class LocationMapRoom {
     return `${shade} ${this.node().inactive ? 'border-dashed' : ''}`;
   });
   protected readonly visiblePlants = computed(() => (this.showPlants() ? this.node().plants : []));
-  protected readonly visiblePackages = computed(() => (this.showPackages() ? this.node().packages : []));
+  protected readonly visiblePackages = computed(() =>
+    this.showPackages() ? this.node().packages : [],
+  );
 }

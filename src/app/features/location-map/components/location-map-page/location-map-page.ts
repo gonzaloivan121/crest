@@ -1,9 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { AuthService } from '../../auth/auth.service';
-import { MASTER_DATA_REPOSITORY } from '../../data/master-data.store';
-import { buildLocationMap, filterLocationMap } from '../../domain/location-map';
-import { PageHeader } from '../../shared/page-header/page-header';
-import { LocationMapRoom } from './location-map-room';
+import { AuthService } from '../../../../core/services/auth-service/auth.service';
+import { MASTER_DATA_REPOSITORY } from '../../../../core/services/master-data-store/master-data.store';
+import { buildLocationMap, filterLocationMap } from '../../../../domain/location-map';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { LocationMapRoom } from '../location-map-room/location-map-room';
 
 @Component({
   imports: [LocationMapRoom, PageHeader],

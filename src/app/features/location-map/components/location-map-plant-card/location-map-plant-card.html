@@ -6,7 +6,9 @@
     [preview]="plant().plant.preview"
     [descriptionId]="'location-map-plant-' + plant().id"
   />
-  <span class="rounded-full bg-[#edf4ef] px-2 py-0.5 font-semibold text-[#2d6542]">{{ plant().status }}</span>
+  <span class="rounded-full bg-[#edf4ef] px-2 py-0.5 font-semibold text-[#2d6542]">{{
+    plant().status
+  }}</span>
 </div>
 <div class="flex items-center justify-between gap-2">
   @if (plant().strain; as strain) {

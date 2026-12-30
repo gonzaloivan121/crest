@@ -1,9 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AuthCodePurpose, AuthService, DEMO_LOGIN_PASSWORD } from '../../auth/auth.service';
-import { PasswordField } from '../../shared/password-field/password-field';
-import { AccountRecovery } from './account-recovery';
+import {
+  AuthCodePurpose,
+  AuthService,
+  DEMO_LOGIN_PASSWORD,
+} from '../../../../core/services/auth-service/auth.service';
+import { PasswordField } from '../../../../shared/components/password-field/password-field';
+import { AccountRecovery } from '../account-recovery/account-recovery';
 
 @Component({
   imports: [ReactiveFormsModule, AccountRecovery, PasswordField],
@@ -43,8 +47,7 @@ export class LoginPage {
 
     this.errorMessage.set('');
     const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-    const destination =
-      returnUrl?.startsWith('/') && !returnUrl.startsWith('//') ? returnUrl : '/';
+    const destination = returnUrl?.startsWith('/') && !returnUrl.startsWith('//') ? returnUrl : '/';
     await this.router.navigateByUrl(destination);
   }
 

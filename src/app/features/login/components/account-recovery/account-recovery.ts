@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AuthCodePurpose, AuthService } from '../../auth/auth.service';
-import { PasswordField } from '../../shared/password-field/password-field';
+import { AuthCodePurpose, AuthService } from '../../../../core/services/auth-service/auth.service';
+import { PasswordField } from '../../../../shared/components/password-field/password-field';
 
 const copy = {
   reset: {
@@ -58,7 +58,9 @@ export class AccountRecovery {
         this.issuedCode.set(result.code);
         return;
       case 'already-activated':
-        this.errorMessage.set('This account already has a password. Use "Forgot password?" instead.');
+        this.errorMessage.set(
+          'This account already has a password. Use "Forgot password?" instead.',
+        );
         return;
       case 'unknown-employee':
         this.errorMessage.set('No active employee was found with that email.');

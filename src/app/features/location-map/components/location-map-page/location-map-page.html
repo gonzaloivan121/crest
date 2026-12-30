@@ -22,17 +22,29 @@
       />
     </label>
 
-    <fieldset class="m-0 flex flex-wrap items-center gap-x-5 gap-y-2 border-0 p-0 text-sm text-[#35463b]">
+    <fieldset
+      class="m-0 flex flex-wrap items-center gap-x-5 gap-y-2 border-0 p-0 text-sm text-[#35463b]"
+    >
       <legend class="sr-only">Map layers</legend>
       @if (canReadPlants()) {
         <label class="flex items-center gap-2 text-sm text-[#25372b]">
-          <input type="checkbox" class="size-4 accent-[#245c3b]" [checked]="showPlants()" (change)="showPlants.set(!showPlants())" />
+          <input
+            type="checkbox"
+            class="size-4 accent-[#245c3b]"
+            [checked]="showPlants()"
+            (change)="showPlants.set(!showPlants())"
+          />
           Plants
         </label>
       }
       @if (canReadPackages()) {
         <label class="flex items-center gap-2 text-sm text-[#25372b]">
-          <input type="checkbox" class="size-4 accent-[#245c3b]" [checked]="showPackages()" (change)="showPackages.set(!showPackages())" />
+          <input
+            type="checkbox"
+            class="size-4 accent-[#245c3b]"
+            [checked]="showPackages()"
+            (change)="showPackages.set(!showPackages())"
+          />
           Packages
         </label>
       }
@@ -40,12 +52,20 @@
 
     @if (map().length === 0) {
       <p class="text-sm text-[#5c6b62]">
-        {{ query() ? 'No locations, plants or packages match your search.' : 'No locations to display.' }}
+        {{
+          query()
+            ? 'No locations, plants or packages match your search.'
+            : 'No locations to display.'
+        }}
       </p>
     } @else {
       <div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
         @for (root of map(); track root.id) {
-          <app-location-map-room [node]="root" [showPlants]="layerPlants()" [showPackages]="layerPackages()" />
+          <app-location-map-room
+            [node]="root"
+            [showPlants]="layerPlants()"
+            [showPackages]="layerPackages()"
+          />
         }
       </div>
     }

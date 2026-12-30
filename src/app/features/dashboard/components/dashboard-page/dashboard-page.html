@@ -7,7 +7,10 @@
     [actionLink]="auth.hasPermission('packages', 'Read') ? '/workspace/packages' : null"
   />
 
-  <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" aria-label="Operational summary">
+  <div
+    class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
+    aria-label="Operational summary"
+  >
     @for (metric of metrics(); track metric.label) {
       <app-metric-card
         [label]="metric.label"
@@ -19,10 +22,15 @@
   </div>
 
   <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(260px,0.85fr)]">
-    <section class="overflow-hidden rounded-xl border border-[#e6ebe7] bg-white" aria-labelledby="master-data-title">
+    <section
+      class="overflow-hidden rounded-xl border border-[#e6ebe7] bg-white"
+      aria-labelledby="master-data-title"
+    >
       <div class="flex items-center justify-between p-5">
         <div>
-          <h2 id="master-data-title" class="m-0 text-base font-semibold text-[#2a3c30]">Master data</h2>
+          <h2 id="master-data-title" class="m-0 text-base font-semibold text-[#2a3c30]">
+            Master data
+          </h2>
           <p class="mt-1 text-xs text-[#7a877f]">Browse and maintain shared operational records.</p>
         </div>
         <app-badge>
@@ -36,14 +44,23 @@
             [routerLink]="['/workspace', entity.kind]"
           >
             <span class="flex items-center gap-3">
-              <span class="flex size-7 items-center justify-center rounded-md bg-[#edf4ef] text-xs font-bold text-[#3d7050]" aria-hidden="true">
+              <span
+                class="flex size-7 items-center justify-center rounded-md bg-[#edf4ef] text-xs font-bold text-[#3d7050]"
+                aria-hidden="true"
+              >
                 {{ entity.label.slice(0, 1) }}
               </span>
               <span>{{ entity.label }}</span>
             </span>
             <span class="text-xs text-[#75837a]">
-              {{ entity.count }} <span class="ml-1 text-base" aria-hidden="true">
-                <ng-icon name="lucideChevronRight" size="0.625rem" class="shrink-0" aria-hidden="true" />
+              {{ entity.count }}
+              <span class="ml-1 text-base" aria-hidden="true">
+                <ng-icon
+                  name="lucideChevronRight"
+                  size="0.625rem"
+                  class="shrink-0"
+                  aria-hidden="true"
+                />
               </span>
             </span>
           </a>
@@ -51,29 +68,42 @@
       </div>
     </section>
 
-    <aside class="overflow-hidden rounded-xl border border-[#e6ebe7] bg-white pb-5" aria-labelledby="data-note-title">
+    <aside
+      class="overflow-hidden rounded-xl border border-[#e6ebe7] bg-white pb-5"
+      aria-labelledby="data-note-title"
+    >
       <div class="p-5">
-        <h2 id="data-note-title" class="m-0 text-base font-semibold text-[#2a3c30]">Data environment</h2>
+        <h2 id="data-note-title" class="m-0 text-base font-semibold text-[#2a3c30]">
+          Data environment
+        </h2>
         <p class="mt-1 text-xs text-[#7a877f]">Designed for safe development and testing.</p>
       </div>
       <div class="mx-5 flex items-start gap-3 rounded-lg bg-[#f1f7f2] p-3">
-        <ng-icon name="lucideInfo" size="1rem" color="#477354" class="mt-0.5 shrink-0" aria-hidden="true"></ng-icon>
+        <ng-icon
+          name="lucideInfo"
+          size="1rem"
+          color="#477354"
+          class="mt-0.5 shrink-0"
+          aria-hidden="true"
+        ></ng-icon>
         <p class="m-0 text-xs leading-relaxed text-[#53645a]">
-          Records are in-memory demo fixtures. Changes are temporary and reset when this app reloads.
+          Records are in-memory demo fixtures. Changes are temporary and reset when this app
+          reloads.
         </p>
       </div>
       <div class="mx-5 my-4 border-t border-[#edf0ed]"></div>
       <h3 class="mx-5 mb-2 text-xs font-semibold text-[#34463a]">Regulatory readiness</h3>
       <p class="mx-5 text-xs leading-relaxed text-[#53645a]">
-        The screens are not connected to the New Jersey Cannabis Regulatory Commission.
-        Verify all fields, workflows, and reporting requirements against current state guidance
-        before operational use.
+        The screens are not connected to the New Jersey Cannabis Regulatory Commission. Verify all
+        fields, workflows, and reporting requirements against current state guidance before
+        operational use.
       </p>
       <a
         class="mx-5 mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#2d6542] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#669a78]"
         routerLink="/workspace/addresses"
       >
-        Review workspace records <ng-icon name="lucideArrowRight" size="1rem" class="shrink-0" aria-hidden="true" />
+        Review workspace records
+        <ng-icon name="lucideArrowRight" size="1rem" class="shrink-0" aria-hidden="true" />
       </a>
     </aside>
   </div>

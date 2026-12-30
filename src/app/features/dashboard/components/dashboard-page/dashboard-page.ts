@@ -1,13 +1,13 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { AuthService } from '../../auth/auth.service';
-import { MASTER_DATA_REPOSITORY } from '../../data/master-data.store';
-import { getDashboardMetrics } from '../../domain/dashboard-metrics';
-import { entityKinds, entityLabels } from '../../domain/master-data';
-import { MetricCard } from '../../shared/metric-card/metric-card';
-import { PageHeader } from '../../shared/page-header/page-header';
-import { Badge } from '../../shared/badge/badge';
+import { AuthService } from '../../../../core/services/auth-service/auth.service';
+import { MASTER_DATA_REPOSITORY } from '../../../../core/services/master-data-store/master-data.store';
+import { getDashboardMetrics } from '../../../../domain/dashboard-metrics';
+import { entityKinds, entityLabels } from '../../../../domain/master-data';
+import { MetricCard } from '../../../../shared/components/metric-card/metric-card';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { Badge } from '../../../../shared/components/badge/badge';
 
 @Component({
   imports: [Badge, MetricCard, PageHeader, RouterLink, NgIcon],
@@ -26,7 +26,7 @@ export class DashboardPage {
       tags: this.auth.hasPermission('tags', 'Read') ? data.tags : [],
       employees: this.auth.hasPermission('employees', 'Read') ? data.employees : [],
     }).filter((metric) =>
-      (metric.label === 'Active packages' || metric.label === 'Low quantity')
+      metric.label === 'Active packages' || metric.label === 'Low quantity'
         ? this.auth.hasPermission('packages', 'Read')
         : metric.label === 'Available tags'
           ? this.auth.hasPermission('tags', 'Read')
@@ -34,10 +34,12 @@ export class DashboardPage {
     );
   });
   protected readonly entityCounts = computed(() =>
-    entityKinds.filter((kind) => this.auth.hasPermission(kind, 'Read')).map((kind) => ({
-      kind,
-      label: entityLabels[kind],
-      count: this.repository.list(kind).length,
-    })),
+    entityKinds
+      .filter((kind) => this.auth.hasPermission(kind, 'Read'))
+      .map((kind) => ({
+        kind,
+        label: entityLabels[kind],
+        count: this.repository.list(kind).length,
+      })),
   );
 }
