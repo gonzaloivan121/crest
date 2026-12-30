@@ -1,4 +1,4 @@
-<ul class="m-0 grid list-none gap-2 p-0">
+<ul class="grid list-none gap-2 px-5 pt-5 sm:px-7">
   @for (column of orderedColumns(); track column.key; let index = $index) {
   <li [attr.data-column-key]="column.key" class="flex flex-wrap items-center gap-2 rounded-lg border border-[#d6dfd8] p-3">
     <label class="flex min-w-0 flex-1 items-center gap-2 text-sm text-[#25372b]">
@@ -23,5 +23,5 @@
   </li>
   }
 </ul>
-<p class="mb-0 mt-3 text-xs text-[#52635a]">At least one column must remain visible.</p>
+<p class="text-xs text-[#52635a] px-5 py-5 sm:px-7">At least one column must remain visible.</p>
 <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
