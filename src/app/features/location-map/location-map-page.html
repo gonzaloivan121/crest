@@ -1,4 +1,4 @@
-<section class="grid gap-6" aria-labelledby="page-title">
+<section class="grid gap-5" aria-labelledby="page-title">
   <app-page-header
     eyebrow="FACILITY"
     title="Location Map"
@@ -43,7 +43,7 @@
         {{ query() ? 'No locations, plants or packages match your search.' : 'No locations to display.' }}
       </p>
     } @else {
-      <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
         @for (root of map(); track root.id) {
           <app-location-map-room [node]="root" [showPlants]="layerPlants()" [showPackages]="layerPackages()" />
         }
