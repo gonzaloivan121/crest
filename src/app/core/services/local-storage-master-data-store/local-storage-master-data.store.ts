@@ -1,11 +1,7 @@
 import { inject, InjectionToken, Service } from '@angular/core';
-import {
-  entityKinds,
-  MasterDataRecord,
-  MasterDataSeed,
-} from '../domain/master-data';
-import { mockMasterData } from './mock-master-data';
-import { MasterDataStore } from './master-data.store';
+import { entityKinds, MasterDataRecord, MasterDataSeed } from '../../../domain/master-data';
+import { mockMasterData } from '../../../data/mock-master-data';
+import { MasterDataStore } from '../master-data-store/master-data.store';
 
 export const MASTER_DATA_STORAGE_KEY = 'crest.master-data';
 
@@ -40,9 +36,7 @@ function loadStoredData(storage: Storage): MasterDataSeed {
     return parsed;
   }
 
-  throw new Error(
-    `Stored CREST data in "${MASTER_DATA_STORAGE_KEY}" is invalid.`,
-  );
+  throw new Error(`Stored CREST data in "${MASTER_DATA_STORAGE_KEY}" is invalid.`);
 }
 
 function isMasterDataSeed(value: unknown): value is MasterDataSeed {
@@ -50,8 +44,8 @@ function isMasterDataSeed(value: unknown): value is MasterDataSeed {
     isObject(value) &&
     entityKinds.every((kind) => isRecordCollection(value[kind])) &&
     isRecordCollection(value['tags']) &&
-    value['tags'].every((tag) =>
-      typeof tag.fields['tagId'] === 'string' && tag.fields['tagId'] !== '',
+    value['tags'].every(
+      (tag) => typeof tag.fields['tagId'] === 'string' && tag.fields['tagId'] !== '',
     )
   );
 }

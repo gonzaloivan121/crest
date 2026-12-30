@@ -16,7 +16,7 @@ import {
   validateTagAssignment,
   validatePackage,
   validateTransport,
-} from '../domain/master-data';
+} from '../../../domain/master-data';
 import {
   HarvestEntry,
   hasHarvestErrors,
@@ -24,10 +24,10 @@ import {
   labelsOf,
   nextSequentialLabels,
   validateHarvestEntries,
-} from '../domain/harvest';
-import { canTransitionTransportStatus } from '../domain/transport';
-import { mockMasterData } from './mock-master-data';
-import { recordId } from './record-id';
+} from '../../../domain/harvest';
+import { canTransitionTransportStatus } from '../../../domain/transport';
+import { mockMasterData } from '../../../data/mock-master-data';
+import { recordId } from '../../../data/record-id';
 
 interface MasterDataRepository {
   list(kind: EntityKind): readonly MasterDataRecord[];
@@ -41,7 +41,10 @@ interface MasterDataRepository {
   updateRecordStatuses(kind: EntityKind, ids: readonly string[], status: RecordStatus): void;
   transitionTransports(
     ids: readonly string[],
-    status: typeof transportStatuses.inProgress | typeof transportStatuses.completed | typeof transportStatuses.cancelled,
+    status:
+      | typeof transportStatuses.inProgress
+      | typeof transportStatuses.completed
+      | typeof transportStatuses.cancelled,
   ): void;
   finishPackages(ids: readonly string[]): void;
   remove(kind: EntityKind, id: string): void;
@@ -71,9 +74,10 @@ export class MasterDataStore implements MasterDataRepository {
       if (error) throw new Error(error);
     }
     if (kind === 'transports') {
-      fields = kind === 'transports'
-        ? { ...fields, price: calculateTransportPrice(fields, this.data()) }
-        : fields;
+      fields =
+        kind === 'transports'
+          ? { ...fields, price: calculateTransportPrice(fields, this.data()) }
+          : fields;
       const error = validateTransport(fields, this.data());
       if (error) throw new Error(error);
     }
@@ -92,10 +96,16 @@ export class MasterDataStore implements MasterDataRepository {
         updatedAt: now,
       },
     };
-    this.commit(updateTransportPackages({
-      ...this.data(),
-      [kind]: [...this.list(kind), record],
-    }, kind, record));
+    this.commit(
+      updateTransportPackages(
+        {
+          ...this.data(),
+          [kind]: [...this.list(kind), record],
+        },
+        kind,
+        record,
+      ),
+    );
     return record;
   }
 
@@ -112,12 +122,16 @@ export class MasterDataStore implements MasterDataRepository {
   updateRecordStatuses(kind: EntityKind, ids: readonly string[], status: RecordStatus): void {
     const data = this.data();
     const selected = new Set(ids);
-    const expected = status === recordStatuses.active ? recordStatuses.inactive : recordStatuses.active;
+    const expected =
+      status === recordStatuses.active ? recordStatuses.inactive : recordStatuses.active;
     const records = data[kind].filter((record) => selected.has(record.id));
-    if (!supportsRecordStatus(entityDefinitions[kind]) ||
+    if (
+      !supportsRecordStatus(entityDefinitions[kind]) ||
       (status !== recordStatuses.active && status !== recordStatuses.inactive) ||
-      ids.length === 0 || records.length !== ids.length ||
-      records.some((record) => record.fields['status'] !== expected)) {
+      ids.length === 0 ||
+      records.length !== ids.length ||
+      records.some((record) => record.fields['status'] !== expected)
+    ) {
       throw new Error('Cannot update record statuses: the selection or status is invalid.');
     }
 
@@ -131,12 +145,21 @@ export class MasterDataStore implements MasterDataRepository {
 
   transitionTransports(
     ids: readonly string[],
-    status: typeof transportStatuses.inProgress | typeof transportStatuses.completed | typeof transportStatuses.cancelled,
+    status:
+      | typeof transportStatuses.inProgress
+      | typeof transportStatuses.completed
+      | typeof transportStatuses.cancelled,
   ): void {
     const data = this.data();
     const selected = new Set(ids);
-    if (ids.length === 0 || selected.size !== ids.length ||
-      data.transports.filter((record) => selected.has(record.id) && canTransitionTransportStatus(record.fields['status'], status)).length !== ids.length) {
+    if (
+      ids.length === 0 ||
+      selected.size !== ids.length ||
+      data.transports.filter(
+        (record) =>
+          selected.has(record.id) && canTransitionTransportStatus(record.fields['status'], status),
+      ).length !== ids.length
+    ) {
       throw new Error('Cannot update transports: the selection or status has changed.');
     }
 
@@ -153,17 +176,27 @@ export class MasterDataStore implements MasterDataRepository {
     const data = this.data();
     const selected = new Set(ids);
     const packages = data.packages.filter((record) => selected.has(record.id));
-    if (ids.length === 0 || selected.size !== ids.length ||
-      packages.length !== ids.length || !packages.every(isPackageFinishable)) {
+    if (
+      ids.length === 0 ||
+      selected.size !== ids.length ||
+      packages.length !== ids.length ||
+      !packages.every(isPackageFinishable)
+    ) {
       throw new Error('Cannot finish packages: the selection or package details have changed.');
     }
     const now = new Date().toISOString();
     let updated = data;
     for (const record of packages) {
-      updated = updateRecord(updated, 'packages', record.id, {
-        ...record.fields,
-        status: packageStatuses.finished,
-      }, now).data;
+      updated = updateRecord(
+        updated,
+        'packages',
+        record.id,
+        {
+          ...record.fields,
+          status: packageStatuses.finished,
+        },
+        now,
+      ).data;
     }
     this.commit(updated);
   }
@@ -173,7 +206,17 @@ export class MasterDataStore implements MasterDataRepository {
     return Object.fromEntries(
       entityDefinitions[kind].fields.flatMap((field) =>
         field.autoLabelPrefix
-          ? [[field.key, nextSequentialLabels(field.autoLabelPrefix, year, labelsOf(this.list(kind), field.key), 1)[0]]]
+          ? [
+              [
+                field.key,
+                nextSequentialLabels(
+                  field.autoLabelPrefix,
+                  year,
+                  labelsOf(this.list(kind), field.key),
+                  1,
+                )[0],
+              ],
+            ]
           : [],
       ),
     );
@@ -254,7 +297,10 @@ export class MasterDataStore implements MasterDataRepository {
       harvests,
       plants: data.plants.map((plant) =>
         harvestedIds.has(plant.id)
-          ? { ...plant, fields: { ...plant.fields, growthStage: harvestedGrowthStage, updatedAt: now } }
+          ? {
+              ...plant,
+              fields: { ...plant.fields, growthStage: harvestedGrowthStage, updatedAt: now },
+            }
           : plant,
       ),
     });
@@ -311,10 +357,15 @@ function updateRecord(
     },
   };
   return {
-    data: updateTransportPackages({
-      ...data,
-      [kind]: records.map((item) => item.id === id ? record : item),
-    }, kind, record, previous),
+    data: updateTransportPackages(
+      {
+        ...data,
+        [kind]: records.map((item) => (item.id === id ? record : item)),
+      },
+      kind,
+      record,
+      previous,
+    ),
     record,
   };
 }
@@ -344,22 +395,33 @@ function updateTransportPackages(
   }
   const status = record.fields['status'];
   const previousStatus = previous?.fields['status'];
-  const wasOpen = previousStatus === transportStatuses.scheduled || previousStatus === transportStatuses.inProgress;
-  const packageStatus = status === transportStatuses.scheduled ? packageStatuses.transporting
-    : status === transportStatuses.inProgress ? packageStatuses.onHold
-    : status === transportStatuses.completed ? packageStatuses.transported
-      : status === transportStatuses.cancelled ? packageStatuses.active : undefined;
+  const wasOpen =
+    previousStatus === transportStatuses.scheduled ||
+    previousStatus === transportStatuses.inProgress;
+  const packageStatus =
+    status === transportStatuses.scheduled
+      ? packageStatuses.transporting
+      : status === transportStatuses.inProgress
+        ? packageStatuses.onHold
+        : status === transportStatuses.completed
+          ? packageStatuses.transported
+          : status === transportStatuses.cancelled
+            ? packageStatuses.active
+            : undefined;
   const packageIds = new Set(splitReferenceIds(String(record.fields['packageIds'] ?? '')));
   const previousIds = new Set(splitReferenceIds(String(previous?.fields['packageIds'] ?? '')));
   return {
     ...data,
     packages: data.packages.map((item) => {
       const released = wasOpen && previousIds.has(item.id) && !packageIds.has(item.id);
-      const changed = packageIds.has(item.id) &&
-        (!previousIds.has(item.id) || status !== previousStatus);
+      const changed =
+        packageIds.has(item.id) && (!previousIds.has(item.id) || status !== previousStatus);
       const nextStatus = released ? packageStatuses.onHold : changed ? packageStatus : undefined;
       return nextStatus
-        ? { ...item, fields: { ...item.fields, status: nextStatus, updatedAt: record.fields['updatedAt'] } }
+        ? {
+            ...item,
+            fields: { ...item.fields, status: nextStatus, updatedAt: record.fields['updatedAt'] },
+          }
         : item;
     }),
   };
@@ -375,11 +437,10 @@ function preservedLabels(kind: EntityKind, record: MasterDataRecord): Record<str
 
 function nextRecordId(kind: EntityKind, records: readonly MasterDataRecord[]): string {
   const prefix = entityDefinitions[kind].singularLabel.toLocaleLowerCase().replaceAll(' ', '-');
-  const greatestSequence = records
-    .reduce((greatest, record) => {
-      const suffix = new RegExp(`^${prefix}-(\\d+)$`).exec(record.id)?.[1];
-      return suffix ? Math.max(greatest, Number(suffix)) : greatest;
-    }, 0);
+  const greatestSequence = records.reduce((greatest, record) => {
+    const suffix = new RegExp(`^${prefix}-(\\d+)$`).exec(record.id)?.[1];
+    return suffix ? Math.max(greatest, Number(suffix)) : greatest;
+  }, 0);
 
   return recordId(prefix, greatestSequence + 1);
 }

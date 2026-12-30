@@ -9,10 +9,11 @@ const K = Uint32Array.from([
   0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 ]);
 
-const rotateRight = (value: number, bits: number): number => (value >>> bits) | (value << (32 - bits));
+const rotateRight = (value: number, bits: number): number =>
+  (value >>> bits) | (value << (32 - bits));
 
 /** Synchronous SHA-256 so credential checks stay pure and trivially unit-testable. */
-export function sha256Hex(text: string): string {
+function sha256Hex(text: string): string {
   const bytes = new TextEncoder().encode(text);
   const paddedLength = Math.ceil((bytes.length + 9) / 64) * 64;
   const padded = new Uint8Array(paddedLength);
@@ -31,8 +32,14 @@ export function sha256Hex(text: string): string {
       words[index] = view.getUint32(offset + index * 4);
     }
     for (let index = 16; index < 64; index += 1) {
-      const s0 = rotateRight(words[index - 15], 7) ^ rotateRight(words[index - 15], 18) ^ (words[index - 15] >>> 3);
-      const s1 = rotateRight(words[index - 2], 17) ^ rotateRight(words[index - 2], 19) ^ (words[index - 2] >>> 10);
+      const s0 =
+        rotateRight(words[index - 15], 7) ^
+        rotateRight(words[index - 15], 18) ^
+        (words[index - 15] >>> 3);
+      const s1 =
+        rotateRight(words[index - 2], 17) ^
+        rotateRight(words[index - 2], 19) ^
+        (words[index - 2] >>> 10);
       words[index] = (words[index - 16] + s0 + words[index - 7] + s1) >>> 0;
     }
     let [a, b, c, d, e, f, g, h] = state;
@@ -43,8 +50,14 @@ export function sha256Hex(text: string): string {
       const sum0 = rotateRight(a, 2) ^ rotateRight(a, 13) ^ rotateRight(a, 22);
       const majority = (a & b) ^ (a & c) ^ (b & c);
       const temp2 = (sum0 + majority) >>> 0;
-      h = g; g = f; f = e; e = (d + temp1) >>> 0;
-      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+      h = g;
+      g = f;
+      f = e;
+      e = (d + temp1) >>> 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) >>> 0;
     }
     [a, b, c, d, e, f, g, h].forEach((value, index) => {
       state[index] = (state[index] + value) >>> 0;
@@ -82,8 +95,9 @@ const codeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const codeLength = 8;
 
 export function formatCode(randomBytes: ArrayLike<number>): string {
-  const characters = Array.from({ length: codeLength }, (_, index) =>
-    codeAlphabet[randomBytes[index] % codeAlphabet.length],
+  const characters = Array.from(
+    { length: codeLength },
+    (_, index) => codeAlphabet[randomBytes[index] % codeAlphabet.length],
   ).join('');
   return `${characters.slice(0, 4)}-${characters.slice(4)}`;
 }

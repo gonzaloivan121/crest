@@ -5,8 +5,8 @@ import {
   MasterDataRecord,
   recordStatuses,
   splitReferenceIds,
-} from '../domain/master-data';
-import { MASTER_DATA_REPOSITORY } from '../data/master-data.store';
+} from '../../../domain/master-data';
+import { MASTER_DATA_REPOSITORY } from '../master-data-store/master-data.store';
 import {
   createCredential,
   formatCode,
@@ -14,7 +14,7 @@ import {
   normalizeCode,
   StoredCredential,
   validateNewPassword,
-} from './credentials';
+} from '../../../auth/credentials';
 
 export const AUTH_SESSION_KEY = 'crest.employee-session';
 export const DEMO_LOGIN_PASSWORD = 'CrestDemo2026!';
@@ -49,19 +49,27 @@ function readJson(key: string): Record<string, unknown> {
 
 function isCredential(value: unknown): value is StoredCredential {
   return (
-    value !== null && typeof value === 'object' &&
-    'salt' in value && typeof value.salt === 'string' &&
-    'hash' in value && typeof value.hash === 'string'
+    value !== null &&
+    typeof value === 'object' &&
+    'salt' in value &&
+    typeof value.salt === 'string' &&
+    'hash' in value &&
+    typeof value.hash === 'string'
   );
 }
 
 function isPendingCode(value: unknown): value is PendingCode {
   return (
-    value !== null && typeof value === 'object' &&
-    'purpose' in value && (value.purpose === 'reset' || value.purpose === 'activation') &&
-    'code' in value && typeof value.code === 'string' &&
-    'expiresAt' in value && typeof value.expiresAt === 'number' &&
-    'attempts' in value && typeof value.attempts === 'number'
+    value !== null &&
+    typeof value === 'object' &&
+    'purpose' in value &&
+    (value.purpose === 'reset' || value.purpose === 'activation') &&
+    'code' in value &&
+    typeof value.code === 'string' &&
+    'expiresAt' in value &&
+    typeof value.expiresAt === 'number' &&
+    'attempts' in value &&
+    typeof value.attempts === 'number'
   );
 }
 
@@ -73,17 +81,19 @@ export class AuthService {
   readonly employee = computed(() => {
     const employeeId = this.employeeId();
     return employeeId
-      ? this.repository.list('employees').find(
-          (employee) =>
-            employee.id === employeeId && employee.fields['status'] === recordStatuses.active,
-        ) ?? null
+      ? (this.repository
+          .list('employees')
+          .find(
+            (employee) =>
+              employee.id === employeeId && employee.fields['status'] === recordStatuses.active,
+          ) ?? null)
       : null;
   });
   readonly roleName = computed(() => {
     const roleId = this.employee()?.fields['roleId'];
-    const name = this.repository
-      .list('roles')
-      .find((role) => role.id === roleId)?.fields['roleName'];
+    const name = this.repository.list('roles').find((role) => role.id === roleId)?.fields[
+      'roleName'
+    ];
     return typeof name === 'string' ? name : '';
   });
   readonly isAuthenticated = computed(() => this.employee() !== null);
@@ -168,12 +178,14 @@ export class AuthService {
 
   private findActiveEmployee(email: string): MasterDataRecord | undefined {
     const normalizedEmail = email.trim().toLocaleLowerCase();
-    return this.repository.list('employees').find(
-      (record) =>
-        record.fields['status'] === recordStatuses.active &&
-        typeof record.fields['email'] === 'string' &&
-        record.fields['email'].toLocaleLowerCase() === normalizedEmail,
-    );
+    return this.repository
+      .list('employees')
+      .find(
+        (record) =>
+          record.fields['status'] === recordStatuses.active &&
+          typeof record.fields['email'] === 'string' &&
+          record.fields['email'].toLocaleLowerCase() === normalizedEmail,
+      );
   }
 
   private readCredential(employeeId: string): StoredCredential | null {
@@ -191,7 +203,10 @@ export class AuthService {
   }
 
   private writeCode(employeeId: string, pending: PendingCode): void {
-    localStorage.setItem(AUTH_CODES_KEY, JSON.stringify({ ...readJson(AUTH_CODES_KEY), [employeeId]: pending }));
+    localStorage.setItem(
+      AUTH_CODES_KEY,
+      JSON.stringify({ ...readJson(AUTH_CODES_KEY), [employeeId]: pending }),
+    );
   }
 
   private deleteCode(employeeId: string): void {
@@ -212,21 +227,23 @@ export class AuthService {
       return false;
     }
 
-    const role = this.repository.list('roles').find(
-      (record) => record.id === roleId && record.fields['status'] === recordStatuses.active,
-    );
+    const role = this.repository
+      .list('roles')
+      .find((record) => record.id === roleId && record.fields['status'] === recordStatuses.active);
     const assignedPermissionIds = new Set(
       typeof role?.fields['permissions'] === 'string'
         ? splitReferenceIds(role.fields['permissions'])
         : [],
     );
 
-    return this.repository.list('permissions').some(
-      (permission: MasterDataRecord) =>
-        assignedPermissionIds.has(permission.id) &&
-        permission.fields['status'] === recordStatuses.active &&
-        permission.fields['entityKind'] === kind &&
-        permission.fields['action'] === action,
-    );
+    return this.repository
+      .list('permissions')
+      .some(
+        (permission: MasterDataRecord) =>
+          assignedPermissionIds.has(permission.id) &&
+          permission.fields['status'] === recordStatuses.active &&
+          permission.fields['entityKind'] === kind &&
+          permission.fields['action'] === action,
+      );
   }
 }
