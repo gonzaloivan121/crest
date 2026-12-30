@@ -66,9 +66,13 @@ Active employees inherit Create, Read, Update, and Delete grants from their role
 
 Settings are stored separately per employee in this browser (`crest.settings.<employee-id>`). Employees can configure table columns and order, default page size, sidebar width, filter visibility, row density, date/time format and time zone, and reduced motion. Settings apply automatically, can be reset without deleting master data, and do not sync across devices.
 
+The settings page also lets employees update their own name, sign-in email, and optional phone number without needing employee-workspace access. Profile details use Save/Cancel controls; roles, agent numbers, and account status remain administrator-managed. Emails cannot be shared with another employee.
+
+An optional JPG, PNG, or WebP profile photo (up to 1 MB) can be uploaded, replaced, or removed. Photo changes save immediately to `crest.profile-photo.<employee-id>` in this browser and appear in the sidebar, including its compact layout. Without a photo, the employee's initials are shown. Resetting workspace preferences does not change profile details, photos, or saved filters.
+
 Programmatic scrolling is smooth by default, but respects both the system reduced-motion preference and the workspace's reduced-motion setting.
 
-The responsive navigation becomes a left-sliding drawer below 760px. Help and Support includes an in-app guide and answers to common questions. Semantic badges use visible text alongside color for statuses and informational counts.
+The responsive navigation becomes a left-sliding drawer below 760px. Help includes an in-app guide and answers to common questions. Semantic badges use visible text alongside color for statuses and informational counts.
 
 ## Demo access
 
