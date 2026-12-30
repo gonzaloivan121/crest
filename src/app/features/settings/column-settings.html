@@ -9,13 +9,15 @@
     <button type="button"
       class="inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center rounded border border-[#d6dfd8] p-1 text-sm text-[#25372b] aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#538367]"
       [attr.aria-disabled]="index === 0" [attr.aria-label]="'Move ' + column.label + ' up'"
-      (click)="move(index, -1, $event)">
+      (click)="move(index, -1, $event)" [title]="'Move ' + column.label + ' up'"
+    >
       <ng-icon name="lucideArrowUp" size="1rem" aria-hidden="true" />
     </button>
     <button type="button"
       class="inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center rounded border border-[#d6dfd8] p-1 text-sm text-[#25372b] aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#538367]"
       [attr.aria-disabled]="index === orderedColumns().length - 1" [attr.aria-label]="'Move ' + column.label + ' down'"
-      (click)="move(index, 1, $event)">
+      (click)="move(index, 1, $event)" [title]="'Move ' + column.label + ' down'"
+    >
       <ng-icon name="lucideArrowDown" size="1rem" aria-hidden="true" />
     </button>
   </li>
