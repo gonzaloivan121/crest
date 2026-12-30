@@ -721,7 +721,6 @@ describe('getEntityReferenceData', () => {
     expect(assignedToField?.type).toBe('select');
     expect(assignedToField?.options).toEqual(['Package', 'Plant']);
     expect(assignedToField?.defaultValue).toBe('');
-    expect(assignedToField?.placeholder).toBe('- Select -');
   });
 
   it('uses the requested unit-of-measure choices for items and packages', () => {

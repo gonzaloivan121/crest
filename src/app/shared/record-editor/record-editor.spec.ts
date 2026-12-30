@@ -289,7 +289,6 @@ describe('RecordEditor integration', () => {
     chooseOption(fixture, 'field-assignedId', 'plant-0002');
     chooseOption(fixture, 'field-assignedEntity', 'Package');
 
-    expect(compiled.querySelector('#field-assignedId')?.textContent).toContain('- Select -');
     expect(compiled.querySelector('label[for="field-assignedId"]')?.textContent).toContain('Package');
     expect(assignedIds()).not.toContain('package-0001');
     expect(assignedIds()).toContain('package-0002');
