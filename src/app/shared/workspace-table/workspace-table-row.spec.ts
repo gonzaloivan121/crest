@@ -37,6 +37,10 @@ describe('WorkspaceTableRow', () => {
     expect(fixture.nativeElement.textContent).toContain('$35.50');
     expect(fixture.nativeElement.querySelector('input[aria-label="Select Ford Transit 250"]'))
       .not.toBeNull();
+    expect(fixture.nativeElement.querySelector('td')?.classList.contains('relative'))
+      .toBe(true);
+    expect(fixture.nativeElement.querySelector('td > div')?.classList.contains('justify-center'))
+      .toBe(true);
     expect(fixture.nativeElement.querySelector('button[aria-label="Delete Ford Transit 250"]'))
       .not.toBeNull();
 

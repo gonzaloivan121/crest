@@ -55,16 +55,18 @@
     <thead class="bg-[#f7f9f7]">
       <tr>
         @if (selectable()) {
-          <th class="w-10 px-4 py-3" scope="col">
-            <input
-              class="size-4 accent-[#245c3b]"
-              type="checkbox"
-              [checked]="allPageSelected()"
-              [indeterminate]="somePageSelected()"
-              [disabled]="records().length === 0"
-              aria-label="Select all rows on this page"
-              (change)="onPageSelection($event)"
-            />
+          <th class="relative w-10 px-4 py-3" scope="col">
+            <div class="absolute inset-0 flex items-center justify-center">
+              <input
+                class="block size-4 accent-[#245c3b]"
+                type="checkbox"
+                [checked]="allPageSelected()"
+                [indeterminate]="somePageSelected()"
+                [disabled]="records().length === 0"
+                aria-label="Select all rows on this page"
+                (change)="onPageSelection($event)"
+              />
+            </div>
           </th>
         }
         @for (column of columns(); track column.key) {
