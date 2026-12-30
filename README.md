@@ -101,10 +101,13 @@ Demo data and settings are not migrated between incompatible development version
 | Path | Responsibility |
 | --- | --- |
 | [`src/app/domain/`](src/app/domain/) | Domain definitions and pure mapping, filtering, and dashboard metric functions |
-| [`src/app/data/`](src/app/data/) | In-memory and local-storage repositories, persistence validation, and fixtures |
-| [`src/app/features/`](src/app/features/) | Lazy-loaded dashboard, master-data, login, settings, and help pages |
+| [`src/app/data/`](src/app/data/) | Demo fixtures and record ID helpers |
+| [`src/app/core/services/`](src/app/core/services/) | Authentication and in-memory and local-storage repositories |
+| [`src/app/features/`](src/app/features/) | Lazy-loaded pages and their feature-specific components and services |
 | [`src/app/layout/`](src/app/layout/) | Application shell, topbar, and composed sidebar |
-| [`src/app/shared/`](src/app/shared/) | Reusable presentational components, including tables, editors, confirmations, and badges |
+| [`src/app/shared/`](src/app/shared/) | Reusable components and services, including tables, editors, confirmations, badges, and record export |
+
+Each component or service has a dedicated folder with its Vitest spec and, for components that use one, its HTML template. Feature folders group components under `components/` and services under `services/`.
 
 UI features depend on the `MASTER_DATA_REPOSITORY` token, configured in [`app.config.ts`](src/app/app.config.ts). The default implementation is `LocalStorageMasterDataStore`. To use ephemeral data instead, replace its provider with:
 

@@ -2,8 +2,8 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
 import { appIcons } from './app.icons';
-import { LocalStorageMasterDataStore } from './data/local-storage-master-data.store';
-import { MASTER_DATA_REPOSITORY } from './data/master-data.store';
+import { LocalStorageMasterDataStore } from './core/services/local-storage-master-data-store/local-storage-master-data.store';
+import { MASTER_DATA_REPOSITORY } from './core/services/master-data-store/master-data.store';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -12,5 +12,5 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withInMemoryScrolling()),
     provideIcons(appIcons),
     { provide: MASTER_DATA_REPOSITORY, useClass: LocalStorageMasterDataStore },
-  ]
+  ],
 };
