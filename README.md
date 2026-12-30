@@ -37,14 +37,14 @@ The overview screenshot contains an outdated in-app storage notice. The default 
 
 ### Workspaces
 
-| Area | Records |
-| --- | --- |
+| Area            | Records                                    |
+| --------------- | ------------------------------------------ |
 | People & access | Employees, roles, and reusable permissions |
-| Product catalog | Categories and items |
-| Cultivation | Strains, plants, and locations |
-| Inventory | Tags and packages |
-| Transportation | Drivers, vehicles, and transports |
-| Addresses | Facility and business addresses |
+| Product catalog | Categories and items                       |
+| Cultivation     | Strains, plants, and locations             |
+| Inventory       | Tags and packages                          |
+| Transportation  | Drivers, vehicles, and transports          |
+| Addresses       | Facility and business addresses            |
 
 Drivers and vehicles are maintained separately and referenced independently by transports, which also reference an address. Plants reference strains and cultivation locations. Tags receive sequential 24-digit demo identifiers and can be assigned to a selected plant or package; each plant or package can have at most one tag. These identifiers are illustrative and are not read from physical RFID tags. Items reference categories.
 
@@ -78,10 +78,10 @@ The responsive navigation becomes a left-sliding drawer below 760px. Help includ
 
 The sign-in screen accepts any active employee email with the shared demo password until that employee sets their own password:
 
-| Field | Example |
-| --- | --- |
-| Email | `jordan.lee@example.test` |
-| Password | `CrestDemo2026!` |
+| Field    | Example                   |
+| -------- | ------------------------- |
+| Email    | `jordan.lee@example.test` |
+| Password | `CrestDemo2026!`          |
 
 First-time activation and password reset use single-use codes that expire after 15 minutes and allow up to five attempts. No email is sent: codes appear in the local demo UI, and demo credentials and codes are stored in the browser.
 
@@ -98,14 +98,14 @@ Demo data and settings are not migrated between incompatible development version
 
 ## Architecture
 
-| Path | Responsibility |
-| --- | --- |
-| [`src/app/domain/`](src/app/domain/) | Domain definitions and pure mapping, filtering, and dashboard metric functions |
-| [`src/app/data/`](src/app/data/) | Demo fixtures and record ID helpers |
-| [`src/app/core/services/`](src/app/core/services/) | Authentication and in-memory and local-storage repositories |
-| [`src/app/features/`](src/app/features/) | Lazy-loaded pages and their feature-specific components and services |
-| [`src/app/layout/`](src/app/layout/) | Application shell, topbar, and composed sidebar |
-| [`src/app/shared/`](src/app/shared/) | Reusable components and services, including tables, editors, confirmations, badges, and record export |
+| Path                                               | Responsibility                                                                                        |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| [`src/app/domain/`](src/app/domain/)               | Domain definitions and pure mapping, filtering, and dashboard metric functions                        |
+| [`src/app/data/`](src/app/data/)                   | Demo fixtures and record ID helpers                                                                   |
+| [`src/app/core/services/`](src/app/core/services/) | Authentication and in-memory and local-storage repositories                                           |
+| [`src/app/features/`](src/app/features/)           | Lazy-loaded pages and their feature-specific components and services                                  |
+| [`src/app/layout/`](src/app/layout/)               | Application shell, topbar, and composed sidebar                                                       |
+| [`src/app/shared/`](src/app/shared/)               | Reusable components and services, including tables, editors, confirmations, badges, and record export |
 
 Each component or service has a dedicated folder with its Vitest spec and, for components that use one, its HTML template. Feature folders group components under `components/` and services under `services/`.
 
@@ -123,10 +123,10 @@ Icons use ng-icons with Lucide. Register individual icons in [`src/app/app.icons
 
 ## Development
 
-| Command | Purpose |
-| --- | --- |
-| `npm start` | Start the development server |
-| `npm run build` | Build the application |
-| `npm test -- --watch=false` | Run unit tests once |
+| Command                     | Purpose                      |
+| --------------------------- | ---------------------------- |
+| `npm start`                 | Start the development server |
+| `npm run build`             | Build the application        |
+| `npm test -- --watch=false` | Run unit tests once          |
 
 Before operational use, define and validate the New Jersey data contracts, permissions, audit/event history, seed-to-sale lifecycle actions, integrations, and reporting requirements against authoritative regulatory guidance.
