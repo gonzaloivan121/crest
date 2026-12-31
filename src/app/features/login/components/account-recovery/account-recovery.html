@@ -1,5 +1,5 @@
-<h2 id="recovery-title" class="mb-2 mt-0 text-lg font-bold text-[#1c3025]">{{ text().title }}</h2>
-<p class="mb-5 mt-0 text-sm text-[#68776e]">{{ text().intro }}</p>
+<h2 id="recovery-title" class="mt-0 mb-2 text-lg font-bold text-[#1c3025]">{{ text().title }}</h2>
+<p class="mt-0 mb-5 text-sm text-[#68776e]">{{ text().intro }}</p>
 
 @if (issuedCode() === null) {
   <form class="grid gap-4" [formGroup]="requestForm" (ngSubmit)="requestCode()">
@@ -28,7 +28,7 @@
     </button>
   </form>
 } @else {
-  <p class="mb-4 mt-0 rounded-lg bg-[#f2f6f3] p-3 text-xs leading-5 text-[#52635a]" role="status">
+  <p class="mt-0 mb-4 rounded-lg bg-[#f2f6f3] p-3 text-xs leading-5 text-[#52635a]" role="status">
     <strong>Local demo mailbox</strong><br />
     No email is sent. Your {{ text().codeLabel.toLowerCase() }} for
     {{ requestForm.controls.email.value }} is

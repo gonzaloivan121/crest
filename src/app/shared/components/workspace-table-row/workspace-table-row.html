@@ -1,5 +1,5 @@
 @if (selectable()) {
-  <td class="select-none px-4" [class]="compactRows() ? 'py-2' : 'py-4'">
+  <td class="px-4 select-none" [class]="compactRows() ? 'py-2' : 'py-4'">
     <div class="flex items-center justify-center">
       <input
         class="block size-4 accent-[#245c3b]"
@@ -14,7 +14,7 @@
 }
 @for (column of columns(); track column.key) {
   <td
-    class="whitespace-nowrap px-4 text-sm text-[#34443a]"
+    class="px-4 text-sm whitespace-nowrap text-[#34443a]"
     [class]="compactRows() ? 'py-2' : 'py-4'"
   >
     @if (column.key === 'status') {
@@ -48,7 +48,7 @@
   </td>
 }
 @if (canUpdate() || canDelete()) {
-  <td class="whitespace-nowrap px-4 text-right" [class]="compactRows() ? 'py-2' : 'py-4'">
+  <td class="px-4 text-right whitespace-nowrap" [class]="compactRows() ? 'py-2' : 'py-4'">
     <app-workspace-table-actions
       [record]="record()"
       [recordLabel]="recordActionLabel()"

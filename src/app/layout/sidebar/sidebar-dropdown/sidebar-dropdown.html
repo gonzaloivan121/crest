@@ -1,6 +1,6 @@
 <div class="relative shrink-0">
   <button
-    class="cursor-pointer flex min-h-10 w-full items-center justify-between rounded-lg border-0 p-2 text-left text-sm text-[#c3d0c8] hover:bg-[#2f4a3b] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a] focus-visible:relative focus-visible:z-10 motion-reduce:transition-none"
+    class="flex min-h-10 w-full cursor-pointer items-center justify-between rounded-lg border-0 p-2 text-left text-sm text-[#c3d0c8] hover:bg-[#2f4a3b] hover:text-white focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a] motion-reduce:transition-none"
     type="button"
     [attr.aria-controls]="submenuId()"
     [class.justify-center]="collapsed()"
@@ -11,7 +11,7 @@
   >
     <div class="flex items-center gap-2">
       <span
-        class="flex shrink-0 h-6 w-7 items-center justify-center rounded-lg border border-[#53675b] text-[0.6rem] font-bold text-[#b7d3c2]"
+        class="flex h-6 w-7 shrink-0 items-center justify-center rounded-lg border border-[#53675b] text-[0.6rem] font-bold text-[#b7d3c2]"
         aria-hidden="true"
       >
         <ng-icon [name]="icon()" size="1rem" aria-hidden="true" />
@@ -35,7 +35,7 @@
 
   @if (!collapsed()) {
     <div
-      class="grid transition-grid-template-rows duration-300 ease-in-out motion-reduce:transition-none"
+      class="transition-grid-template-rows grid duration-300 ease-in-out motion-reduce:transition-none"
       [id]="submenuId()"
       [class]="expanded() ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
       [attr.aria-hidden]="!expanded()"

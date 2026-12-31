@@ -16,7 +16,7 @@
       </label>
       <button
         type="button"
-        class="inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center rounded border border-[#d6dfd8] p-1 text-sm text-[#25372b] aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#538367]"
+        class="inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center rounded border border-[#d6dfd8] p-1 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-[#538367] aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
         [attr.aria-disabled]="index === 0"
         [attr.aria-label]="'Move ' + column.label + ' up'"
         (click)="move(index, -1, $event)"
@@ -26,7 +26,7 @@
       </button>
       <button
         type="button"
-        class="inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center rounded border border-[#d6dfd8] p-1 text-sm text-[#25372b] aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#538367]"
+        class="inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center rounded border border-[#d6dfd8] p-1 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-[#538367] aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
         [attr.aria-disabled]="index === orderedColumns().length - 1"
         [attr.aria-label]="'Move ' + column.label + ' down'"
         (click)="move(index, 1, $event)"
@@ -37,5 +37,5 @@
     </li>
   }
 </ul>
-<p class="text-xs text-[#52635a] p-5">At least one column must remain visible.</p>
+<p class="p-5 text-xs text-[#52635a]">At least one column must remain visible.</p>
 <p class="sr-only" aria-live="polite">{{ announcement() }}</p>

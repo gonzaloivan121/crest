@@ -23,7 +23,7 @@
   <div
     #recordPopover
     popover="manual"
-    class="fixed z-100 m-0 max-h-[calc(100vh-1.5rem)] w-100 max-w-[calc(100dvw-1.5rem)] inset-auto overflow-hidden rounded-xl border border-[#dce5de] bg-white p-0 text-left shadow-xl opacity-0 translate-y-1 transition-[opacity,transform,display,overlay] transition-discrete duration-150 ease-out open:opacity-100 open:translate-y-0 starting:open:opacity-0 starting:open:translate-y-1 supports-anchor-name:top-[anchor(bottom)] supports-anchor-name:left-[clamp(0.75rem,anchor(left),max(0.75rem,calc(100dvw-25rem-0.75rem)))] supports-anchor-name:[position-try-fallbacks:flip-block] not-supports-anchor-name:inset-0 not-supports-anchor-name:m-auto"
+    class="fixed inset-auto z-100 m-0 max-h-[calc(100vh-1.5rem)] w-100 max-w-[calc(100dvw-1.5rem)] translate-y-1 overflow-hidden rounded-xl border border-[#dce5de] bg-white p-0 text-left opacity-0 shadow-xl transition-[opacity,transform,display,overlay] transition-discrete duration-150 ease-out not-supports-anchor-name:inset-0 not-supports-anchor-name:m-auto open:translate-y-0 open:opacity-100 supports-anchor-name:top-[anchor(bottom)] supports-anchor-name:left-[clamp(0.75rem,anchor(left),max(0.75rem,calc(100dvw-25rem-0.75rem)))] supports-anchor-name:[position-try-fallbacks:flip-block] starting:open:translate-y-1 starting:open:opacity-0"
     [id]="popoverId()"
     [style.position-anchor]="anchorName()"
     [class.hidden]="!isOpen() && !supportsPopover()"
@@ -36,10 +36,10 @@
   >
     @if (isOpen()) {
       <div class="border-b border-[#e9edea] bg-[#f7f9f7] px-4 py-3">
-        <p class="m-0 text-[0.65rem] font-bold uppercase tracking-[0.08em] text-[#64736a]">
+        <p class="m-0 text-[0.65rem] font-bold tracking-[0.08em] text-[#64736a] uppercase">
           Referenced record
         </p>
-        <h3 [id]="popoverTitleId()" class="mb-0 mt-1 text-sm font-semibold text-[#24372b]">
+        <h3 [id]="popoverTitleId()" class="mt-1 mb-0 text-sm font-semibold text-[#24372b]">
           {{ preview().label }}
         </h3>
       </div>

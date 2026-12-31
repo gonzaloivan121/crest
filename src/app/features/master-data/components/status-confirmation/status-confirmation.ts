@@ -11,7 +11,7 @@ import {
   selector: 'app-status-confirmation',
   template: `
     <app-modal [title]="'Confirm ' + action().toLowerCase()" (closed)="onClosed()">
-      <p class="text-sm text-[#405147] px-4 pt-4">
+      <p class="px-4 pt-4 text-sm text-[#405147]">
         {{ action() }}
         <strong
           >{{ records().length }}
@@ -19,7 +19,7 @@ import {
         >?
       </p>
       @if (skippedSelf()) {
-        <p class="text-sm text-[#704b1f] px-4 mt-3">Your own profile will not be deactivated.</p>
+        <p class="mt-3 px-4 text-sm text-[#704b1f]">Your own profile will not be deactivated.</p>
       }
       <div class="p-4">
         <app-record-reference-list
@@ -30,16 +30,16 @@ import {
           (navigated)="cancel.emit()"
         />
       </div>
-      <div class="p-4 flex justify-end gap-4 border-t border-[#e9edea]">
+      <div class="flex justify-end gap-4 border-t border-[#e9edea] p-4">
         <button
-          class="cursor-pointer min-h-10 rounded-lg border border-[#d9e0db] bg-white px-4 py-2 text-sm font-semibold text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+          class="min-h-10 cursor-pointer rounded-lg border border-[#d9e0db] bg-white px-4 py-2 text-sm font-semibold text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
           type="button"
           (click)="modal().close()"
         >
           Cancel
         </button>
         <button
-          class="cursor-pointer min-h-10 rounded-lg bg-[#245c3b] px-4 py-2 text-sm font-semibold text-white hover:bg-[#19482d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
+          class="min-h-10 cursor-pointer rounded-lg bg-[#245c3b] px-4 py-2 text-sm font-semibold text-white hover:bg-[#19482d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
           type="button"
           (click)="requestConfirm()"
         >

@@ -29,7 +29,7 @@
 
 <div
   #popup
-  class="fixed inset-auto z-100 m-0 w-[anchor-size(width)] min-w-64 max-w-[calc(100dvw-1.5rem)] gap-2 rounded-lg border border-[#d6dfd8] bg-white p-2 shadow-xl open:grid supports-anchor-name:top-[anchor(bottom)] supports-anchor-name:left-[anchor(left)] supports-anchor-name:[position-try-fallbacks:flip-block,flip-inline] not-supports-anchor-name:inset-0 not-supports-anchor-name:m-auto not-supports-anchor-name:h-fit"
+  class="fixed inset-auto z-100 m-0 w-[anchor-size(width)] max-w-[calc(100dvw-1.5rem)] min-w-64 gap-2 rounded-lg border border-[#d6dfd8] bg-white p-2 shadow-xl not-supports-anchor-name:inset-0 not-supports-anchor-name:m-auto not-supports-anchor-name:h-fit open:grid supports-anchor-name:top-[anchor(bottom)] supports-anchor-name:left-[anchor(left)] supports-anchor-name:[position-try-fallbacks:flip-block,flip-inline]"
   popover="manual"
   role="dialog"
   [id]="id() + '-popup'"

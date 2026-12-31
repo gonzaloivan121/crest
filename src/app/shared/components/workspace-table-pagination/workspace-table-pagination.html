@@ -25,7 +25,7 @@
     </span>
     <div class="flex gap-2">
       <button
-        class="cursor-pointer min-h-9 rounded-lg border border-[#d6dfd8] bg-white px-3 text-sm font-medium text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a] disabled:cursor-not-allowed disabled:opacity-50"
+        class="min-h-9 cursor-pointer rounded-lg border border-[#d6dfd8] bg-white px-3 text-sm font-medium text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a] disabled:cursor-not-allowed disabled:opacity-50"
         type="button"
         [disabled]="pageIndex() === 0"
         (click)="pageChange.emit(pageIndex() - 1)"
@@ -33,7 +33,7 @@
         Previous
       </button>
       <button
-        class="cursor-pointer min-h-9 rounded-lg border border-[#d6dfd8] bg-white px-3 text-sm font-medium text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a] disabled:cursor-not-allowed disabled:opacity-50"
+        class="min-h-9 cursor-pointer rounded-lg border border-[#d6dfd8] bg-white px-3 text-sm font-medium text-[#425348] hover:bg-[#f4f7f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a] disabled:cursor-not-allowed disabled:opacity-50"
         type="button"
         [disabled]="pageIndex() >= pageCount() - 1"
         (click)="pageChange.emit(pageIndex() + 1)"
