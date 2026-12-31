@@ -17,6 +17,7 @@ import {
 import { Modal } from '../../../../shared/components/modal/modal';
 import { RecordReference } from '../../../../shared/components/record-reference-list/record-reference-list';
 import { ReferenceLink } from '../../../../shared/components/reference-link/reference-link';
+import { SearchableSelect } from '../../../../shared/components/searchable-select/searchable-select';
 
 interface HarvestRow {
   readonly plantId: string;
@@ -25,7 +26,7 @@ interface HarvestRow {
 }
 
 @Component({
-  imports: [Modal, ReferenceLink],
+  imports: [Modal, ReferenceLink, SearchableSelect],
   selector: 'app-harvest-dialog',
   templateUrl: './harvest-dialog.html',
 })
@@ -43,10 +44,21 @@ export class HarvestDialog {
   protected readonly units = unitOfMeasureOptions;
   protected readonly maxQuantity = harvestMaxQuantity;
   protected readonly submitted = signal(false);
-  protected readonly items = computed(() =>
+  private readonly items = computed(() =>
     this.data().items.filter((item) => item.fields['status'] === recordStatuses.active),
   );
-  protected readonly locations = computed(() => this.data().locations);
+  protected readonly itemOptions = computed(() =>
+    this.items().map((item) => ({
+      value: item.id,
+      label: getEntityRecordLabel('items', item, this.data()),
+    })),
+  );
+  protected readonly locationOptions = computed(() =>
+    this.data().locations.map((location) => ({
+      value: location.id,
+      label: getEntityRecordLabel('locations', location, this.data()),
+    })),
+  );
   protected readonly itemId = linkedSignal(() => {
     const items = this.items();
     return (
@@ -90,10 +102,6 @@ export class HarvestDialog {
     const strain = data.strains.find((candidate) => candidate.id === plant.fields['strainId']);
     const strainLabel = strain ? getEntityRecordLabel('strains', strain, data) : 'No strain';
     return `${getEntityRecordLabel('plants', plant, data)} · ${strainLabel}`;
-  }
-
-  protected recordLabel(kind: 'items' | 'locations', record: MasterDataRecord): string {
-    return getEntityRecordLabel(kind, record, this.data());
   }
 
   protected updateRow(index: number, change: Partial<HarvestRow>): void {
