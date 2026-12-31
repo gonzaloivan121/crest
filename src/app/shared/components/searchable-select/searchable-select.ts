@@ -8,6 +8,7 @@ import {
   inject,
   input,
   linkedSignal,
+  model,
   output,
   signal,
   viewChild,
@@ -47,9 +48,9 @@ export class SearchableSelect implements ControlValueAccessor {
   readonly options = input<readonly SearchableSelectOption[]>([]);
   readonly showEmptyMessage = input(false);
   readonly emptyMessage = input('');
+  readonly value = model('');
   readonly fieldChange = output<void>();
 
-  protected readonly value = signal('');
   protected readonly open = signal(false);
   protected readonly query = signal('');
   private readonly openings = signal(0);
