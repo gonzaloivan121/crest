@@ -91,6 +91,7 @@
           <label class="grid gap-1 text-sm text-[#25372b]"
             >Workspace
             <select
+              id="filter-preset-workspace"
               [disabled]="id() !== null"
               (change)="setKind($event)"
               class="min-h-10 cursor-pointer rounded-lg border border-[#d6dfd8] bg-white px-3 hover:border-[#8aa995] focus-visible:outline-2 focus-visible:outline-[#538367] disabled:cursor-not-allowed"
