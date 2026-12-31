@@ -3,6 +3,7 @@ import { provideIcons } from '@ng-icons/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appIcons } from '../../../../app.icons';
 import { mockMasterData } from '../../../../data/mock-master-data';
+import { getEntityRecordLabel, recordStatuses } from '../../../../domain/master-data';
 import { TransportDialog } from './transport-dialog';
 
 describe('TransportDialog', () => {
@@ -56,5 +57,75 @@ describe('TransportDialog', () => {
     ).toBeGreaterThan(1);
     expect(confirm).not.toHaveBeenCalled();
     fixture.destroy();
+  });
+
+  it('submits searched references and prevents selecting an inactive driver', async () => {
+    const [driver, otherDriver] = mockMasterData.drivers;
+    const vehicle = mockMasterData.vehicles[0];
+    const address = mockMasterData.addresses[0];
+    const data = {
+      ...mockMasterData,
+      drivers: [
+        driver,
+        { ...otherDriver, fields: { ...otherDriver.fields, status: recordStatuses.inactive } },
+      ],
+    };
+    const fixture = TestBed.createComponent(TransportDialog);
+    fixture.componentRef.setInput('packages', [data.packages[0]]);
+    fixture.componentRef.setInput('references', []);
+    fixture.componentRef.setInput('data', data);
+    const confirm = vi.fn();
+    fixture.componentInstance.confirm.subscribe(confirm);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const driverTrigger = element.querySelector<HTMLButtonElement>('#transport-driverId')!;
+    driverTrigger.click();
+    const inactive = element.querySelector<HTMLElement>(`[data-value="${otherDriver.id}"]`)!;
+    expect(inactive.getAttribute('aria-disabled')).toBe('true');
+    inactive.click();
+    expect(driverTrigger.textContent).toContain('Select driver');
+
+    for (const [key, kind, record] of [
+      ['driverId', 'drivers', driver],
+      ['vehicleId', 'vehicles', vehicle],
+      ['addressId', 'addresses', address],
+    ] as const) {
+      const id = `transport-${key}`;
+      if (key !== 'driverId') {
+        element.querySelector<HTMLButtonElement>(`#${id}`)!.click();
+      }
+      const search = element.querySelector<HTMLInputElement>(`#${id}-search`)!;
+      search.value = getEntityRecordLabel(kind, record, data);
+      search.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      const options = element.querySelectorAll(`#${id}-listbox [role="option"]`);
+      expect(Array.from(options, (option) => option.getAttribute('data-value'))).toEqual([
+        record.id,
+      ]);
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      fixture.detectChanges();
+    }
+
+    for (const [key, date] of [
+      ['estimatedDeparture', '2026-07-01T09:00'],
+      ['estimatedArrival', '2026-07-01T10:00'],
+    ]) {
+      const field = element.querySelector<HTMLInputElement>(`#transport-${key}`)!;
+      field.value = date;
+      field.dispatchEvent(new Event('input'));
+    }
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    fixture.detectChanges();
+    element.querySelector('dialog')!.dispatchEvent(new Event('animationend'));
+
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        driverId: driver.id,
+        vehicleId: vehicle.id,
+        addressId: address.id,
+      }),
+    );
   });
 });

@@ -20,9 +20,10 @@ import {
   RecordReference,
   RecordReferenceList,
 } from '../../../../shared/components/record-reference-list/record-reference-list';
+import { SearchableSelect } from '../../../../shared/components/searchable-select/searchable-select';
 
 @Component({
-  imports: [Modal, RecordReferenceList],
+  imports: [Modal, RecordReferenceList, SearchableSelect],
   selector: 'app-transport-dialog',
   templateUrl: './transport-dialog.html',
 })

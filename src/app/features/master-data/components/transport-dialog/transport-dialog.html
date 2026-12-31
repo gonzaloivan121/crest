@@ -56,28 +56,16 @@
           <label class="text-xs font-semibold text-[#405147]" [for]="'transport-' + select.key">
             {{ select.label }} <span class="text-[#b24640]" aria-hidden="true">*</span>
           </label>
-          <select
-            class="min-h-10 w-full min-w-0 rounded-lg border border-[#d6dfd8] bg-white px-3 py-2 text-sm text-[#25372b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78ad8a]"
-            required
+          <app-searchable-select
             [id]="'transport-' + select.key"
-            [attr.aria-invalid]="error(select.key) ? 'true' : null"
-            [attr.aria-describedby]="error(select.key) ? 'transport-error-' + select.key : null"
-            #control
-            (change)="select.value.set(control.value)"
-          >
-            <option value="" [selected]="select.value() === ''">
-              Select {{ select.label.toLowerCase() }}
-            </option>
-            @for (option of optionsFor(select.key); track option.value) {
-              <option
-                [value]="option.value"
-                [disabled]="option.disabled"
-                [selected]="option.value === select.value()"
-              >
-                {{ option.label }}
-              </option>
-            }
-          </select>
+            [label]="select.label"
+            [placeholder]="'Select ' + select.label.toLowerCase()"
+            [required]="true"
+            [invalid]="!!error(select.key)"
+            [errorId]="'transport-error-' + select.key"
+            [options]="optionsFor(select.key)"
+            [(value)]="select.value"
+          />
           @if (error(select.key); as message) {
             <span
               class="text-xs text-[#a23832]"
